@@ -1,0 +1,88 @@
+package io.github.aneskuki.gymapp
+
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.core.os.LocaleListCompat
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "de-w412dp-h915dp")
+class MainActivityTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    @After
+    fun resetLanguage() {
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+    }
+
+    private fun assertHeading(text: String) {
+        compose.onNode(isHeading() and hasText(text)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `starts on the today tab`() {
+        compose.onNodeWithTag("tab_today").assertIsSelected()
+        assertHeading("Heute")
+    }
+
+    @Test
+    fun `every tab opens its own page`() {
+        val pages = mapOf(
+            "tab_training" to "Training",
+            "tab_food" to "Essen",
+            "tab_progress" to "Verlauf",
+            "tab_today" to "Heute",
+        )
+        pages.forEach { (tab, heading) ->
+            compose.onNodeWithTag(tab).performClick()
+            compose.onNodeWithTag(tab).assertIsSelected()
+            assertHeading(heading)
+        }
+    }
+
+    @Test
+    fun `tab labels stay in place when a tab is selected`() {
+        fun labelLeft() = compose
+            .onNode(hasText("Training") and hasAnyAncestor(hasTestTag("tab_training")), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot().left
+
+        val before = labelLeft()
+        compose.onNodeWithTag("tab_training").performClick()
+
+        assertEquals(before, labelLeft())
+    }
+
+    // Ab Android 13 wechselt das System die Sprache, das bildet Robolectric nicht nach.
+    @Test
+    @Config(sdk = [28])
+    fun `language can be switched to English and back to German`() {
+        compose.onNodeWithContentDescription("Einstellungen").performClick()
+        assertHeading("Einstellungen")
+
+        compose.onNodeWithTag("language_en").performClick()
+        compose.waitForIdle()
+        assertHeading("Settings")
+        compose.onNodeWithTag("language_en").assertIsSelected()
+
+        compose.onNodeWithTag("language_de").performClick()
+        compose.waitForIdle()
+        assertHeading("Einstellungen")
+    }
+}

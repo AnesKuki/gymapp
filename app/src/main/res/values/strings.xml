@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Gym</string>
+
+    <string name="tab_today">Today</string>
+    <string name="tab_training">Training</string>
+    <string name="tab_food">Food</string>
+    <string name="tab_progress">Progress</string>
+
+    <string name="empty_today">Nothing here yet. Soon you’ll see training, food and sleep at a glance.</string>
+    <string name="empty_training">No plan yet. Soon you’ll start your workouts here.</string>
+    <string name="empty_food">Nothing logged yet. Soon you’ll count calories and protein here.</string>
+    <string name="empty_progress">No workouts yet. Soon you’ll see how you improve here.</string>
+
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="language">Language</string>
+    <string name="language_system">Same as phone</string>
+    <string name="language_german" translatable="false">Deutsch</string>
+    <string name="language_english" translatable="false">English</string>
+</resources>

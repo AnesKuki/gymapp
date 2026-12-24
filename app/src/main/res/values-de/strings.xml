@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_today">Heute</string>
+    <string name="tab_training">Training</string>
+    <string name="tab_food">Essen</string>
+    <string name="tab_progress">Verlauf</string>
+
+    <string name="empty_today">Noch leer. Hier siehst du bald Training, Essen und Schlaf auf einen Blick.</string>
+    <string name="empty_training">Noch kein Plan. Hier startest du bald dein Training.</string>
+    <string name="empty_food">Noch nichts eingetragen. Hier zählst du bald Kalorien und Protein.</string>
+    <string name="empty_progress">Noch keine Einheiten. Hier siehst du bald, wie du dich steigerst.</string>
+
+    <string name="settings">Einstellungen</string>
+    <string name="back">Zurück</string>
+    <string name="language">Sprache</string>
+    <string name="language_system">Wie das Handy</string>
+</resources>
