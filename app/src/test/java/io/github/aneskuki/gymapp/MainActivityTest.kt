@@ -11,6 +11,7 @@ import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.os.LocaleListCompat
 import org.junit.After
@@ -67,6 +68,16 @@ class MainActivityTest {
         compose.onNodeWithTag("tab_training").performClick()
 
         assertEquals(before, labelLeft())
+    }
+
+    @Test
+    fun `settings lead to the health page and back`() {
+        compose.onNodeWithContentDescription("Einstellungen").performClick()
+        compose.onNodeWithText("Gesundheitsdaten").performClick()
+        assertHeading("Gesundheitsdaten")
+
+        compose.onNodeWithContentDescription("Zurück").performClick()
+        assertHeading("Einstellungen")
     }
 
     // Ab Android 13 wechselt das System die Sprache, das bildet Robolectric nicht nach.

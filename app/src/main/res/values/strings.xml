@@ -18,4 +18,26 @@
     <string name="language_system">Same as phone</string>
     <string name="language_german" translatable="false">Deutsch</string>
     <string name="language_english" translatable="false">English</string>
+
+    <string name="health">Health data</string>
+    <string name="health_intro">Values from Samsung Health. Compare them with the Samsung app.</string>
+    <string name="health_steps">Steps</string>
+    <string name="health_steps_value">%1$s steps</string>
+    <string name="health_steps_not_counted">Health Connect is not counting these steps. Add Samsung Health there under “Data sources and priority” for Activity.</string>
+    <string name="health_sleep">Sleep</string>
+    <string name="health_sleep_value">%1$d h %2$d min, from %3$s to %4$s</string>
+    <string name="health_weight">Weight</string>
+    <string name="health_weight_value">%1$s kg</string>
+    <string name="health_newest">Newest entry, %1$s</string>
+    <string name="health_oldest">Oldest entry, %1$s</string>
+    <string name="health_not_allowed">No access.</string>
+    <string name="health_empty">Nothing found. Allow Samsung Health to write this data in Health Connect, then open Samsung Health once.</string>
+    <string name="health_access_hint">Some permissions are missing. To read data older than 30 days, the app also needs access to past data. If no window opens, allow access in your phone settings under Health Connect.</string>
+    <string name="health_allow">Allow access</string>
+    <string name="health_reload">Reload</string>
+    <string name="health_loading">Loading…</string>
+    <string name="health_failed">The data could not be read (%1$s). Try again.</string>
+    <string name="health_unavailable">Health Connect is missing on this phone or out of date. Install or update it in the Play Store.</string>
+    <string name="health_privacy_title">Privacy</string>
+    <string name="health_privacy_text">The app reads steps, sleep and weight that Samsung Health shares with Health Connect, so it can show you your values. Everything stays on your phone. Nothing is sent anywhere or changed in Health Connect. You can remove access in Health Connect at any time.</string>
 </resources>

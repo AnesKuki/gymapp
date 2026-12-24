@@ -54,11 +54,13 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.health.connect)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.compose.material3)
     implementation(libs.compose.ui)
 
     testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.androidx.health.connect.testing)
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

@@ -40,6 +40,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.health.HealthScreen
 import io.github.aneskuki.gymapp.settings.SettingsScreen
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 
@@ -51,6 +52,7 @@ private enum class Tab(val route: String, @param:StringRes val label: Int, @para
 }
 
 private const val SETTINGS_ROUTE = "settings"
+private const val HEALTH_ROUTE = "health"
 
 @Composable
 fun GymApp() {
@@ -71,7 +73,10 @@ fun GymApp() {
                     if (tab == Tab.TODAY) TodayScreen(openSettings) else EmptyTabScreen(tab, openSettings)
                 }
             }
-            composable(SETTINGS_ROUTE) { SettingsScreen(onBack = { navController.popBackStack() }) }
+            composable(SETTINGS_ROUTE) {
+                SettingsScreen(onBack = { navController.popBackStack() }, onOpenHealth = { navController.navigate(HEALTH_ROUTE) })
+            }
+            composable(HEALTH_ROUTE) { HealthScreen(onBack = { navController.popBackStack() }) }
         }
         TabBar(
             currentRoute = currentRoute,

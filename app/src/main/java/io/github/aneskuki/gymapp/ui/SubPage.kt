@@ -1,0 +1,52 @@
+package io.github.aneskuki.gymapp.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.ui.theme.AppTheme
+
+/** Seite mit Zurück-Pfeil und Titel, zum Beispiel die Einstellungen. */
+@Composable
+fun SubPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val theme = AppTheme.current
+    Column(
+        Modifier
+            .fillMaxSize()
+            .then(theme.pageBackground)
+            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .padding(bottom = 24.dp),
+    ) {
+        IconButton(onBack, Modifier.padding(8.dp)) {
+            Icon(
+                painter = painterResource(R.drawable.ic_back),
+                contentDescription = stringResource(R.string.back),
+                tint = theme.colors.onBackground,
+            )
+        }
+        Column(Modifier.padding(horizontal = 24.dp)) {
+            Text(
+                text = title,
+                style = theme.type.title,
+                color = theme.colors.onBackground,
+                modifier = Modifier.padding(start = 8.dp).semantics { heading() },
+            )
+            content()
+        }
+    }
+}

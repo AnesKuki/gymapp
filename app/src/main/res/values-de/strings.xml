@@ -14,4 +14,26 @@
     <string name="back">Zurück</string>
     <string name="language">Sprache</string>
     <string name="language_system">Wie das Handy</string>
+
+    <string name="health">Gesundheitsdaten</string>
+    <string name="health_intro">Werte aus Samsung Health. Vergleiche sie mit der Samsung-App.</string>
+    <string name="health_steps">Schritte</string>
+    <string name="health_steps_value">%1$s Schritte</string>
+    <string name="health_steps_not_counted">Health Connect zählt diese Schritte nicht mit. Füge Samsung Health dort unter „Datenquellen und Priorität“ bei Aktivität hinzu.</string>
+    <string name="health_sleep">Schlaf</string>
+    <string name="health_sleep_value">%1$d h %2$d min, von %3$s bis %4$s</string>
+    <string name="health_weight">Gewicht</string>
+    <string name="health_weight_value">%1$s kg</string>
+    <string name="health_newest">Neuester Eintrag, %1$s</string>
+    <string name="health_oldest">Ältester Eintrag, %1$s</string>
+    <string name="health_not_allowed">Kein Zugriff.</string>
+    <string name="health_empty">Nichts gefunden. Erlaube Samsung Health in Health Connect, diese Daten zu schreiben, und öffne Samsung Health danach einmal.</string>
+    <string name="health_access_hint">Es fehlen noch Rechte. Für Daten, die älter als 30 Tage sind, braucht die App auch Zugriff auf frühere Daten. Öffnet sich kein Fenster, erlaube den Zugriff in den Handy-Einstellungen unter Health Connect.</string>
+    <string name="health_allow">Zugriff erlauben</string>
+    <string name="health_reload">Neu laden</string>
+    <string name="health_loading">Lädt …</string>
+    <string name="health_failed">Die Daten ließen sich nicht lesen (%1$s). Versuch es noch einmal.</string>
+    <string name="health_unavailable">Health Connect fehlt auf diesem Handy oder ist veraltet. Installiere oder aktualisiere es im Play Store.</string>
+    <string name="health_privacy_title">Datenschutz</string>
+    <string name="health_privacy_text">Die App liest Schritte, Schlaf und Gewicht, die Samsung Health an Health Connect weitergibt. Damit zeigt sie dir deine Werte. Alles bleibt auf deinem Handy, nichts wird verschickt oder in Health Connect geändert. Du kannst den Zugriff jederzeit in Health Connect entziehen.</string>
 </resources>
