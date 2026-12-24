@@ -1,11 +1,6 @@
 package io.github.aneskuki.gymapp.health
 
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -16,18 +11,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.ui.Action
+import io.github.aneskuki.gymapp.ui.Note
 import io.github.aneskuki.gymapp.ui.SubPage
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import java.text.NumberFormat
@@ -149,27 +144,4 @@ private fun Entry(caption: String, value: String) {
     val theme = AppTheme.current
     Text(caption, style = theme.type.label, color = theme.colors.onBackground, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
     Text(value, style = theme.type.body, color = theme.colors.onBackground, modifier = Modifier.padding(horizontal = 8.dp))
-}
-
-@Composable
-private fun Note(text: String) {
-    val theme = AppTheme.current
-    Text(text, style = theme.type.body, color = theme.colors.onBackground, modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 16.dp))
-}
-
-@Composable
-private fun Action(label: String, onClick: () -> Unit) {
-    val theme = AppTheme.current
-    Box(
-        modifier = Modifier
-            .padding(top = 16.dp)
-            .fillMaxWidth()
-            .background(theme.colors.panel, theme.shapes.control)
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Text(label, style = theme.type.section, color = theme.colors.onPanel)
-    }
 }

@@ -40,4 +40,16 @@
     <string name="health_unavailable">Health Connect is missing on this phone or out of date. Install or update it in the Play Store.</string>
     <string name="health_privacy_title">Privacy</string>
     <string name="health_privacy_text">The app reads steps, sleep and weight that Samsung Health shares with Health Connect, so it can show you your values. Everything stays on your phone. Nothing is sent anywhere or changed in Health Connect. You can remove access in Health Connect at any time.</string>
+
+    <string name="claude_export">Export for Claude</string>
+    <string name="claude_intro">Test here what the Claude app accepts. All numbers are made up. Tap a button and choose Claude in the share menu.</string>
+    <string name="claude_share_text">Share as text</string>
+    <string name="claude_share_markdown">Share as Markdown file</string>
+    <string name="claude_share_text_file">Share as text file</string>
+    <string name="claude_check">Ask Claude each time: “Why has my bench press stalled?” If Claude has read everything, it mentions 80 kg since November 23, short sleep and too little protein.</string>
+    <string name="claude_photo_intro">For the photo test, use a picture of a meal. It only goes to the app you choose in the share menu, reduced in size and without the location.</string>
+    <string name="claude_share_photo">Share photo</string>
+    <string name="claude_share_photo_question">Share photo with question</string>
+    <string name="claude_photo_question">Estimate calories, protein, carbs and fat for this meal.</string>
+    <string name="claude_photo_failed">The photo could not be opened. Try another one.</string>
 </resources>

@@ -45,7 +45,7 @@ private enum class AppLanguage(val tag: String, @param:StringRes val label: Int)
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenHealth: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenHealth: () -> Unit, onOpenClaudeExport: () -> Unit) {
     val theme = AppTheme.current
     SubPage(stringResource(R.string.settings), onBack) {
         Text(
@@ -55,19 +55,25 @@ fun SettingsScreen(onBack: () -> Unit, onOpenHealth: () -> Unit) {
             modifier = Modifier.padding(start = 8.dp, top = 32.dp, bottom = 8.dp),
         )
         LanguageChoice()
-        Row(
-            modifier = Modifier
-                .padding(top = 32.dp)
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onOpenHealth)
-                .heightIn(min = 52.dp)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.health), style = theme.type.section, color = theme.colors.onBackground)
-        }
-        HorizontalDivider(color = theme.colors.line)
+        Link(stringResource(R.string.health), onOpenHealth, Modifier.padding(top = 32.dp))
+        Link(stringResource(R.string.claude_export), onOpenClaudeExport)
     }
+}
+
+@Composable
+private fun Link(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val theme = AppTheme.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = theme.type.section, color = theme.colors.onBackground)
+    }
+    HorizontalDivider(color = theme.colors.line)
 }
 
 @Composable

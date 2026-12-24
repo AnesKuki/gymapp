@@ -1,5 +1,6 @@
 package io.github.aneskuki.gymapp
 
+import android.content.Intent
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -13,13 +14,16 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.content.IntentCompat
 import androidx.core.os.LocaleListCompat
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -78,6 +82,20 @@ class MainActivityTest {
 
         compose.onNodeWithContentDescription("Zurück").performClick()
         assertHeading("Einstellungen")
+    }
+
+    @Test
+    fun `settings lead to the Claude page, which opens the share menu`() {
+        compose.onNodeWithContentDescription("Einstellungen").performClick()
+        compose.onNodeWithText("Für Claude exportieren").performClick()
+        assertHeading("Für Claude exportieren")
+
+        compose.onNodeWithText("Als Text teilen").performClick()
+
+        val menu = shadowOf(compose.activity).nextStartedActivity
+        assertEquals(Intent.ACTION_CHOOSER, menu.action)
+        val shared = IntentCompat.getParcelableExtra(menu, Intent.EXTRA_INTENT, Intent::class.java)!!
+        assertTrue(shared.getStringExtra(Intent.EXTRA_TEXT)!!.contains("Bankdrücken"))
     }
 
     // Ab Android 13 wechselt das System die Sprache, das bildet Robolectric nicht nach.

@@ -36,4 +36,16 @@
     <string name="health_unavailable">Health Connect fehlt auf diesem Handy oder ist veraltet. Installiere oder aktualisiere es im Play Store.</string>
     <string name="health_privacy_title">Datenschutz</string>
     <string name="health_privacy_text">Die App liest Schritte, Schlaf und Gewicht, die Samsung Health an Health Connect weitergibt. Damit zeigt sie dir deine Werte. Alles bleibt auf deinem Handy, nichts wird verschickt oder in Health Connect geändert. Du kannst den Zugriff jederzeit in Health Connect entziehen.</string>
+
+    <string name="claude_export">Für Claude exportieren</string>
+    <string name="claude_intro">Hier testest du, was die Claude-App annimmt. Alle Zahlen sind erfunden. Tippe auf einen Knopf und wähle im Teilen-Menü Claude.</string>
+    <string name="claude_share_text">Als Text teilen</string>
+    <string name="claude_share_markdown">Als Markdown-Datei teilen</string>
+    <string name="claude_share_text_file">Als Textdatei teilen</string>
+    <string name="claude_check">Frag Claude jedes Mal: „Warum stagniert mein Bankdrücken?“ Hat Claude alles gelesen, nennt es 80 kg ab dem 23. November, wenig Schlaf und zu wenig Protein.</string>
+    <string name="claude_photo_intro">Nimm für den Fototest ein Bild von einem Essen. Es geht nur an die App, die du im Teilen-Menü wählst, verkleinert und ohne Aufnahmeort.</string>
+    <string name="claude_share_photo">Foto teilen</string>
+    <string name="claude_share_photo_question">Foto mit Frage teilen</string>
+    <string name="claude_photo_question">Schätze für dieses Essen Kalorien, Protein, Kohlenhydrate und Fett.</string>
+    <string name="claude_photo_failed">Das Foto ließ sich nicht öffnen. Versuch es mit einem anderen.</string>
 </resources>

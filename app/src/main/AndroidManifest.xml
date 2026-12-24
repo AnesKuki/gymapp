@@ -48,6 +48,17 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Gibt einzelne Dateien aus dem Zwischenspeicher an die App frei, die im Teilen-Menü gewählt wird. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
+
         <!-- Merkt sich die gewählte Sprache auf Android 9 bis 12. Ab 13 macht das System das selbst. -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
