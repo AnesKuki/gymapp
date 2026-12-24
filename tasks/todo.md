@@ -14,9 +14,9 @@ Umfang: S = 1-2 Dateien, M = 3-5 Dateien. Pfade beginnen in `app/src/main/…/` 
 
 ## Phase 0: Fundament und Risiken
 
-### [ ] Aufgabe 1: Grundgerüst
+### [x] Aufgabe 1: Grundgerüst
 Projekt mit den Modulen `:app` und `:domain`, Navigation, Theme-Schnittstelle mit Wärmebild als erstem Theme und zwei Sprachen.
-- [ ] App startet auf dem Testgerät mit leeren Tabs (im Emulator mit Android 16 geprüft, Testgerät steht aus)
+- [x] App startet auf dem Testgerät mit leeren Tabs
 - [x] Sprache ist in der App umschaltbar
 - [x] Farben, Schriften, Formen, Motiv und Timer-Darstellung kommen aus einem austauschbaren `AppTheme`
 - [x] Eine fehlende Übersetzung bricht den Build ab
