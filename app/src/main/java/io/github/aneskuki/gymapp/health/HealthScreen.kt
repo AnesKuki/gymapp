@@ -89,11 +89,7 @@ private fun Overview(overview: HealthOverview, onRequestAccess: () -> Unit, onRe
 
     Note(stringResource(R.string.health_intro))
     ReadingSection(stringResource(R.string.health_steps), overview.steps, locale, { it.date }) {
-        if (it.count == null) {
-            stringResource(R.string.health_steps_not_counted)
-        } else {
-            stringResource(R.string.health_steps_value, whole.format(it.count))
-        }
+        stringResource(R.string.health_steps_value, whole.format(it.count))
     }
     ReadingSection(stringResource(R.string.health_sleep), overview.sleep, locale, { it.date }) {
         val minutes = it.duration.toMinutes()

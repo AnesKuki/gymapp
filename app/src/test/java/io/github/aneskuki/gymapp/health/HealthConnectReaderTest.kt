@@ -100,12 +100,19 @@ class HealthConnectReaderTest {
 
     // So antwortet Health Connect, wenn Samsung Health dort nicht unter "Datenquellen und Priorität" steht.
     @Test
-    fun `does not claim zero steps when Health Connect leaves out Samsung Health`() {
+    fun `adds up the steps itself when Health Connect leaves out Samsung Health`() {
         val client = client(readAll + history)
         client.overrides.aggregate = stub(AggregationResult())
-        runBlocking { client.insertRecords(listOf(steps("2024-06-30", 1200))) }
+        runBlocking {
+            client.insertRecords(
+                listOf(steps("2024-06-29", 9000)) + (7..11).map { steps("2024-06-30", 100, hour = it) },
+            )
+        }
 
-        assertEquals(StepsDay(LocalDate.of(2024, 6, 30), null), (read(client).steps as Reading.Found).newest)
+        assertEquals(
+            Reading.Found(StepsDay(LocalDate.of(2024, 6, 30), 500), StepsDay(LocalDate.of(2024, 6, 29), 9000)),
+            read(client).steps,
+        )
     }
 
     @Test
@@ -141,7 +148,7 @@ class HealthConnectReaderTest {
     }
 }
 
-/** Der Nachbau beachtet Reihenfolge und Seitengröße nicht, das echte Health Connect schon. */
+/** Der Nachbau beachtet Reihenfolge und Seitengröße nicht, das echte Health Connect schon. Hier passen höchstens zwei Einträge auf eine Seite. */
 private class SortingClient(private val fake: HealthConnectClient) : HealthConnectClient by fake {
     override suspend fun <T : Record> readRecords(request: ReadRecordsRequest<T>): ReadRecordsResponse<T> {
         val all = fake.readRecords(ReadRecordsRequest(request.recordType, request.timeRangeFilter, request.dataOriginFilter)).records
@@ -154,6 +161,8 @@ private class SortingClient(private val fake: HealthConnectClient) : HealthConne
             }
         }
         val sorted = if (request.ascendingOrder) oldestFirst else oldestFirst.reversed()
-        return ReadRecordsResponse(sorted.take(request.pageSize), pageToken = null)
+        val from = request.pageToken?.toInt() ?: 0
+        val to = minOf(from + minOf(request.pageSize, 2), sorted.size)
+        return ReadRecordsResponse(sorted.subList(from, to), pageToken = to.toString().takeIf { to < sorted.size })
     }
 }

@@ -20,8 +20,7 @@ import kotlin.reflect.KClass
 
 const val SAMSUNG_HEALTH = "com.sec.android.app.shealth"
 
-/** [count] fehlt, wenn Samsung Health in Health Connect nicht unter den Datenquellen steht. */
-data class StepsDay(val date: LocalDate, val count: Long?)
+data class StepsDay(val date: LocalDate, val count: Long)
 
 data class WeightEntry(val date: LocalDate, val kilograms: Double)
 
@@ -101,7 +100,20 @@ class HealthConnectReader(
     private suspend fun stepsOn(day: LocalDate): StepsDay {
         val wholeDay = TimeRangeFilter.between(day.atStartOfDay(), day.plusDays(1).atStartOfDay())
         val total = client.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), wholeDay, samsungOnly))
-        return StepsDay(day, total[StepsRecord.COUNT_TOTAL])
+        return StepsDay(day, total[StepsRecord.COUNT_TOTAL] ?: sumOfSteps(day))
+    }
+
+    /** Health Connect rechnet nur Apps zusammen, die dort unter "Datenquellen und Priorität" stehen. Samsung Health fehlt da oft. */
+    private suspend fun sumOfSteps(day: LocalDate): Long {
+        val wholeDay = TimeRangeFilter.between(day.atStartOfDay(zone).toInstant(), day.plusDays(1).atStartOfDay(zone).toInstant())
+        var sum = 0L
+        var page: String? = null
+        do {
+            val response = client.readRecords(ReadRecordsRequest(StepsRecord::class, wholeDay, samsungOnly, pageToken = page))
+            sum += response.records.filter { it.startTime.atZone(zone).toLocalDate() == day }.sumOf { it.count }
+            page = response.pageToken
+        } while (page != null)
+        return sum
     }
 
     private companion object {

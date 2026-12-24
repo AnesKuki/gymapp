@@ -1,9 +1,7 @@
 package io.github.aneskuki.gymapp.health
 
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import io.github.aneskuki.gymapp.ui.theme.ProvideAppTheme
@@ -59,15 +57,6 @@ class HealthScreenTest {
         compose.onNodeWithText("12.345 Schritte").assertIsDisplayed()
         compose.onNodeWithText("30.06.2024", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Zugriff erlauben").assertDoesNotExist()
-    }
-
-    @Test
-    fun `explains why steps cannot be counted`() {
-        val day = StepsDay(LocalDate.of(2024, 6, 30), null)
-        show(HealthState.Loaded(HealthOverview(Reading.Found(day, day), Reading.Empty, Reading.Empty, historyAllowed = true)))
-
-        compose.onAllNodesWithText("Datenquellen und Priorität", substring = true).assertCountEquals(2)
-        compose.onNodeWithText("0 Schritte").assertDoesNotExist()
     }
 
     @Test
