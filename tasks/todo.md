@@ -1,0 +1,331 @@
+# Aufgabenliste: Fitness-App
+
+Hintergrund in [plan.md](plan.md), Anforderungen (A1 bis A11) in [SPEC.md](../SPEC.md).
+
+**Gilt für jede Aufgabe:**
+- `./gradlew test lint assembleDebug` läuft ohne Fehler.
+- Alle neuen Texte sind auf Deutsch und Englisch vorhanden.
+- Neue Seiten nutzen nur Farben, Schriften und Formen aus dem Theme, keine festen Werte.
+- Der genannte Handtest klappt auf dem Testgerät.
+
+Umfang: S = 1-2 Dateien, M = 3-5 Dateien. Pfade beginnen in `app/src/main/…/` oder `domain/src/main/…/`.
+
+---
+
+## Phase 0: Fundament und Risiken
+
+### [ ] Aufgabe 1: Grundgerüst
+Projekt mit den Modulen `:app` und `:domain`, Navigation, Theme-Schnittstelle mit Wärmebild als erstem Theme und zwei Sprachen.
+- [ ] App startet auf dem Testgerät mit leeren Tabs (im Emulator mit Android 16 geprüft, Testgerät steht aus)
+- [x] Sprache ist in der App umschaltbar
+- [x] Farben, Schriften, Formen, Motiv und Timer-Darstellung kommen aus einem austauschbaren `AppTheme`
+- [x] Eine fehlende Übersetzung bricht den Build ab
+- **Prüfen:** `./gradlew test lint assembleDebug`, danach testweise eine Übersetzung löschen
+- **Braucht:** nichts · **Umfang:** M
+- **Dateien:** `settings.gradle.kts`, `app/build.gradle.kts`, `domain/build.gradle.kts`, `MainActivity.kt`, `ui/theme/AppTheme.kt`, `ui/theme/Waermebild.kt`
+
+### [ ] Aufgabe 2: Health-Connect-Test
+Klärt, ob eine APK ohne Store Samsung-Daten lesen darf.
+- [ ] Signierte Release-APK wurde als Datei installiert, nicht über Android Studio oder ADB
+- [ ] Schritte, Schlaf und Gewicht aus Samsung Health erscheinen, auch älter als 30 Tage
+- [ ] Ergebnis steht in `docs/adr/0001-health-connect.md`
+- **Prüfen:** Werte mit Samsung Health vergleichen
+- **Braucht:** 1 · **Umfang:** S
+- **Dateien:** `health/HealthConnectReader.kt`, `AndroidManifest.xml`
+
+### [ ] Aufgabe 3: Claude-App-Test
+Klärt, was die Claude-App über das Teilen-Menü annimmt.
+- [ ] Markdown-Datei, reiner Text und Foto sind einzeln getestet
+- [ ] Ergebnis und Ausweichweg stehen in `docs/adr/0002-claude-sharing.md`
+- **Prüfen:** Testdatei teilen und Claude eine Frage dazu stellen
+- **Braucht:** 1 · **Umfang:** S
+- **Dateien:** `exchange/ShareSheet.kt`
+
+### [ ] Checkpoint A
+- [ ] Aufgabe 2 erfolgreich. Falls nicht: stoppen und die Datenanbindung neu entscheiden
+
+---
+
+## Phase 1: Training
+
+### [ ] Aufgabe 4: Onboarding und Profil
+- [ ] Alle Felder aus A1 werden gespeichert und sind später änderbar
+- [ ] Größen von 120 bis 230 cm funktionieren, unsinnige Werte werden mit Hinweis abgelehnt
+- [ ] Ein Abbruch mitten im Onboarding verliert keine Eingaben
+- **Prüfen:** Onboarding mit normaler und sehr großer Person, App dazwischen beenden
+- **Braucht:** 1 · **Umfang:** M
+- **Dateien:** `onboarding/OnboardingScreen.kt`, `onboarding/OnboardingViewModel.kt`, `data/AppDatabase.kt`, `domain/profile/Profile.kt`
+
+### [ ] Aufgabe 5: Zielwerte
+Kalorien- und Proteinziel nach SPEC Abschnitt 4, Startwerte dabei gegen Quellen prüfen.
+- [ ] Tests für 150 bis 210 cm und alle Geschlechtsangaben bestehen
+- [ ] Unter 18 gibt es kein Defizit, das Ziel liegt nie unter dem Grundumsatz
+- [ ] Ergebnisseite erklärt, wie die Zahlen entstehen
+- **Prüfen:** `./gradlew :domain:test`
+- **Braucht:** 4 · **Umfang:** S
+- **Dateien:** `domain/targets/TargetCalculator.kt`, `onboarding/TargetsScreen.kt`
+
+### [ ] Aufgabe 6: Übungskatalog
+- [ ] Importskript erzeugt Übungen mit Bewegungsmuster, Gerätetyp, Muskeln und Namen in beiden Sprachen
+- [ ] Suche findet „Bankdrücken“ und „bench press“
+- [ ] Filter nach Muskel und Gerät funktionieren, eigene Übungen sind anlegbar
+- **Prüfen:** Skript zweimal laufen lassen, Ergebnis ist identisch
+- **Braucht:** 1 · **Umfang:** M
+- **Dateien:** `tools/import-exercises`, `assets/exercises.json`, `exercises/ExerciseRepository.kt`, `exercises/ExerciseListScreen.kt`
+
+### [ ] Checkpoint B
+- [ ] Onboarding bis Zielwerte läuft
+- [ ] Deutsche Übungsnamen stichprobenartig vom Nutzer geprüft
+
+### [ ] Aufgabe 7: Studios und Geräte
+- [ ] Zwei Studios mit eigenen Geräten und Gewichtsstufen sind anlegbar
+- [ ] Sitzhöhe, Lehne und Polster sind pro Gerät speicherbar
+- [ ] Eine Vorlage „typisches Studio“ spart das Eintippen
+- **Prüfen:** Studio aus Vorlage anlegen und ein Gerät entfernen
+- **Braucht:** 6 · **Umfang:** M
+- **Dateien:** `gyms/GymRepository.kt`, `gyms/GymEditScreen.kt`, `domain/gym/Equipment.kt`
+
+### [ ] Aufgabe 8: Pläne und eigene Workouts
+- [ ] Plan mit Tagen, Übungen, Sätzen, Wiederholungsbereich und Pause ist erstellbar
+- [ ] Pläne sind bearbeitbar, kopierbar und aktivierbar
+- [ ] Einzelne Workouts ohne Plan sind möglich
+- **Prüfen:** Plan mit drei Tagen anlegen, kopieren, Original bleibt unverändert
+- **Braucht:** 6 · **Umfang:** M
+- **Dateien:** `plans/PlanRepository.kt`, `plans/PlanEditScreen.kt`, `domain/plan/Plan.kt`
+
+### [ ] Aufgabe 9: Planvorschlag
+Ganzkörper bei 2-3 Tagen, Ober-/Unterkörper bei 4, Push/Pull/Beine gemischt bei 5-6.
+- [ ] Es kommen nur Übungen vor, für die Geräte vorhanden sind
+- [ ] Beschwerden schließen passende Übungen aus, Vorlieben ab 190 cm greifen
+- [ ] Vorschlag ist vor dem Übernehmen änderbar
+- **Prüfen:** `./gradlew :domain:test` für jede Kombination aus Tagen und Ausstattung
+- **Braucht:** 5, 7, 8 · **Umfang:** M
+- **Dateien:** `domain/plan/PlanGenerator.kt`, `domain/plan/Templates.kt`, `onboarding/PlanSuggestionScreen.kt`
+
+### [ ] Checkpoint C
+- [ ] Der Nutzer bekommt nach dem Onboarding einen Plan, den er oder sie wirklich trainieren würde
+
+### [ ] Aufgabe 10: Training aufzeichnen
+- [ ] Ein Satz ist mit wenigen Tippern erfasst, die Werte vom letzten Mal sind vorausgefüllt
+- [ ] Übungen lassen sich während des Trainings tauschen, ergänzen und auslassen
+- [ ] Ein App-Abbruch verliert kein laufendes Training
+- **Prüfen:** App mitten im Training zwangsweise beenden und wieder öffnen
+- **Braucht:** 8 · **Umfang:** M
+- **Dateien:** `workout/WorkoutScreen.kt`, `workout/WorkoutViewModel.kt`, `workout/WorkoutRepository.kt`
+
+### [ ] Aufgabe 11: Pausentimer
+- [ ] Startet nach jedem Satz und ist verlängerbar oder abbrechbar
+- [ ] Meldet sich pünktlich bei gesperrtem Bildschirm
+- **Prüfen:** 3 Minuten Pause mit gesperrtem Samsung-Gerät, dreimal hintereinander
+- **Braucht:** 10 · **Umfang:** S
+- **Dateien:** `workout/RestTimer.kt`
+
+### [ ] Aufgabe 12: Studiowechsel
+- [ ] Beinpresse in Studio A und B hat getrennte Verläufe, Bankdrücken einen gemeinsamen
+- [ ] Fehlt ein Gerät, kommt eine Alternative mit gleichem Bewegungsmuster
+- [ ] Geräteeinstellungen des gewählten Studios sind sichtbar
+- **Prüfen:** dasselbe Workout in zwei Studios starten
+- **Braucht:** 7, 10 · **Umfang:** M
+- **Dateien:** `domain/gym/ExerciseSubstitution.kt`, `domain/progress/HistoryKey.kt`, `workout/GymPicker.kt`
+
+### [ ] Checkpoint D
+- [ ] Ein echtes Training im Studio komplett mit der App aufgezeichnet
+
+### [ ] Aufgabe 13: Kalender
+- [ ] Monatsansicht zeigt Trainings, ein Tipp öffnet die Einheit
+- [ ] Einheiten pro Woche gegen das eigene Ziel stimmen, auch über den Monatswechsel
+- **Prüfen:** Test für Wochen, die in zwei Monaten liegen
+- **Braucht:** 10 · **Umfang:** S
+- **Dateien:** `calendar/CalendarScreen.kt`
+
+### [ ] Aufgabe 14: Übungsverlauf und Rekorde
+- [ ] Graph für Gewicht, Volumen und 1RM pro Übung mit wählbarem Zeitraum
+- [ ] Neue Rekorde erscheinen nach dem Training
+- **Prüfen:** Testdaten über 12 Wochen, Rekord per Hand nachrechnen
+- **Braucht:** 12 · **Umfang:** M
+- **Dateien:** `progress/ExerciseProgressScreen.kt`, `domain/progress/Records.kt`, `ui/charts/LineChart.kt`
+
+### [ ] Aufgabe 15: Steigerung und Plateau
+- [ ] Beide Regeln aus A7 sind umgesetzt und getestet
+- [ ] Der Vorschlag nutzt die nächste Gewichtsstufe des Geräts
+- **Prüfen:** `./gradlew :domain:test`
+- **Braucht:** 14 · **Umfang:** S
+- **Dateien:** `domain/progress/ProgressionRules.kt`
+
+### [ ] Aufgabe 16: Backup und Wiederherstellung
+- [ ] Export enthält alle Nutzerdaten in einer Datei mit Versionsnummer
+- [ ] Export, Neuinstallation und Import ergeben denselben Stand
+- [ ] Eine beschädigte Datei ändert nichts am Bestand
+- **Prüfen:** Rundlauf-Test und einmal per Hand mit echter Neuinstallation
+- **Braucht:** 14 · **Umfang:** M
+- **Dateien:** `backup/BackupService.kt`, `backup/BackupScreen.kt`
+
+### [ ] Aufgabe 17: GitHub-Release
+- [ ] Repo mit Lizenz, Quellenangaben (auch für Schriften und Bilder) und README in beiden Sprachen, ohne persönliche Daten in der Historie
+- [ ] GitHub Actions baut bei jedem Tag eine signierte APK, der Schlüssel liegt nur in den Secrets und an zwei Sicherungsorten
+- [ ] Ein Update über eine ältere Version behält alle Daten
+- **Prüfen:** eine zweite Person installiert nur mit der README
+- **Braucht:** 16, Lizenz, App-Name, Entscheidung privat oder öffentlich · **Umfang:** M
+- **Dateien:** `.github/workflows/release.yml`, `README.md`, `README.en.md`, `LICENSE`, `NOTICE.md`
+
+### [ ] Checkpoint E: Version 0.1
+- [ ] Nutzer und Freunde trainieren damit
+
+---
+
+## Phase 2: Ernährung
+
+### [ ] Aufgabe 18: Tagebuch mit BLS-Suche
+- [ ] „Haferflocken“ und die englische Suche treffen offline
+- [ ] Tagesansicht zeigt Kalorien und Makros gegen das Ziel
+- [ ] Einträge sind änderbar, löschbar und in Gramm oder Portionen möglich
+- **Prüfen:** drei Lebensmittel mit den BLS-Werten vergleichen
+- **Braucht:** 5 · **Umfang:** M
+- **Dateien:** `tools/import-bls`, `nutrition/FoodRepository.kt`, `nutrition/DiaryScreen.kt`, `nutrition/FoodSearchScreen.kt`
+
+### [ ] Aufgabe 19: Barcode
+- [ ] Bekannte Produkte laden nach dem ersten Scan aus dem lokalen Speicher
+- [ ] Unbekannte und unvollständige Produkte sowie fehlendes Internet führen zur Handeingabe
+- [ ] User-Agent nennt App und Repo, keine persönlichen Daten
+- **Prüfen:** fünf Produkte aus dem Haushalt, einmal im Flugmodus
+- **Braucht:** 18 · **Umfang:** M
+- **Dateien:** `nutrition/BarcodeScanner.kt`, `nutrition/OpenFoodFactsClient.kt`
+
+### [ ] Aufgabe 20: Eigene Lebensmittel und Mahlzeiten
+- [ ] Eigene Lebensmittel und Mahlzeiten aus mehreren Zutaten sind speicherbar
+- [ ] Favoriten und Mahlzeiten sind in zwei Tippern eingetragen
+- **Prüfen:** Frühstück speichern und am nächsten Tag eintragen
+- **Braucht:** 18 · **Umfang:** M
+- **Dateien:** `nutrition/MealEditScreen.kt`, `nutrition/FavoritesList.kt`
+
+### [ ] Checkpoint F: Version 0.2
+- [ ] Ein ganzer Tag Essen eingetragen
+
+---
+
+## Phase 3: Samsung-Daten und Berichte
+
+### [ ] Aufgabe 21: Samsung-Sync
+- [ ] Schritte, Schlaf, Gewicht, Körperfett und Puls sind nach dem Öffnen aktuell
+- [ ] Mehrfacher Sync verdoppelt nichts, entzogene Rechte führen zu einem klaren Hinweis
+- [ ] Gewicht ist auch per Hand eintragbar, bei mehreren Werten am Tag gilt der neueste
+- **Prüfen:** Tageswerte mit Samsung Health vergleichen, Sync dreimal auslösen
+- **Braucht:** 2, 4 · **Umfang:** M
+- **Dateien:** `health/HealthSync.kt`, `health/HealthRepository.kt`, `health/TodayScreen.kt`
+
+### [ ] Aufgabe 22: Trends und importierte Workouts
+- [ ] Graphen für Gewicht (mit 7-Tage-Schnitt), Schlaf und Schritte
+- [ ] Ein mit der Uhr mitgetracktes Training zählt nur einmal im Kalender
+- **Prüfen:** Test mit überlappenden Zeiträumen
+- **Braucht:** 13, 14, 21 · **Umfang:** M
+- **Dateien:** `progress/TrendsScreen.kt`, `domain/health/WorkoutMatcher.kt`
+
+### [ ] Aufgabe 23: Berichtsregeln
+- [ ] Jede Regel aus A7 hat Tests für „greift“, „greift nicht“ und „zu wenig Daten“
+- [ ] Höchstens drei Tipps, nach Wichtigkeit sortiert, jeder mit seiner Zahl
+- **Prüfen:** `./gradlew :domain:test`
+- **Braucht:** 15, 18, 21 · **Umfang:** M
+- **Dateien:** `domain/report/ReportBuilder.kt`, `domain/report/TipRules.kt`
+
+### [ ] Aufgabe 24: Berichtsansicht
+- [ ] Woche, Monat und Quartal mit Vergleich zum Zeitraum davor
+- [ ] Graphen und begründete Tipps, ältere Berichte bleiben abrufbar
+- **Prüfen:** Zahlen eines Berichts per Hand mit den Rohdaten vergleichen
+- **Braucht:** 23 · **Umfang:** M
+- **Dateien:** `reports/ReportScreen.kt`, `reports/ReportListScreen.kt`
+
+### [ ] Checkpoint G: Version 0.3
+- [ ] Erster echter Wochenbericht gelesen, Startwerte der Regeln justiert
+
+---
+
+## Phase 4: Claude und Teilen
+
+### [ ] Aufgabe 25: Markdown-Export
+- [ ] Zeitraum und Kategorien sind wählbar, vor dem Teilen kommt ein Datenschutzhinweis
+- [ ] Datei enthält Profil, Ziele, Plan, Verlauf, Schlaf, Ernährung, letzten Bericht und das Antwortformat für Vorschläge
+- [ ] Claude beantwortet „Warum stagniert mein Bankdrücken?“ mit den richtigen Zahlen
+- **Prüfen:** Export mit der Claude-App testen
+- **Braucht:** 3, 24 · **Umfang:** M
+- **Dateien:** `exchange/MarkdownExporter.kt`, `exchange/ExportScreen.kt`
+
+### [ ] Aufgabe 26: Pläne teilen
+- [ ] Plan geht als Datei oder QR-Code, zu große Pläne nur als Datei
+- [ ] Beim Import werden fehlende Geräte ersetzt und eigene Übungen mitgenommen
+- **Prüfen:** Plan zwischen zwei Handys übertragen
+- **Braucht:** 8, 12 · **Umfang:** M
+- **Dateien:** `domain/exchange/ExchangeFormat.kt`, `exchange/PlanShareScreen.kt`, `exchange/ImportScreen.kt`
+
+### [ ] Aufgabe 27: Claude-Vorschläge übernehmen
+- [ ] Planänderungen und neue Zielwerte erscheinen als alt gegen neu, übernommen wird erst nach Bestätigung
+- [ ] Ungültige oder unpassende Antworten ändern nichts und nennen den Grund
+- [ ] Die Grenzen aus A9 gelten auch für Vorschläge
+- **Prüfen:** Tests mit gültigen, kaputten und unsinnigen Antworten
+- **Braucht:** 25, 26 · **Umfang:** M
+- **Dateien:** `exchange/SuggestionReviewScreen.kt`, `domain/exchange/SuggestionValidator.kt`
+
+### [ ] Aufgabe 28: Essensfoto über die Claude-App
+- [ ] Foto geht mit fertiger Anfrage an die Claude-App
+- [ ] Zurückgeholte Schätzung ist korrigierbar und wird als Schätzung markiert
+- **Prüfen:** drei Teller schätzen und eintragen
+- **Braucht:** 3, 20, 27 · **Umfang:** S
+- **Dateien:** `nutrition/PhotoEstimateScreen.kt`
+
+### [ ] Checkpoint H
+- [ ] Export, Frage an Claude und Übernahme eines Vorschlags einmal komplett
+
+---
+
+## Phase 5: Abrunden
+
+### [ ] Aufgabe 29: Widget
+- [ ] Zeigt Kalorien, Protein, Schritte und nächstes Training
+- [ ] Aktualisiert sich nach Einträgen und Sync, ein Tipp öffnet die passende Seite
+- [ ] Übernimmt die Farben des gewählten Themes
+- **Prüfen:** Widget auf den Homescreen legen und Essen eintragen
+- **Braucht:** 20, 21 · **Umfang:** M
+- **Dateien:** `widget/TodayWidget.kt`
+
+### [ ] Aufgabe 30: Erinnerungen
+- [ ] Training, Essen und neuer Bericht sind einzeln abschaltbar, die Uhrzeit ist wählbar
+- [ ] Nach einem Neustart des Handys laufen sie weiter
+- **Prüfen:** Erinnerung setzen, Handy neu starten
+- **Braucht:** 24 · **Umfang:** S
+- **Dateien:** `reminders/ReminderScheduler.kt`, `reminders/ReminderSettings.kt`
+
+### [ ] Aufgabe 31: Übungsanleitungen auf Deutsch
+In Paketen zu etwa 100 Übungen.
+- [ ] Jede Übung hat eine deutsche und eine englische Anleitung
+- [ ] Pro Paket sind zehn zufällige Übungen geprüft
+- **Prüfen:** Skript meldet null fehlende Anleitungen
+- **Braucht:** 6 · **Umfang:** M
+- **Dateien:** `assets/exercises.json`
+
+### [ ] Aufgabe 32: Theme-Auswahl und Raster
+Auswahl nach A11 mit Wärmebild und Raster.
+- [ ] Das Onboarding beginnt mit der Auswahl, Wärmebild ist vorausgewählt, die Vorschau zeigt die echte Startseite
+- [ ] In den Einstellungen wirkt ein Wechsel sofort, bleibt nach einem Neustart erhalten und ändert keine Daten
+- [ ] Die Wahl steckt im Backup. Ein unbekanntes Theme in einer Sicherung führt zu Wärmebild statt zu einem Fehler
+- [ ] Bildvergleichstests decken jede Hauptseite in beiden Themes ab, auch mit großer Systemschrift
+- **Prüfen:** Theme mitten in einem laufenden Training mit aktivem Pausentimer wechseln
+- **Braucht:** 4, 16, Checkpoint E · **Umfang:** M
+- **Dateien:** `onboarding/ThemePickerScreen.kt`, `settings/ThemeSettings.kt`, `ui/theme/ThemeStore.kt`, `ui/theme/Raster.kt`
+
+### [ ] Aufgabe 33: Theme Lichtform
+- [ ] Alle Hauptseiten laufen in Lichtform, ohne dass eine Seite dafür geändert wurde
+- [ ] Die Sanduhr im Pausentimer zeigt die echte Restzeit
+- [ ] Kontrastwerte aus A11 sind eingehalten, Verläufe ruckeln beim Scrollen nicht
+- **Prüfen:** Bildvergleichstests, danach ein Training auf dem Testgerät
+- **Braucht:** 32 · **Umfang:** S
+- **Dateien:** `ui/theme/Lichtform.kt`
+
+### [ ] Aufgabe 34: Theme Glut
+- [ ] Glut ist auf einen Blick von Wärmebild zu unterscheiden
+- [ ] Alle Hauptseiten laufen in Glut, ohne dass eine Seite dafür geändert wurde
+- [ ] Kontrastwerte aus A11 sind eingehalten
+- **Prüfen:** Bildvergleichstests, danach alle vier Themes nacheinander auf dem Testgerät
+- **Braucht:** 32, angepasster Entwurf · **Umfang:** S
+- **Dateien:** `ui/theme/Glut.kt`
+
+### [ ] Checkpoint I: Version 1.0
+- [ ] Abschlussprüfung aus [plan.md](plan.md) bestanden
