@@ -27,16 +27,16 @@ Projekt mit den Modulen `:app` und `:domain`, Navigation, Theme-Schnittstelle mi
 ### [ ] Aufgabe 2: Health-Connect-Test
 Klärt, ob eine APK ohne Store Samsung-Daten lesen darf.
 - [ ] Signierte Release-APK wurde als Datei installiert, nicht über Android Studio oder ADB
-- [ ] Schritte, Schlaf und Gewicht aus Samsung Health erscheinen, auch älter als 30 Tage
-- [ ] Ergebnis steht in `docs/adr/0001-health-connect.md`
+- [x] Schritte, Schlaf und Gewicht aus Samsung Health erscheinen, auch älter als 30 Tage
+- [x] Ergebnis steht in `docs/adr/0001-health-connect.md`
 - **Prüfen:** Werte mit Samsung Health vergleichen
 - **Braucht:** 1 · **Umfang:** S
 - **Dateien:** `health/HealthConnectReader.kt`, `AndroidManifest.xml`
 
-### [ ] Aufgabe 3: Claude-App-Test
+### [x] Aufgabe 3: Claude-App-Test
 Klärt, was die Claude-App über das Teilen-Menü annimmt.
-- [ ] Markdown-Datei, reiner Text und Foto sind einzeln getestet
-- [ ] Ergebnis und Ausweichweg stehen in `docs/adr/0002-claude-sharing.md`
+- [x] Markdown-Datei, reiner Text und Foto sind einzeln getestet
+- [x] Ergebnis und Ausweichweg stehen in `docs/adr/0002-claude-sharing.md`
 - **Prüfen:** Testdatei teilen und Claude eine Frage dazu stellen
 - **Braucht:** 1 · **Umfang:** S
 - **Dateien:** `exchange/ShareSheet.kt`
