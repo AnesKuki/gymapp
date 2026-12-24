@@ -1,7 +1,19 @@
+<!-- Bizeps "Anspannen". Dient auch als einfarbige Form für die Farbpalette des Handys. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path
-        android:fillColor="#FFEFEFE8"
-        android:pathData="M51,42h6v24h-6zM38,34h32v8h-32zM44,27h20v5h-20zM38,66h32v8h-32zM44,76h20v5h-20z" />
+    <group
+        android:pivotX="54" android:pivotY="54"
+        android:scaleX="0.88" android:scaleY="0.88"
+        android:translateX="2" android:translateY="-0.5">
+        <path
+            android:fillColor="#FFEFEFE8"
+            android:pathData="M116,49L110,48C99,45 88,47 80.5,55C77,45.5 67,40.5 58.5,44.5C53,47 50,51 48.5,56.5C46.8,52.5 46.4,48 47.2,43H34.5C28.5,51 25,60 25,69.5C25,77.5 29.5,82 37,82C44.5,82 50,86 61,87C76,88 92,85 110,85H116z" />
+        <path
+            android:fillColor="#FFEFEFE8"
+            android:pathData="M33,33H56.9V36.3H44.5V38H56.9C56.9,41.5 53.5,44.5 48,44.5H36C34,42 33,39.5 33,36.5z" />
+        <path
+            android:fillColor="#FFEFEFE8"
+            android:pathData="M35.4,24h0.2a2.4,2.4 0 0 1 2.4,2.4v8.2a2.4,2.4 0 0 1 -2.4,2.4h-0.2a2.4,2.4 0 0 1 -2.4,-2.4v-8.2a2.4,2.4 0 0 1 2.4,-2.4zM41.7,22.5h0.2a2.4,2.4 0 0 1 2.4,2.4v8.2a2.4,2.4 0 0 1 -2.4,2.4h-0.2a2.4,2.4 0 0 1 -2.4,-2.4v-8.2a2.4,2.4 0 0 1 2.4,-2.4zM48,22.5h0.2a2.4,2.4 0 0 1 2.4,2.4v8.2a2.4,2.4 0 0 1 -2.4,2.4h-0.2a2.4,2.4 0 0 1 -2.4,-2.4v-8.2a2.4,2.4 0 0 1 2.4,-2.4zM54.3,24h0.2a2.4,2.4 0 0 1 2.4,2.4v8.2a2.4,2.4 0 0 1 -2.4,2.4h-0.2a2.4,2.4 0 0 1 -2.4,-2.4v-8.2a2.4,2.4 0 0 1 2.4,-2.4z" />
+    </group>
 </vector>
