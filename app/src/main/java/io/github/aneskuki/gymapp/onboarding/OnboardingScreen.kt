@@ -62,12 +62,18 @@ private val OnboardingStep.title
         OnboardingStep.SLEEP -> R.string.step_sleep
     }
 
-/** Führt durch alle Schritte. [onOpen] bekommt den nächsten Schritt oder `null`, wenn alles beantwortet ist. */
+/** Führt durch alle Schritte bis zu den Tageszielen. [onOpen] bekommt den nächsten Schritt oder `null`, wenn alles fertig ist. */
 @Composable
 fun OnboardingScreen(step: OnboardingStep, profile: Profile, onChange: (Profile) -> Unit, onOpen: (OnboardingStep?) -> Unit) {
     val steps = OnboardingStep.entries
     val previous = steps.getOrNull(step.ordinal - 1)
-    BackHandler(enabled = previous != null) { onOpen(previous) }
+    var showTargets by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = previous != null) { if (showTargets) showTargets = false else onOpen(previous) }
+
+    if (showTargets) {
+        OnboardingTargetsScreen(profile, onBack = { showTargets = false }, onDone = { onOpen(null) })
+        return
+    }
 
     key(step) {
         val answers = rememberAnswers(step, profile)
@@ -77,7 +83,7 @@ fun OnboardingScreen(step: OnboardingStep, profile: Profile, onChange: (Profile)
             onBack = previous?.let { { onOpen(it) } },
             buttons = {
                 if (step == OnboardingStep.SLEEP) {
-                    ConnectButtons(onDone = { onOpen(null) })
+                    ConnectButtons(onDone = { showTargets = true })
                 } else {
                     MainButton(stringResource(R.string.next)) { answers.ifComplete { onOpen(steps[step.ordinal + 1]) } }
                 }
@@ -276,7 +282,7 @@ private fun SamsungHealthInfo() {
 @Composable
 private fun ConnectButtons(onDone: () -> Unit) {
     if (!isHealthConnectAvailable()) {
-        MainButton(stringResource(R.string.done), onDone)
+        MainButton(stringResource(R.string.next), onDone)
         return
     }
     val context = LocalContext.current

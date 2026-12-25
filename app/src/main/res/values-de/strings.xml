@@ -105,6 +105,28 @@
 
     <string name="profile">Profil und Ziele</string>
 
+    <string name="targets_title">Deine Tagesziele</string>
+    <string name="targets">Tagesziele</string>
+    <string name="targets_calculated">Berechnet</string>
+    <string name="calories">Kalorien</string>
+    <string name="calories_per_day">Kalorien pro Tag</string>
+    <string name="kilocalories">%1$s kcal</string>
+    <string name="protein">Protein</string>
+    <string name="protein_per_day">Protein pro Tag</string>
+    <string name="grams">%1$s g</string>
+    <string name="targets_how">So kommen die Zahlen zustande</string>
+    <string name="resting_energy">Grundumsatz</string>
+    <string name="resting_energy_hint">Aus Größe, Gewicht, Alter und Geschlecht</string>
+    <string name="activity">Aktivität</string>
+    <string name="activity_hint">%1$s Trainingstage pro Woche</string>
+    <string name="activity_factor">× %1$s</string>
+    <string name="goal_change">%1$s %2$s %%</string>
+    <string name="no_deficit_hint">Kein Kaloriendefizit bis zum Ende des Jahres, in dem du 18 wirst.</string>
+    <string name="protein_per_kg">%1$s g pro kg</string>
+    <string name="protein_weight_hint">Für dein Gewicht von %1$s</string>
+    <string name="protein_target_weight_hint">Für dein Zielgewicht von %1$s</string>
+    <string name="targets_disclaimer">Das sind Schätzwerte und kein medizinischer Rat.</string>
+
     <string name="health">Gesundheitsdaten</string>
     <string name="health_intro">Werte aus Samsung Health. Vergleiche sie mit der Samsung-App.</string>
     <string name="health_steps">Schritte</string>

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.test.core.app.ActivityScenario
 import io.github.aneskuki.gymapp.MainActivity
 import io.github.aneskuki.gymapp.data.SavedProfile
 import io.github.aneskuki.gymapp.domain.profile.Complaint
@@ -30,9 +31,11 @@ import io.github.aneskuki.gymapp.domain.profile.Profile
 import io.github.aneskuki.gymapp.domain.profile.Sex
 import io.github.aneskuki.gymapp.domain.profile.TrainingPlace
 import io.github.aneskuki.gymapp.profileDao
+import io.github.aneskuki.gymapp.sampleProfile
 import io.github.aneskuki.gymapp.waitFor
 import io.github.aneskuki.gymapp.waitForText
 import io.github.aneskuki.gymapp.waitUntilSaved
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -91,6 +94,9 @@ class OnboardingTest {
         compose.onNodeWithText("6 von 6").assertIsDisplayed()
         compose.onNodeWithContentDescription("Mehr Schlaf").performClick()
         compose.onNodeWithText("8 h 30 min").assertIsDisplayed()
+        tap("Weiter")
+        compose.onNodeWithText("Deine Tagesziele").assertIsDisplayed()
+        compose.onNodeWithText("167 g").assertIsDisplayed()
         tap("Fertig")
 
         compose.onNodeWithTag("tab_today").assertIsSelected()
@@ -173,6 +179,21 @@ class OnboardingTest {
         tap("Weiter")
 
         compose.onNodeWithText("205 cm").assertIsDisplayed()
+    }
+
+    @Test
+    fun `going back from the targets shows the last step again`() {
+        runBlocking { profileDao.save(SavedProfile(sampleProfile, OnboardingStep.SLEEP)) }
+        compose.activityRule.scenario.close()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.waitForText("6 von 6")
+            tap("Weiter")
+            compose.onNodeWithText("Deine Tagesziele").assertIsDisplayed()
+
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+
+            compose.onNodeWithText("6 von 6").assertIsDisplayed()
+        }
     }
 
     /** Sonst liegt beim Scrollen die Uhrzeit des Handys über dem Text. */

@@ -93,6 +93,10 @@ val Complaint.label
 fun hoursText(minutes: Int): String =
     if (minutes % 60 == 0) stringResource(R.string.hours, minutes / 60) else stringResource(R.string.hours_minutes, minutes / 60, minutes % 60)
 
+/** Eine Zahl, wie man sie in der Sprache der App schreibt. */
+@Composable
+fun numberText(number: Number): String = NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).format(number)
+
 /** Gewicht ohne Einheit und ohne Tausenderpunkt, damit es auch in einem Eingabefeld stehen kann. */
 @Composable
 fun kilogramsText(kilograms: Double): String = formatKilograms(kilograms, LocalConfiguration.current.locales[0])

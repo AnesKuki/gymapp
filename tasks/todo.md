@@ -58,9 +58,9 @@ Klärt, was die Claude-App über das Teilen-Menü annimmt.
 
 ### [ ] Aufgabe 5: Zielwerte
 Kalorien- und Proteinziel nach SPEC Abschnitt 4, Startwerte dabei gegen Quellen prüfen.
-- [ ] Tests für 150 bis 210 cm und alle Geschlechtsangaben bestehen
-- [ ] Unter 18 gibt es kein Defizit, das Ziel liegt nie unter dem Grundumsatz
-- [ ] Ergebnisseite erklärt, wie die Zahlen entstehen
+- [x] Tests für 150 bis 210 cm und alle Geschlechtsangaben bestehen
+- [x] Unter 18 gibt es kein Defizit, das Ziel liegt nie unter dem Grundumsatz
+- [x] Ergebnisseite erklärt, wie die Zahlen entstehen
 - **Prüfen:** `./gradlew :domain:test`
 - **Braucht:** 4 · **Umfang:** S
 - **Dateien:** `domain/targets/TargetCalculator.kt`, `onboarding/TargetsScreen.kt`

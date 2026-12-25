@@ -24,6 +24,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.text.NumberFormat
+import java.time.Year
+import java.util.Locale
+import kotlin.math.roundToInt
+
+private val German = NumberFormat.getNumberInstance(Locale.GERMANY)
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-w412dp-h915dp")
@@ -62,6 +68,27 @@ class ProfileScreenTest {
 
         compose.onNodeWithText("205 cm, 80 kg").assertIsDisplayed()
         compose.waitUntilSaved(SavedProfile(sampleProfile.copy(heightCm = 205), openStep = null))
+    }
+
+    @Test
+    fun `the targets explain themselves and follow the profile`() {
+        val age = Year.now().value - 1996
+        val resting = 800 + 1125 - 5 * age - 161
+        val kcal = (resting * 1.55 * 1.1).roundToInt()
+        compose.onNodeWithText(German.format(kcal)).assertExists()
+
+        open("Kalorien")
+        listOf("Deine Tagesziele", German.format(kcal), "144 g", "${German.format(resting)} kcal", "× 1,55", "+ 10 %", "1,8 g pro kg").forEach {
+            compose.onNodeWithText(it).assertExists()
+        }
+        compose.onNodeWithText("Für dein Gewicht von 80 kg").assertExists()
+        compose.onNodeWithText("Das sind Schätzwerte und kein medizinischer Rat.").assertExists()
+        compose.onNodeWithContentDescription("Zurück").performClick()
+
+        open("Ziel")
+        compose.onNodeWithText("Fitness").performClick()
+        compose.onNodeWithText("Speichern").performClick()
+        compose.onNodeWithText("112 g").assertExists()
     }
 
     @Test

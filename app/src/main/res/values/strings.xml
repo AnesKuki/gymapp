@@ -109,6 +109,28 @@
 
     <string name="profile">Profile and goals</string>
 
+    <string name="targets_title">Your daily targets</string>
+    <string name="targets">Daily targets</string>
+    <string name="targets_calculated">Calculated</string>
+    <string name="calories">Calories</string>
+    <string name="calories_per_day">Calories per day</string>
+    <string name="kilocalories">%1$s kcal</string>
+    <string name="protein">Protein</string>
+    <string name="protein_per_day">Protein per day</string>
+    <string name="grams">%1$s g</string>
+    <string name="targets_how">How we get these numbers</string>
+    <string name="resting_energy">Resting energy</string>
+    <string name="resting_energy_hint">From height, weight, age and sex</string>
+    <string name="activity">Activity</string>
+    <string name="activity_hint">%1$s training days per week</string>
+    <string name="activity_factor">× %1$s</string>
+    <string name="goal_change">%1$s%2$s%%</string>
+    <string name="no_deficit_hint">No calorie deficit until the end of the year you turn 18.</string>
+    <string name="protein_per_kg">%1$s g per kg</string>
+    <string name="protein_weight_hint">For your weight of %1$s</string>
+    <string name="protein_target_weight_hint">For your target weight of %1$s</string>
+    <string name="targets_disclaimer">These are estimates, not medical advice.</string>
+
     <string name="health">Health data</string>
     <string name="health_intro">Values from Samsung Health. Compare them with the Samsung app.</string>
     <string name="health_steps">Steps</string>

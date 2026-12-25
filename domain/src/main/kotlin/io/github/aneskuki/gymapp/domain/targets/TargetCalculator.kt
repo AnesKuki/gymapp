@@ -1,0 +1,68 @@
+package io.github.aneskuki.gymapp.domain.targets
+
+import io.github.aneskuki.gymapp.domain.profile.Goal
+import io.github.aneskuki.gymapp.domain.profile.Profile
+import io.github.aneskuki.gymapp.domain.profile.Sex
+import kotlin.math.roundToInt
+
+/** Kalorien- und Proteinziel für einen Tag, samt den Zwischenwerten, aus denen es entsteht. */
+data class DailyTargets(
+    val restingKcal: Int,
+    val activityFactor: Double,
+    val goalPercent: Int,
+    val proteinPerKg: Double,
+    val proteinWeightKg: Double,
+    val kcal: Int,
+    val proteinGrams: Int,
+)
+
+/** Braucht ein vollständiges Profil. Woher die Werte stammen, steht in `docs/adr/0003-zielwerte.md`. */
+fun dailyTargets(profile: Profile, currentYear: Int): DailyTargets {
+    val goal = requireNotNull(profile.goal)
+    val weightKg = requireNotNull(profile.weightKg)
+    val age = currentYear - requireNotNull(profile.birthYear)
+
+    val resting = 10 * weightKg + 6.25 * requireNotNull(profile.heightCm) - 5 * age + requireNotNull(profile.sex).restingOffset
+    val activityFactor = activityFactor(requireNotNull(profile.trainingDays))
+    // Wer dieses Jahr erst 18 wird, kann noch 17 sein.
+    val goalPercent = if (age <= 18) goal.kcalPercent.coerceAtLeast(0) else goal.kcalPercent
+    val proteinWeightKg = minOf(weightKg, requireNotNull(profile.targetWeightKg))
+
+    return DailyTargets(
+        restingKcal = resting.roundToInt(),
+        activityFactor = activityFactor,
+        goalPercent = goalPercent,
+        proteinPerKg = goal.proteinPerKg,
+        proteinWeightKg = proteinWeightKg,
+        kcal = (resting * activityFactor * (100 + goalPercent) / 100).roundToInt(),
+        proteinGrams = (proteinWeightKg * goal.proteinPerKg).roundToInt(),
+    )
+}
+
+private val Sex.restingOffset
+    get() = when (this) {
+        Sex.MALE -> 5
+        Sex.FEMALE -> -161
+        Sex.DIVERSE_OR_UNSTATED -> -78
+    }
+
+private fun activityFactor(trainingDays: Int) = when {
+    trainingDays <= 3 -> 1.45
+    trainingDays == 4 -> 1.55
+    else -> 1.65
+}
+
+private val Goal.kcalPercent
+    get() = when (this) {
+        Goal.BUILD_MUSCLE -> 10
+        Goal.LOSE_WEIGHT -> -15
+        Goal.STRENGTH -> 5
+        Goal.FITNESS -> 0
+    }
+
+private val Goal.proteinPerKg
+    get() = when (this) {
+        Goal.LOSE_WEIGHT -> 2.0
+        Goal.BUILD_MUSCLE, Goal.STRENGTH -> 1.8
+        Goal.FITNESS -> 1.4
+    }

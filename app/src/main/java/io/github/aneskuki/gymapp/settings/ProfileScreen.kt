@@ -1,5 +1,6 @@
 package io.github.aneskuki.gymapp.settings
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -9,19 +10,25 @@ import androidx.compose.ui.unit.dp
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.domain.profile.OnboardingStep
 import io.github.aneskuki.gymapp.domain.profile.Profile
+import io.github.aneskuki.gymapp.domain.targets.dailyTargets
 import io.github.aneskuki.gymapp.onboarding.hoursText
 import io.github.aneskuki.gymapp.onboarding.kilogramsText
 import io.github.aneskuki.gymapp.onboarding.label
+import io.github.aneskuki.gymapp.onboarding.numberText
 import io.github.aneskuki.gymapp.ui.LinkRow
+import io.github.aneskuki.gymapp.ui.SectionTitle
 import io.github.aneskuki.gymapp.ui.SubPage
+import java.time.Year
 
-/** Alle Angaben aus dem Onboarding. Jede Zeile öffnet den Schritt, in dem sie sich ändern lässt. */
+/** Alle Angaben aus dem Onboarding und die Ziele daraus. Jede Angabe öffnet den Schritt, in dem sie sich ändern lässt. */
 @Composable
-fun ProfileScreen(profile: Profile, onBack: () -> Unit, onEdit: (OnboardingStep) -> Unit) {
+fun ProfileScreen(profile: Profile, onBack: () -> Unit, onEdit: (OnboardingStep) -> Unit, onOpenTargets: () -> Unit) {
     val weight = stringResource(R.string.kilograms, profile.weightKg?.let { kilogramsText(it) }.orEmpty())
     val focusAreas = profile.focusAreas.sorted().map { stringResource(it.label) }
     val complaints = profile.complaints.sorted().map { stringResource(it.label) }
     val none = stringResource(R.string.complaints_none)
+    val targets = dailyTargets(profile, Year.now().value)
+    val calculated = stringResource(R.string.targets_calculated)
 
     SubPage(stringResource(R.string.profile), onBack) {
         Column(Modifier.padding(top = 24.dp)) {
@@ -45,6 +52,9 @@ fun ProfileScreen(profile: Profile, onBack: () -> Unit, onEdit: (OnboardingStep)
             LinkRow(stringResource(R.string.focus_areas), { onEdit(OnboardingStep.PRIORITIES) }, focusAreas.joinToString().ifEmpty { none })
             LinkRow(stringResource(R.string.complaints), { onEdit(OnboardingStep.PRIORITIES) }, complaints.joinToString().ifEmpty { none })
             LinkRow(stringResource(R.string.sleep_goal), { onEdit(OnboardingStep.SLEEP) }, hoursText(profile.sleepGoalMinutes))
+            Box(Modifier.padding(start = 8.dp)) { SectionTitle(stringResource(R.string.targets)) }
+            LinkRow(stringResource(R.string.calories), onOpenTargets, numberText(targets.kcal), calculated)
+            LinkRow(stringResource(R.string.protein), onOpenTargets, stringResource(R.string.grams, numberText(targets.proteinGrams)), calculated)
         }
     }
 }

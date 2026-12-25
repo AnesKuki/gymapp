@@ -81,7 +81,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 ### A9 Datenschutz und Sicherheit
 - Kein automatisches Google-Backup der Gesundheitsdaten (`allowBackup` aus).
 - Hinweis vor jedem Export, dass Gesundheitsdaten das Handy verlassen.
-- Unter 18 Jahren keine Vorschläge zum Kaloriendefizit.
+- Unter 18 Jahren keine Vorschläge zum Kaloriendefizit. Die App kennt nur das Geburtsjahr, deshalb gilt das bis zum Ende des Jahres, in dem jemand 18 wird.
 - Das Kalorienziel liegt nie unter dem Grundumsatz.
 - Sichtbarer Hinweis, dass die App keinen medizinischen Rat gibt.
 
@@ -98,13 +98,13 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 - Das Widget übernimmt die Farben des gewählten Themes.
 - Schriften und Bilder liegen in der App, ohne Nachladen. Ihre Lizenzen und Herkunft stehen in `NOTICE.md`.
 
-## 4. Berechnungen (Startwerte, in Aufgabe 5 gegen Quellen prüfen)
+## 4. Berechnungen (Startwerte, Quellen für die Tagesziele in `docs/adr/0003-zielwerte.md`)
 
 - **Grundumsatz** nach Mifflin-St Jeor: `10 × kg + 6,25 × cm − 5 × Alter`, dazu `+5` (männlich) oder `−161` (weiblich). Bei divers/keine Angabe der Mittelwert `−78`.
 - **Aktivität** nach Trainingstagen: 2-3 Tage 1,45, 4 Tage 1,55, 5-6 Tage 1,65. Danach korrigiert der Gewichtstrend.
 - **Ziel:** Abnehmen −15 %, Muskelaufbau +10 %, Kraft +5 %, Fitness ±0.
 - **Protein:** Abnehmen 2,0 g/kg, Muskelaufbau und Kraft 1,8 g/kg, Fitness 1,4 g/kg. Bezug ist das Zielgewicht, falls es unter dem aktuellen Gewicht liegt.
-- **1RM** nach Epley: `Gewicht × (1 + Wiederholungen / 30)`, nur bis 12 Wiederholungen.
+- **1RM** nach Epley: `Gewicht × (1 + Wiederholungen / 30)`, nur bis 12 Wiederholungen. In Aufgabe 14 gegen Quellen prüfen.
 
 ## 5. Datenquellen
 

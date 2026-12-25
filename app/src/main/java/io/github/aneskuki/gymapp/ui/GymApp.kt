@@ -50,6 +50,7 @@ import io.github.aneskuki.gymapp.health.HealthScreen
 import io.github.aneskuki.gymapp.onboarding.OnboardingScreen
 import io.github.aneskuki.gymapp.onboarding.ProfileEditScreen
 import io.github.aneskuki.gymapp.onboarding.ProfileViewModel
+import io.github.aneskuki.gymapp.onboarding.TargetsScreen
 import io.github.aneskuki.gymapp.settings.ProfileScreen
 import io.github.aneskuki.gymapp.settings.SettingsScreen
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
@@ -64,6 +65,7 @@ private enum class Tab(val route: String, @param:StringRes val label: Int, @para
 private const val SETTINGS_ROUTE = "settings"
 private const val PROFILE_ROUTE = "profile"
 private const val PROFILE_EDIT_ROUTE = "profile_edit/{step}"
+private const val TARGETS_ROUTE = "targets"
 private const val HEALTH_ROUTE = "health"
 private const val CLAUDE_EXPORT_ROUTE = "claude_export"
 
@@ -113,8 +115,10 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
                     profile = profile,
                     onBack = { navController.popBackStack() },
                     onEdit = { step -> navController.navigate(PROFILE_EDIT_ROUTE.replace("{step}", step.name)) { launchSingleTop = true } },
+                    onOpenTargets = { navController.navigate(TARGETS_ROUTE) { launchSingleTop = true } },
                 )
             }
+            composable(TARGETS_ROUTE) { TargetsScreen(profile, onBack = { navController.popBackStack() }) }
             composable(PROFILE_EDIT_ROUTE) { entry ->
                 ProfileEditScreen(
                     step = OnboardingStep.valueOf(checkNotNull(entry.arguments?.getString("step"))),

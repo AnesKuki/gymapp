@@ -87,7 +87,7 @@ fun Action(label: String, onClick: () -> Unit) {
 
 /** Zeile, die eine andere Seite öffnet, auf Wunsch mit dem jetzigen Wert. */
 @Composable
-fun LinkRow(label: String, onClick: () -> Unit, value: String? = null) {
+fun LinkRow(label: String, onClick: () -> Unit, value: String? = null, hint: String? = null) {
     val theme = AppTheme.current
     Row(
         modifier = Modifier
@@ -98,7 +98,10 @@ fun LinkRow(label: String, onClick: () -> Unit, value: String? = null) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = theme.type.section, color = theme.colors.onBackground, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(label, style = theme.type.section, color = theme.colors.onBackground)
+            if (hint != null) SmallText(hint)
+        }
         if (value != null) {
             Text(value, style = theme.type.body, color = theme.colors.onBackground, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
         }
