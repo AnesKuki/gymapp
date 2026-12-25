@@ -8,6 +8,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -16,45 +18,60 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -66,6 +83,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
@@ -83,25 +101,72 @@ fun FormPage(
     position: String = "",
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val theme = AppTheme.current
-    Column(Modifier.fillMaxSize().then(theme.pageBackground).imePadding()) {
+    Column(Modifier.fillMaxSize().then(AppTheme.current.pageBackground).imePadding()) {
         Column(Modifier.weight(1f).statusBarsPadding().bouncyScroll().padding(bottom = 24.dp)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (onBack != null) {
-                    IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack)
-                }
-                Box(Modifier.weight(1f))
-                Text(position, style = theme.type.label, color = theme.colors.onBackground, modifier = Modifier.padding(end = 16.dp))
-            }
-            Column(Modifier.padding(horizontal = 24.dp)) {
-                Text(title, style = theme.type.title, color = theme.colors.onBackground, modifier = Modifier.semantics { heading() })
-                content()
-            }
+            PageHeader(title, onBack, position)
+            Column(Modifier.padding(horizontal = 24.dp), content = content)
         }
         Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), content = buttons)
-        // Dunkler Streifen hinter der Systemleiste, passend zu ihren hellen Symbolen.
-        Box(Modifier.fillMaxWidth().background(theme.colors.panel).navigationBarsPadding())
+        SystemBarStrip()
     }
+}
+
+/**
+ * Wie [FormPage], aber für lange Listen. Jede Zeile in [content] bekommt den [Modifier], damit sie sich am Rand
+ * mitzieht. Beim Tippen machen die Knöpfe Platz für die Liste, beim Scrollen geht die Tastatur zu.
+ */
+@Composable
+fun ListPage(title: String, onBack: () -> Unit, buttons: @Composable ColumnScope.() -> Unit, content: LazyListScope.(Modifier) -> Unit) {
+    val list = rememberLazyListState()
+    val bounce = rememberBounce()
+    val focus = LocalFocusManager.current
+    val isDragged by list.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(isDragged) { if (isDragged) focus.clearFocus() }
+
+    val keyboard = WindowInsets.ime
+    val density = LocalDensity.current
+    val isTyping by remember(keyboard, density) { derivedStateOf { keyboard.getBottom(density) > 0 } }
+
+    Column(Modifier.fillMaxSize().then(AppTheme.current.pageBackground).imePadding()) {
+        LazyColumn(
+            // Zeilen, die beim Gleiten unten hinausrutschen, zeichnet die Liste sonst über die Knöpfe.
+            modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds().statusBarsPadding().then(bounce.list),
+            state = list,
+            contentPadding = PaddingValues(bottom = 24.dp),
+            overscrollEffect = null,
+        ) {
+            item { Column(bounce.row) { PageHeader(title, onBack) } }
+            content(bounce.row.padding(horizontal = 24.dp))
+        }
+        AnimatedVisibility(!isTyping, enter = expandVertically(Motion.quick()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.quick()) + fadeOut(Motion.quick())) {
+            Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), content = buttons)
+        }
+        SystemBarStrip()
+    }
+}
+
+@Composable
+private fun PageHeader(title: String, onBack: (() -> Unit)?, position: String = "") {
+    val theme = AppTheme.current
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) {
+            IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack)
+        }
+        Box(Modifier.weight(1f))
+        Text(position, style = theme.type.label, color = theme.colors.onBackground, modifier = Modifier.padding(end = 16.dp))
+    }
+    Text(
+        text = title,
+        style = theme.type.title,
+        color = theme.colors.onBackground,
+        modifier = Modifier.padding(horizontal = 24.dp).semantics { heading() },
+    )
+}
+
+/** Dunkler Streifen hinter der Systemleiste, passend zu ihren hellen Symbolen. */
+@Composable
+private fun SystemBarStrip() {
+    Box(Modifier.fillMaxWidth().background(AppTheme.current.colors.panel).navigationBarsPadding())
 }
 
 @Composable
@@ -216,20 +281,31 @@ private fun ChipRow(modifier: Modifier = Modifier, content: @Composable () -> Un
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
 
+/** Zeigt die jetzige Auswahl und klappt die anderen auf. */
 @Composable
-private fun Chip(label: String, isSelected: Boolean, modifier: Modifier) {
+fun OpenerChip(label: String, isSelected: Boolean, isOpen: Boolean, onClick: () -> Unit) {
+    val tick = rememberTick()
+    val turn by animateFloatAsState(if (isOpen) -90f else 90f, Motion.quick())
+    Chip(label, isSelected, Modifier.clickable(role = Role.DropdownList) { tick(); onClick() }) { color ->
+        Icon(painterResource(R.drawable.ic_forward), null, Modifier.padding(start = 6.dp).size(18.dp).graphicsLayer { rotationZ = turn }, color)
+    }
+}
+
+@Composable
+private fun Chip(label: String, isSelected: Boolean, modifier: Modifier, trailing: @Composable (Color) -> Unit = {}) {
     val theme = AppTheme.current
     val background by animateColorAsState(if (isSelected) theme.colors.panel else theme.colors.background, Motion.quick())
     val content by animateColorAsState(if (isSelected) theme.colors.onPanel else theme.colors.onBackground, Motion.quick())
-    Box(
+    Row(
         modifier = modifier
             .background(background, theme.shapes.control)
             .border(1.dp, theme.colors.onBackground, theme.shapes.control)
             .heightIn(min = 48.dp)
             .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = theme.type.body, color = content)
+        trailing(content)
     }
 }
 
@@ -288,6 +364,32 @@ private fun MarkedRow(label: String, hint: String?, modifier: Modifier, marker: 
     HorizontalDivider(color = theme.colors.line)
 }
 
+/** Welche Angaben fehlen oder nicht stimmen. Gezeigt wird das erst nach dem ersten Versuch weiterzugehen. */
+class Answers<T>(private val invalid: List<T>, private val attempts: Int, private val onFailedAttempt: () -> Unit) {
+    fun ifComplete(action: () -> Unit) = if (invalid.isEmpty()) action() else onFailedAttempt()
+
+    fun isWrong(answer: T) = attempts > 0 && answer in invalid
+
+    /** Nur der erste Fehler scrollt ins Bild, und zwar bei jedem Versuch neu. */
+    fun scrollKey(answer: T) = attempts.takeIf { answer == invalid.firstOrNull() }
+}
+
+/** [invalid] in der Reihenfolge, in der die Angaben auf der Seite stehen. */
+@Composable
+fun <T> rememberAnswers(invalid: List<T>): Answers<T> {
+    var attempts by rememberSaveable { mutableIntStateOf(0) }
+    val haptics = LocalHapticFeedback.current
+    return Answers(invalid, attempts) {
+        haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        attempts++
+    }
+}
+
+@Composable
+fun <T> MissingChoice(answer: T, answers: Answers<T>) {
+    ErrorText(stringResource(R.string.error_choose).takeIf { answers.isWrong(answer) }, answers.scrollKey(answer))
+}
+
 /** Zahlenfeld mit Einheit hinter der Zahl. [value] gilt nur für den Anfang, danach zählt das Getippte. */
 @Composable
 fun NumberField(
@@ -300,8 +402,64 @@ fun NumberField(
     error: String? = null,
     scrollKey: Any? = null,
 ) {
-    val theme = AppTheme.current
     var text by rememberSaveable { mutableStateOf(value) }
+    InputField(
+        label = label,
+        text = text,
+        onChange = { typed ->
+            text = typed.filter { it.isDigit() || (decimal && it in ",.") }.take(6)
+            onChange(text)
+        },
+        keyboard = KeyboardOptions(
+            keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number,
+            imeAction = if (isLast) ImeAction.Done else ImeAction.Next,
+        ),
+        transformation = UnitSuffix(unit),
+        error = error,
+        scrollKey = scrollKey,
+    )
+}
+
+/** Feld für einen kurzen Namen. */
+@Composable
+fun NameField(label: String, text: String, onChange: (String) -> Unit, error: String? = null, scrollKey: Any? = null) {
+    InputField(
+        label = label,
+        text = text,
+        onChange = { onChange(it.take(60)) },
+        keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+        error = error,
+        scrollKey = scrollKey,
+    )
+}
+
+/** Suchfeld. Sobald etwas drinsteht, erscheint rechts ein Kreuz zum Leeren. */
+@Composable
+fun SearchField(label: String, text: String, onChange: (String) -> Unit) {
+    InputField(label, text, onChange, KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search)) {
+        AnimatedVisibility(
+            visible = text.isNotEmpty(),
+            enter = scaleIn(Motion.quick(), initialScale = .6f) + fadeIn(Motion.quick()),
+            exit = scaleOut(Motion.quick(), targetScale = .6f) + fadeOut(Motion.quick()),
+        ) {
+            IconAction(R.drawable.ic_clear, stringResource(R.string.clear_search), { onChange("") })
+        }
+    }
+}
+
+@Composable
+private fun InputField(
+    label: String,
+    text: String,
+    onChange: (String) -> Unit,
+    keyboard: KeyboardOptions,
+    transformation: VisualTransformation = VisualTransformation.None,
+    error: String? = null,
+    scrollKey: Any? = null,
+    trailing: @Composable () -> Unit = {},
+) {
+    val theme = AppTheme.current
+    val focus = LocalFocusManager.current
     val interactions = remember { MutableInteractionSource() }
     val isFocused by interactions.collectIsFocusedAsState()
     val lineWidth by animateDpAsState(if (error != null || isFocused) 2.dp else 1.dp, Motion.quick())
@@ -316,33 +474,31 @@ fun NumberField(
     SmallText(label, Modifier.padding(top = 16.dp, bottom = 6.dp).clearAndSetSemantics { })
     BasicTextField(
         value = text,
-        onValueChange = { typed ->
-            text = typed.filter { it.isDigit() || (decimal && it in ",.") }.take(6)
-            onChange(text)
-        },
+        onValueChange = onChange,
         modifier = Modifier.fillMaxWidth().semantics {
             contentDescription = label
             if (error != null) error(error)
         },
         textStyle = theme.type.body.copy(color = theme.colors.onBackground),
         singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number,
-            imeAction = if (isLast) ImeAction.Done else ImeAction.Next,
-        ),
-        visualTransformation = UnitSuffix(unit),
+        keyboardOptions = keyboard,
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+        visualTransformation = transformation,
         interactionSource = interactions,
         cursorBrush = SolidColor(theme.colors.accent),
         decorationBox = { field ->
-            Box(
+            Row(
                 modifier = Modifier
                     .shakeOn(scrollKey.takeIf { error != null })
                     .background(theme.colors.background, theme.shapes.control)
                     .border(lineWidth, lineColor, theme.shapes.control)
                     .heightIn(min = 52.dp)
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) { field() }
+                    .padding(start = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f).padding(end = 16.dp)) { field() }
+                trailing()
+            }
         },
     )
     ErrorText(error, scrollKey)

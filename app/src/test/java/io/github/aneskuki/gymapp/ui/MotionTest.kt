@@ -1,5 +1,6 @@
 package io.github.aneskuki.gymapp.ui
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -51,6 +52,18 @@ class MotionTest {
     @Test
     fun `a page that fits the screen gives way and springs back`() {
         compose.setContent { ProvideAppTheme(Waermebild) { SubPage("Titel", onBack = {}) { Note("Kurz") } } }
+        assertGivesWay()
+    }
+
+    @Test
+    fun `a list gives way and springs back`() {
+        compose.setContent {
+            ProvideAppTheme(Waermebild) { ListPage("Titel", onBack = {}, buttons = {}) { row -> items(100) { Text(if (it == 0) "Kurz" else "$it", row) } } }
+        }
+        assertGivesWay()
+    }
+
+    private fun assertGivesWay() {
         fun top() = compose.onNodeWithText("Kurz").getUnclippedBoundsInRoot().top
         val atRest = top()
         compose.mainClock.autoAdvance = false

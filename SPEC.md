@@ -122,7 +122,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 | [Health Connect](https://developer.android.com/health-and-fitness/health-connect/data-types) | Schritte, Schlaf, Gewicht, Körperfett, Puls, Workouts ([Samsungs Zuordnung](https://developer.samsung.com/health/blog/en/accessing-samsung-health-data-through-health-connect)) | Rechte einzeln anfragen, Verlaufsrecht für Daten älter als 30 Tage |
 | [BLS 4.0](https://www.blsdb.de/) | 7.140 Lebensmittel ohne Barcode, deutsch und englisch | CC BY 4.0, Max Rubner-Institut nennen |
 | [Open Food Facts](https://openfoodfacts.github.io/openfoodfacts-server/api) | Produkte per Barcode | ODbL, Quelle nennen, eigener User-Agent, 15 Produktabfragen pro Minute und IP |
-| [free-exercise-db](https://github.com/yuhonas/free-exercise-db) | Über 800 Übungen, nur englisch | Unlicense, Herkunft der Bilder vor Release prüfen |
+| [free-exercise-db](https://github.com/yuhonas/free-exercise-db) | 892 Übungen, nur englisch, deutsche Namen von uns | Unlicense, Bilder sind nicht übernommen, ihre Herkunft wäre vorher zu prüfen |
 
 ## 6. Nicht in Version 1
 

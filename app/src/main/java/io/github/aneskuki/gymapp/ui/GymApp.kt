@@ -1,5 +1,6 @@
 package io.github.aneskuki.gymapp.ui
 
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -64,16 +65,24 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import io.github.aneskuki.gymapp.GymApplication
 import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.domain.exercise.Exercise
 import io.github.aneskuki.gymapp.domain.profile.OnboardingStep
 import io.github.aneskuki.gymapp.domain.profile.Profile
 import io.github.aneskuki.gymapp.exchange.ClaudeExportScreen
+import io.github.aneskuki.gymapp.exercises.ExerciseListScreen
+import io.github.aneskuki.gymapp.exercises.ExerciseScreen
+import io.github.aneskuki.gymapp.exercises.ExercisesViewModel
+import io.github.aneskuki.gymapp.exercises.OwnExerciseScreen
+import io.github.aneskuki.gymapp.exercises.isGerman
 import io.github.aneskuki.gymapp.health.HealthScreen
 import io.github.aneskuki.gymapp.onboarding.OnboardingScreen
 import io.github.aneskuki.gymapp.onboarding.ProfileEditScreen
 import io.github.aneskuki.gymapp.onboarding.ProfileViewModel
 import io.github.aneskuki.gymapp.onboarding.TargetsScreen
+import io.github.aneskuki.gymapp.onboarding.numberText
 import io.github.aneskuki.gymapp.settings.ProfileScreen
 import io.github.aneskuki.gymapp.settings.SettingsScreen
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
@@ -93,6 +102,12 @@ private const val PROFILE_EDIT_ROUTE = "profile_edit/{step}"
 private const val TARGETS_ROUTE = "targets"
 private const val HEALTH_ROUTE = "health"
 private const val CLAUDE_EXPORT_ROUTE = "claude_export"
+private const val EXERCISES_ROUTE = "exercises"
+private const val EXERCISE_ROUTE = "exercise/{id}"
+private const val OWN_EXERCISE_ROUTE = "own_exercise?id={id}&name={name}"
+
+/** Hier stehen unten Knöpfe und manchmal die Tastatur, deshalb fehlen die Tabs. */
+private val RoutesWithoutTabs = setOf(PROFILE_EDIT_ROUTE, EXERCISES_ROUTE, EXERCISE_ROUTE, OWN_EXERCISE_ROUTE)
 
 /** Zeigt das Onboarding, bis es fertig ist, danach die App. */
 @Composable
@@ -138,6 +153,10 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
 
+    val application = LocalContext.current.applicationContext as GymApplication
+    val isGerman = isGerman()
+    val exercises = viewModel(key = "exercises $isGerman") { ExercisesViewModel(application.exercises, isGerman) }
+
     // Eine Seite, die gerade wegschiebt, nimmt noch Tipper an. Blättern darf nur die aktuelle, sonst geht ein Doppeltipp zwei Seiten weit.
     fun NavBackStackEntry.isCurrent() = id == navController.currentBackStackEntry?.id
     fun NavBackStackEntry.open(route: String) {
@@ -160,7 +179,16 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
             Tab.entries.forEach { tab ->
                 composable(tab.route) { entry ->
                     val openSettings = { entry.open(SETTINGS_ROUTE) }
-                    if (tab == Tab.TODAY) TodayScreen(openSettings) else EmptyTabScreen(tab, openSettings)
+                    if (tab == Tab.TODAY) {
+                        TodayScreen(openSettings)
+                    } else {
+                        EmptyTabScreen(tab, openSettings) {
+                            if (tab == Tab.TRAINING) {
+                                val count = exercises.catalog.collectAsState().value?.size
+                                LinkRow(stringResource(R.string.exercises), { entry.open(EXERCISES_ROUTE) }, count?.let { numberText(it) })
+                            }
+                        }
+                    }
                 }
             }
             composable(SETTINGS_ROUTE) { entry ->
@@ -190,10 +218,40 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
             }
             composable(HEALTH_ROUTE) { entry -> HealthScreen(onBack = { entry.goBack() }) }
             composable(CLAUDE_EXPORT_ROUTE) { entry -> ClaudeExportScreen(onBack = { entry.goBack() }) }
+            composable(EXERCISES_ROUTE) { entry ->
+                ExerciseListScreen(
+                    catalog = exercises.catalog.collectAsState().value,
+                    onBack = { entry.goBack() },
+                    onOpen = { exercise ->
+                        val route = if (exercise.group == Exercise.Group.OWN) OWN_EXERCISE_ROUTE.replace("&name={name}", "") else EXERCISE_ROUTE
+                        entry.open(route.replace("{id}", Uri.encode(exercise.id)))
+                    },
+                    onCreate = { name -> entry.open(OWN_EXERCISE_ROUTE.replace("id={id}&", "").replace("{name}", Uri.encode(name))) },
+                )
+            }
+            composable(EXERCISE_ROUTE) { entry ->
+                val id = checkNotNull(entry.arguments?.getString("id"))
+                exercises.catalog.collectAsState().value?.get(id)?.let { ExerciseScreen(it, onBack = { entry.goBack() }) }
+            }
+            composable(OWN_EXERCISE_ROUTE, listOf(navArgument("id") { nullable = true }, navArgument("name") { defaultValue = "" })) { entry ->
+                val id = entry.arguments?.getString("id")
+                val saved = exercises.catalog.collectAsState().value?.get(id.orEmpty())
+                // Nach dem Löschen steht die Übung noch da, bis die Seite weg ist.
+                var shown by remember { mutableStateOf(saved) }
+                if (saved != null) shown = saved
+                if (id == null || shown != null) {
+                    OwnExerciseScreen(
+                        exercise = shown,
+                        suggestedName = entry.arguments?.getString("name").orEmpty(),
+                        onSave = exercises::save,
+                        onDelete = exercises::delete,
+                        onBack = { entry.goBack() },
+                    )
+                }
+            }
         }
-        // Beim Ändern stehen unten der Knopf und die Tastatur.
         AnimatedVisibility(
-            visible = currentRoute != PROFILE_EDIT_ROUTE,
+            visible = currentRoute !in RoutesWithoutTabs,
             enter = expandVertically(Motion.page(), expandFrom = Alignment.Top),
             exit = shrinkVertically(Motion.page(), shrinkTowards = Alignment.Top),
         ) {
@@ -231,7 +289,7 @@ private fun TodayScreen(onOpenSettings: () -> Unit) {
 }
 
 @Composable
-private fun EmptyTabScreen(tab: Tab, onOpenSettings: () -> Unit) {
+private fun EmptyTabScreen(tab: Tab, onOpenSettings: () -> Unit, content: @Composable () -> Unit) {
     val theme = AppTheme.current
     Box(Modifier.fillMaxSize().then(theme.pageBackground)) {
         SettingsButton(onOpenSettings, Modifier.align(Alignment.TopEnd))
@@ -246,8 +304,9 @@ private fun EmptyTabScreen(tab: Tab, onOpenSettings: () -> Unit) {
                 text = stringResource(tab.emptyNote),
                 style = theme.type.body,
                 color = theme.colors.onBackground,
-                modifier = Modifier.padding(top = 16.dp),
+                modifier = Modifier.padding(top = 16.dp, bottom = 24.dp),
             )
+            content()
         }
     }
 }

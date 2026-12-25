@@ -67,9 +67,9 @@ Kalorien- und Proteinziel nach SPEC Abschnitt 4, Startwerte dabei gegen Quellen 
 - **Dateien:** `domain/targets/TargetCalculator.kt`, `onboarding/TargetsScreen.kt`
 
 ### [ ] Aufgabe 6: Übungskatalog
-- [ ] Importskript erzeugt Übungen mit Bewegungsmuster, Gerätetyp, Muskeln und Namen in beiden Sprachen
-- [ ] Suche findet „Bankdrücken“ und „bench press“
-- [ ] Filter nach Muskel und Gerät funktionieren, eigene Übungen sind anlegbar
+- [x] Importskript erzeugt Übungen mit Bewegungsmuster, Gerätetyp, Muskeln und Namen in beiden Sprachen
+- [x] Suche findet „Bankdrücken“ und „bench press“
+- [x] Filter nach Muskel und Gerät funktionieren, eigene Übungen sind anlegbar
 - **Prüfen:** Skript zweimal laufen lassen, Ergebnis ist identisch
 - **Braucht:** 1 · **Umfang:** M
 - **Dateien:** `tools/import-exercises`, `assets/exercises.json`, `exercises/ExerciseRepository.kt`, `exercises/ExerciseListScreen.kt`

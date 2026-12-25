@@ -1,0 +1,69 @@
+package io.github.aneskuki.gymapp.data
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import io.github.aneskuki.gymapp.domain.exercise.Gear
+import io.github.aneskuki.gymapp.domain.exercise.Movement
+import io.github.aneskuki.gymapp.domain.profile.FocusArea
+import io.github.aneskuki.gymapp.domain.profile.Goal
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+class AppDatabaseTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    /** Legt eine Datenbank an, wie sie die alte Fassung [version] der App hinterlassen hat. */
+    private fun createOld(name: String, version: Int, fill: (SQLiteDatabase) -> Unit) {
+        val schema = JSONObject(File("schemas/${AppDatabase::class.java.name}/$version.json").readText()).getJSONObject("database")
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { old ->
+            val tables = schema.getJSONArray("entities")
+            repeat(tables.length()) { i ->
+                val table = tables.getJSONObject(i)
+                old.execSQL(table.getString("createSql").replace("\${TABLE_NAME}", table.getString("tableName")))
+            }
+            val setup = schema.getJSONArray("setupQueries")
+            repeat(setup.length()) { old.execSQL(setup.getString(it)) }
+            fill(old)
+            old.version = version
+        }
+    }
+
+    @Test
+    fun `an update from version 1 keeps the profile and adds own exercises`() = runBlocking {
+        createOld("update.db", version = 1) { old ->
+            val profile = ContentValues().apply {
+                put("id", 1)
+                put("goal", "STRENGTH")
+                put("heightCm", 205)
+                put("equipment", "CABLE")
+                put("focusAreas", "")
+                put("complaints", "")
+                put("sleepGoalMinutes", 450)
+            }
+            old.insertOrThrow("profile", null, profile)
+        }
+
+        val database = Room.databaseBuilder(context, AppDatabase::class.java, "update.db").build()
+        val saved = checkNotNull(database.profileDao().load())
+        assertEquals(Goal.STRENGTH, saved.profile.goal)
+        assertEquals(205, saved.profile.heightCm)
+        assertEquals(450, saved.profile.sleepGoalMinutes)
+        assertNull(saved.openStep)
+
+        val own = OwnExercise("a", "Zugturm", FocusArea.BACK, Movement.PULL, Gear.MACHINE)
+        database.ownExerciseDao().save(own)
+        assertEquals(listOf(own), database.ownExerciseDao().all().first())
+        database.close()
+    }
+}

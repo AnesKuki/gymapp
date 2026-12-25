@@ -12,7 +12,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,11 +37,13 @@ import io.github.aneskuki.gymapp.domain.profile.Sex
 import io.github.aneskuki.gymapp.domain.profile.TrainingPlace
 import io.github.aneskuki.gymapp.domain.profile.parseKilograms
 import io.github.aneskuki.gymapp.health.HealthConnectReader
+import io.github.aneskuki.gymapp.ui.Answers
 import io.github.aneskuki.gymapp.ui.AnyOf
 import io.github.aneskuki.gymapp.ui.CheckRow
 import io.github.aneskuki.gymapp.ui.ErrorText
 import io.github.aneskuki.gymapp.ui.FormPage
 import io.github.aneskuki.gymapp.ui.MainButton
+import io.github.aneskuki.gymapp.ui.MissingChoice
 import io.github.aneskuki.gymapp.ui.NumberField
 import io.github.aneskuki.gymapp.ui.OneOf
 import io.github.aneskuki.gymapp.ui.RadioRow
@@ -51,6 +52,7 @@ import io.github.aneskuki.gymapp.ui.SectionTitle
 import io.github.aneskuki.gymapp.ui.SmallText
 import io.github.aneskuki.gymapp.ui.Stepper
 import io.github.aneskuki.gymapp.ui.pageChange
+import io.github.aneskuki.gymapp.ui.rememberAnswers
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import java.time.Year
 
@@ -134,33 +136,14 @@ fun ProfileEditScreen(step: OnboardingStep, profile: Profile, onSave: (Profile) 
     }
 }
 
-/** Welche Antworten eines Schritts fehlen oder nicht stimmen. Gezeigt wird das erst nach dem ersten Versuch weiterzugehen. */
-private class Answers(private val invalid: List<Answer>, private val attempts: Int, private val onFailedAttempt: () -> Unit) {
-    fun ifComplete(action: () -> Unit) = if (invalid.isEmpty()) action() else onFailedAttempt()
-
-    fun isWrong(answer: Answer) = attempts > 0 && answer in invalid
-
-    /** Nur der erste Fehler scrollt ins Bild, und zwar bei jedem Versuch neu. */
-    fun scrollKey(answer: Answer) = attempts.takeIf { answer == invalid.firstOrNull() }
-}
-
 @Composable
-private fun rememberAnswers(step: OnboardingStep, profile: Profile): Answers {
-    var attempts by rememberSaveable { mutableIntStateOf(0) }
-    val haptics = LocalHapticFeedback.current
+private fun rememberAnswers(step: OnboardingStep, profile: Profile): Answers<Answer> {
     val invalid = profile.invalidAnswers(Year.now().value)
-    return Answers(
-        invalid = step.answers.filter { it in invalid },
-        attempts = attempts,
-        onFailedAttempt = {
-            haptics.performHapticFeedback(HapticFeedbackType.Reject)
-            attempts++
-        },
-    )
+    return rememberAnswers(step.answers.filter { it in invalid })
 }
 
 @Composable
-private fun StepContent(step: OnboardingStep, profile: Profile, onChange: (Profile) -> Unit, answers: Answers) {
+private fun StepContent(step: OnboardingStep, profile: Profile, onChange: (Profile) -> Unit, answers: Answers<Answer>) {
     when (step) {
         OnboardingStep.GOAL -> GoalStep(profile, onChange, answers)
         OnboardingStep.ABOUT -> AboutStep(profile, onChange, answers)
@@ -179,12 +162,7 @@ private fun StepContent(step: OnboardingStep, profile: Profile, onChange: (Profi
 }
 
 @Composable
-private fun MissingChoice(answer: Answer, answers: Answers) {
-    ErrorText(stringResource(R.string.error_choose).takeIf { answers.isWrong(answer) }, answers.scrollKey(answer))
-}
-
-@Composable
-private fun GoalStep(profile: Profile, onChange: (Profile) -> Unit, answers: Answers) {
+private fun GoalStep(profile: Profile, onChange: (Profile) -> Unit, answers: Answers<Answer>) {
     Column(Modifier.padding(top = 16.dp).selectableGroup()) {
         Goal.entries.forEach { goal ->
             RadioRow(stringResource(goal.label), stringResource(goal.hint), goal == profile.goal) { onChange(profile.copy(goal = goal)) }
@@ -194,7 +172,7 @@ private fun GoalStep(profile: Profile, onChange: (Profile) -> Unit, answers: Ans
 }
 
 @Composable
-private fun AboutStep(profile: Profile, onChange: (Profile) -> Unit, answers: Answers) {
+private fun AboutStep(profile: Profile, onChange: (Profile) -> Unit, answers: Answers<Answer>) {
     val years = Profile.birthYears(Year.now().value)
     val weights = Profile.WEIGHT_KG
     val weightError = stringResource(R.string.error_weight, weights.start.toInt(), weights.endInclusive.toInt())
@@ -240,7 +218,7 @@ private fun AboutStep(profile: Profile, onChange: (Profile) -> Unit, answers: An
 }
 
 @Composable
-private fun TrainingStep(profile: Profile, onChange: (Profile) -> Unit, answers: Answers) {
+private fun TrainingStep(profile: Profile, onChange: (Profile) -> Unit, answers: Answers<Answer>) {
     SectionTitle(stringResource(R.string.experience))
     OneOf(Experience.entries, profile.experience, { stringResource(it.label) }) { onChange(profile.copy(experience = it)) }
     MissingChoice(Answer.EXPERIENCE, answers)
@@ -255,7 +233,7 @@ private fun TrainingStep(profile: Profile, onChange: (Profile) -> Unit, answers:
 }
 
 @Composable
-private fun PlaceStep(profile: Profile, onChange: (Profile) -> Unit, answers: Answers) {
+private fun PlaceStep(profile: Profile, onChange: (Profile) -> Unit, answers: Answers<Answer>) {
     Column(Modifier.padding(top = 16.dp)) {
         OneOf(TrainingPlace.entries, profile.place, { stringResource(it.label) }) { onChange(profile.withPlace(it)) }
     }

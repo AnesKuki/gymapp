@@ -133,6 +133,18 @@ fun Modifier.bouncyScroll(): Modifier {
         .graphicsLayer { translationY = band.offset }
 }
 
+/** Dasselbe für lange Listen: [list] gehört an die Liste, [row] an jede Zeile. */
+class Bounce(val list: Modifier, val row: Modifier)
+
+@Composable
+fun rememberBounce(): Bounce {
+    val limit = with(LocalDensity.current) { 120.dp.toPx() }
+    return remember(limit) {
+        val band = RubberBand(limit)
+        Bounce(list = Modifier.nestedScroll(band), row = Modifier.graphicsLayer { translationY = band.offset })
+    }
+}
+
 /** Nimmt, was beim Scrollen am Rand übrig bleibt. Je weiter gezogen, desto zäher, höchstens [limit] Pixel. */
 private class RubberBand(private val limit: Float) : NestedScrollConnection {
     var offset by mutableFloatStateOf(0f)
