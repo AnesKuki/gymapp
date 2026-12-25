@@ -1,8 +1,22 @@
 package io.github.aneskuki.gymapp.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,16 +33,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +52,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -73,12 +85,10 @@ fun FormPage(
 ) {
     val theme = AppTheme.current
     Column(Modifier.fillMaxSize().then(theme.pageBackground).imePadding()) {
-        Column(Modifier.weight(1f).statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Column(Modifier.weight(1f).statusBarsPadding().bouncyScroll().padding(bottom = 24.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
-                    IconButton(onBack) {
-                        Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back), tint = theme.colors.onBackground)
-                    }
+                    IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack)
                 }
                 Box(Modifier.weight(1f))
                 Text(position, style = theme.type.label, color = theme.colors.onBackground, modifier = Modifier.padding(end = 16.dp))
@@ -111,8 +121,8 @@ private fun BottomButton(label: String, onClick: () -> Unit, background: Color, 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(background, theme.shapes.control)
             .clickable(role = Role.Button, onClick = onClick)
+            .background(background, theme.shapes.control)
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
@@ -138,27 +148,41 @@ fun SmallText(text: String, modifier: Modifier = Modifier) {
     Text(text, style = theme.type.label, color = theme.colors.onBackground, modifier = modifier)
 }
 
-/** Der Hinweis unter einer Eingabe. Mit [scrollKey] rückt er ins Bild, sobald sich der Wert ändert. */
+/** Der Hinweis unter einer Eingabe, ohne [text] klappt er zu. Mit [scrollKey] rückt er ins Bild und schüttelt sich, sobald sich der Wert ändert. */
 @Composable
-fun ErrorText(text: String, scrollKey: Any?) {
+fun ErrorText(text: String?, scrollKey: Any?) {
     val theme = AppTheme.current
-    val requester = remember { BringIntoViewRequester() }
-    LaunchedEffect(scrollKey) { if (scrollKey != null) requester.bringIntoView() }
-    Text(
-        text = text,
-        style = theme.type.label,
-        color = theme.colors.error,
-        modifier = Modifier.padding(top = 6.dp).bringIntoViewRequester(requester).semantics { liveRegion = LiveRegionMode.Polite },
-    )
+    // Beim Zuklappen steht der letzte Hinweis noch da.
+    var lastText by remember { mutableStateOf("") }
+    if (text != null) lastText = text
+    AnimatedVisibility(
+        visible = text != null,
+        modifier = Modifier.shakeOn(scrollKey),
+        enter = expandVertically(Motion.quick()) + fadeIn(Motion.quick()),
+        exit = shrinkVertically(Motion.quick()) + fadeOut(Motion.quick()),
+    ) {
+        val requester = remember { BringIntoViewRequester() }
+        LaunchedEffect(scrollKey) { if (scrollKey != null) requester.bringIntoView() }
+        Text(
+            text = lastText,
+            style = theme.type.label,
+            color = theme.colors.error,
+            modifier = Modifier
+                .padding(top = 6.dp)
+                .bringIntoViewRequester(requester)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
 }
 
 /** Eine Antwort aus mehreren, als Knöpfe nebeneinander. */
 @Composable
 fun <T> OneOf(options: List<T>, selected: T?, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
+    val tick = rememberTick()
     ChipRow(Modifier.selectableGroup()) {
         options.forEach { option ->
             val isSelected = option == selected
-            Chip(label(option), isSelected, Modifier.selectable(isSelected, role = Role.RadioButton) { onSelect(option) })
+            Chip(label(option), isSelected, Modifier.selectable(isSelected, role = Role.RadioButton) { tick(); onSelect(option) })
         }
     }
 }
@@ -166,15 +190,23 @@ fun <T> OneOf(options: List<T>, selected: T?, label: @Composable (T) -> String, 
 /** Beliebig viele Antworten. [none] ist gewählt, solange nichts anderes gewählt ist. */
 @Composable
 fun <T> AnyOf(options: List<T>, selected: Set<T>, label: @Composable (T) -> String, onChange: (Set<T>) -> Unit, none: String? = null) {
+    val tick = rememberTick()
     ChipRow {
         if (none != null) {
-            Chip(none, selected.isEmpty(), Modifier.toggleable(selected.isEmpty(), role = Role.Checkbox) { onChange(emptySet()) })
+            Chip(none, selected.isEmpty(), Modifier.toggleable(selected.isEmpty(), role = Role.Checkbox) { tick(); onChange(emptySet()) })
         }
         options.forEach { option ->
             val isSelected = option in selected
-            Chip(label(option), isSelected, Modifier.toggleable(isSelected, role = Role.Checkbox) { onChange(selected.toggle(option, it)) })
+            Chip(label(option), isSelected, Modifier.toggleable(isSelected, role = Role.Checkbox) { tick(); onChange(selected.toggle(option, it)) })
         }
     }
+}
+
+/** Ein feiner Ruck in der Hand, wenn sich eine Auswahl ändert. */
+@Composable
+private fun rememberTick(): () -> Unit {
+    val haptics = LocalHapticFeedback.current
+    return { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
 }
 
 private fun <T> Set<T>.toggle(option: T, isOn: Boolean) = if (isOn) this + option else this - option
@@ -187,16 +219,17 @@ private fun ChipRow(modifier: Modifier = Modifier, content: @Composable () -> Un
 @Composable
 private fun Chip(label: String, isSelected: Boolean, modifier: Modifier) {
     val theme = AppTheme.current
+    val background by animateColorAsState(if (isSelected) theme.colors.panel else theme.colors.background, Motion.quick())
+    val content by animateColorAsState(if (isSelected) theme.colors.onPanel else theme.colors.onBackground, Motion.quick())
     Box(
-        modifier = Modifier
-            .background(if (isSelected) theme.colors.panel else theme.colors.background, theme.shapes.control)
+        modifier = modifier
+            .background(background, theme.shapes.control)
             .border(1.dp, theme.colors.onBackground, theme.shapes.control)
-            .then(modifier)
             .heightIn(min = 48.dp)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = theme.type.body, color = if (isSelected) theme.colors.onPanel else theme.colors.onBackground)
+        Text(label, style = theme.type.body, color = content)
     }
 }
 
@@ -204,7 +237,8 @@ private fun Chip(label: String, isSelected: Boolean, modifier: Modifier) {
 @Composable
 fun RadioRow(label: String, hint: String, isSelected: Boolean, onSelect: () -> Unit) {
     val theme = AppTheme.current
-    MarkedRow(label, hint, Modifier.selectable(isSelected, role = Role.RadioButton, onClick = onSelect)) {
+    val tick = rememberTick()
+    MarkedRow(label, hint, Modifier.selectable(isSelected, role = Role.RadioButton) { tick(); onSelect() }) {
         Marker(isSelected, theme.shapes.radio)
     }
 }
@@ -213,7 +247,8 @@ fun RadioRow(label: String, hint: String, isSelected: Boolean, onSelect: () -> U
 @Composable
 fun CheckRow(label: String, isChecked: Boolean, onChange: (Boolean) -> Unit) {
     val theme = AppTheme.current
-    MarkedRow(label, null, Modifier.toggleable(isChecked, role = Role.Checkbox, onValueChange = onChange)) {
+    val tick = rememberTick()
+    MarkedRow(label, null, Modifier.toggleable(isChecked, role = Role.Checkbox) { tick(); onChange(it) }) {
         Marker(isChecked, theme.shapes.marker)
     }
 }
@@ -221,8 +256,18 @@ fun CheckRow(label: String, isChecked: Boolean, onChange: (Boolean) -> Unit) {
 @Composable
 private fun Marker(isOn: Boolean, shape: Shape) {
     val colors = AppTheme.current.colors
+    val fill = animateFloatAsState(if (isOn) 1f else 0f, Motion.springy())
     Box(Modifier.size(22.dp).border(1.5.dp, colors.onBackground, shape), contentAlignment = Alignment.Center) {
-        if (isOn) Box(Modifier.size(12.dp).background(colors.accent, shape))
+        Box(
+            Modifier
+                .size(12.dp)
+                .graphicsLayer {
+                    scaleX = fill.value
+                    scaleY = fill.value
+                    alpha = fill.value.coerceIn(0f, 1f)
+                }
+                .background(colors.accent, shape),
+        )
     }
 }
 
@@ -257,6 +302,17 @@ fun NumberField(
 ) {
     val theme = AppTheme.current
     var text by rememberSaveable { mutableStateOf(value) }
+    val interactions = remember { MutableInteractionSource() }
+    val isFocused by interactions.collectIsFocusedAsState()
+    val lineWidth by animateDpAsState(if (error != null || isFocused) 2.dp else 1.dp, Motion.quick())
+    val lineColor by animateColorAsState(
+        when {
+            error != null -> theme.colors.error
+            isFocused -> theme.colors.accent
+            else -> theme.colors.onBackground
+        },
+        Motion.quick(),
+    )
     SmallText(label, Modifier.padding(top = 16.dp, bottom = 6.dp).clearAndSetSemantics { })
     BasicTextField(
         value = text,
@@ -275,19 +331,21 @@ fun NumberField(
             imeAction = if (isLast) ImeAction.Done else ImeAction.Next,
         ),
         visualTransformation = UnitSuffix(unit),
+        interactionSource = interactions,
         cursorBrush = SolidColor(theme.colors.accent),
         decorationBox = { field ->
             Box(
                 modifier = Modifier
+                    .shakeOn(scrollKey.takeIf { error != null })
                     .background(theme.colors.background, theme.shapes.control)
-                    .border(if (error == null) 1.dp else 2.dp, if (error == null) theme.colors.onBackground else theme.colors.error, theme.shapes.control)
+                    .border(lineWidth, lineColor, theme.shapes.control)
                     .heightIn(min = 52.dp)
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.CenterStart,
             ) { field() }
         },
     )
-    if (error != null) ErrorText(error, scrollKey)
+    ErrorText(error, scrollKey)
 }
 
 private data class UnitSuffix(private val unit: String) : VisualTransformation {
@@ -305,6 +363,8 @@ private data class UnitSuffix(private val unit: String) : VisualTransformation {
 @Composable
 fun Stepper(label: String, value: String, lessLabel: String, moreLabel: String, onLess: () -> Unit, onMore: () -> Unit) {
     val theme = AppTheme.current
+    val tick = rememberTick()
+    var goesUp by remember { mutableStateOf(true) }
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -312,15 +372,26 @@ fun Stepper(label: String, value: String, lessLabel: String, moreLabel: String, 
     ) {
         Column(Modifier.weight(1f)) {
             SmallText(label)
-            Text(
-                text = value,
-                style = theme.type.section,
-                color = theme.colors.onBackground,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
+            // Mehr schiebt den Wert nach oben, weniger nach unten.
+            AnimatedContent(
+                targetState = value,
+                modifier = Modifier.fillMaxWidth(),
+                transitionSpec = {
+                    val direction = if (goesUp) 1 else -1
+                    (slideInVertically(Motion.quick()) { it * direction } + fadeIn(Motion.quick())) togetherWith
+                        (slideOutVertically(Motion.quick()) { -it * direction } + fadeOut(Motion.quick()))
+                },
+            ) { shown ->
+                Text(
+                    text = shown,
+                    style = theme.type.section,
+                    color = theme.colors.onBackground,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
         }
-        StepButton("−", lessLabel, onLess)
-        StepButton("+", moreLabel, onMore)
+        StepButton("−", lessLabel) { tick(); goesUp = false; onLess() }
+        StepButton("+", moreLabel) { tick(); goesUp = true; onMore() }
     }
 }
 
@@ -330,9 +401,9 @@ private fun StepButton(sign: String, label: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
             .background(theme.colors.background, theme.shapes.control)
             .border(1.dp, theme.colors.onBackground, theme.shapes.control)
-            .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {

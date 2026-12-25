@@ -6,6 +6,7 @@ Hintergrund in [plan.md](plan.md), Anforderungen (A1 bis A11) in [SPEC.md](../SP
 - `./gradlew test lint assembleDebug` läuft ohne Fehler.
 - Alle neuen Texte sind auf Deutsch und Englisch vorhanden.
 - Neue Seiten nutzen nur Farben, Schriften und Formen aus dem Theme, keine festen Werte.
+- Neue Seiten bewegen sich nach SPEC A12, mit den Bausteinen aus `ui/Motion.kt`.
 - Der genannte Handtest klappt auf dem Testgerät.
 
 Umfang: S = 1-2 Dateien, M = 3-5 Dateien. Pfade beginnen in `app/src/main/…/` oder `domain/src/main/…/`.

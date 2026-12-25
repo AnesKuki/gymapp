@@ -1,14 +1,19 @@
 package io.github.aneskuki.gymapp.settings
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import io.github.aneskuki.gymapp.FinishedOnboarding
 import io.github.aneskuki.gymapp.MainActivity
 import io.github.aneskuki.gymapp.data.SavedProfile
@@ -68,6 +73,16 @@ class ProfileScreenTest {
 
         compose.onNodeWithText("205 cm, 80 kg").assertIsDisplayed()
         compose.waitUntilSaved(SavedProfile(sampleProfile.copy(heightCm = 205), openStep = null))
+    }
+
+    // Der zweite Tipp darf weder die wegschiebende Seite noch die hereinkommende Leiste treffen.
+    @Test
+    fun `a double tap on save goes back only one page`() {
+        open("Über dich")
+
+        compose.onNodeWithText("Speichern").performTouchInput { doubleClick(centerRight - Offset(20f, 0f), delayMillis = 60) }
+
+        compose.onNode(isHeading() and hasText("Profil und Ziele")).assertIsDisplayed()
     }
 
     @Test

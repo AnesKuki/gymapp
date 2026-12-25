@@ -3,6 +3,7 @@ package io.github.aneskuki.gymapp.onboarding
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,14 +12,15 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
@@ -48,6 +50,7 @@ import io.github.aneskuki.gymapp.ui.SecondButton
 import io.github.aneskuki.gymapp.ui.SectionTitle
 import io.github.aneskuki.gymapp.ui.SmallText
 import io.github.aneskuki.gymapp.ui.Stepper
+import io.github.aneskuki.gymapp.ui.pageChange
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import java.time.Year
 
@@ -70,28 +73,41 @@ fun OnboardingScreen(step: OnboardingStep, profile: Profile, onChange: (Profile)
     var showTargets by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = previous != null) { if (showTargets) showTargets = false else onOpen(previous) }
 
-    if (showTargets) {
-        OnboardingTargetsScreen(profile, onBack = { showTargets = false }, onDone = { onOpen(null) })
-        return
-    }
-
-    key(step) {
-        val answers = rememberAnswers(step, profile)
-        FormPage(
-            title = stringResource(step.title),
-            position = stringResource(R.string.onboarding_position, step.ordinal + 1, steps.size),
-            onBack = previous?.let { { onOpen(it) } },
-            buttons = {
-                if (step == OnboardingStep.SLEEP) {
-                    ConnectButtons(onDone = { showTargets = true })
-                } else {
-                    MainButton(stringResource(R.string.next)) { answers.ifComplete { onOpen(steps[step.ordinal + 1]) } }
-                }
-            },
-        ) {
-            StepContent(step, profile, onChange, answers)
-            if (step == OnboardingStep.SLEEP) SamsungHealthInfo()
+    val page = if (showTargets) steps.size else step.ordinal
+    AnimatedContent(page, transitionSpec = { pageChange(forward = targetState > initialState, zIndex = targetState.toFloat()) }) { shown ->
+        if (shown == steps.size) {
+            OnboardingTargetsScreen(profile, onBack = { showTargets = false }, onDone = { onOpen(null) })
+        } else {
+            StepPage(steps[shown], profile, onChange, onOpen, onFinish = { showTargets = true })
         }
+    }
+}
+
+@Composable
+private fun StepPage(
+    step: OnboardingStep,
+    profile: Profile,
+    onChange: (Profile) -> Unit,
+    onOpen: (OnboardingStep) -> Unit,
+    onFinish: () -> Unit,
+) {
+    val steps = OnboardingStep.entries
+    val previous = steps.getOrNull(step.ordinal - 1)
+    val answers = rememberAnswers(step, profile)
+    FormPage(
+        title = stringResource(step.title),
+        position = stringResource(R.string.onboarding_position, step.ordinal + 1, steps.size),
+        onBack = previous?.let { { onOpen(it) } },
+        buttons = {
+            if (step == OnboardingStep.SLEEP) {
+                ConnectButtons(onDone = onFinish)
+            } else {
+                MainButton(stringResource(R.string.next)) { answers.ifComplete { onOpen(steps[step.ordinal + 1]) } }
+            }
+        },
+    ) {
+        StepContent(step, profile, onChange, answers)
+        if (step == OnboardingStep.SLEEP) SamsungHealthInfo()
     }
 }
 
@@ -99,6 +115,7 @@ fun OnboardingScreen(step: OnboardingStep, profile: Profile, onChange: (Profile)
 @Composable
 fun ProfileEditScreen(step: OnboardingStep, profile: Profile, onSave: (Profile) -> Unit, onBack: () -> Unit) {
     var draft by rememberSaveable { mutableStateOf(profile) }
+    val haptics = LocalHapticFeedback.current
     val answers = rememberAnswers(step, draft)
     FormPage(
         title = stringResource(if (step == OnboardingStep.SLEEP) R.string.sleep_goal else step.title),
@@ -106,6 +123,7 @@ fun ProfileEditScreen(step: OnboardingStep, profile: Profile, onSave: (Profile) 
         buttons = {
             MainButton(stringResource(R.string.save)) {
                 answers.ifComplete {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     onSave(draft)
                     onBack()
                 }
@@ -129,8 +147,16 @@ private class Answers(private val invalid: List<Answer>, private val attempts: I
 @Composable
 private fun rememberAnswers(step: OnboardingStep, profile: Profile): Answers {
     var attempts by rememberSaveable { mutableIntStateOf(0) }
+    val haptics = LocalHapticFeedback.current
     val invalid = profile.invalidAnswers(Year.now().value)
-    return Answers(step.answers.filter { it in invalid }, attempts, onFailedAttempt = { attempts++ })
+    return Answers(
+        invalid = step.answers.filter { it in invalid },
+        attempts = attempts,
+        onFailedAttempt = {
+            haptics.performHapticFeedback(HapticFeedbackType.Reject)
+            attempts++
+        },
+    )
 }
 
 @Composable
@@ -154,7 +180,7 @@ private fun StepContent(step: OnboardingStep, profile: Profile, onChange: (Profi
 
 @Composable
 private fun MissingChoice(answer: Answer, answers: Answers) {
-    if (answers.isWrong(answer)) ErrorText(stringResource(R.string.error_choose), answers.scrollKey(answer))
+    ErrorText(stringResource(R.string.error_choose).takeIf { answers.isWrong(answer) }, answers.scrollKey(answer))
 }
 
 @Composable

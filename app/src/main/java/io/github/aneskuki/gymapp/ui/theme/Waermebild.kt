@@ -1,5 +1,7 @@
 package io.github.aneskuki.gymapp.ui.theme
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -12,14 +14,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
@@ -34,6 +40,8 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -41,6 +49,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.domain.formatClock
+import io.github.aneskuki.gymapp.ui.Motion
 
 private val Bone = Color(0xFFEFEFE8)
 private val Ink = Color(0xFF181816)
@@ -82,7 +91,7 @@ object Waermebild : AppTheme {
     )
 
     override val type = AppType(
-        title = hostGroteskStyle(50, FontWeight.Light, lineHeight = 1.05f, tracking = -.04f),
+        title = hostGroteskStyle(50, FontWeight.Light, lineHeight = 1.05f, tracking = -.04f).copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Heading),
         section = hostGroteskStyle(18, FontWeight.Medium),
         body = hostGroteskStyle(18, FontWeight.Normal),
         label = hostGroteskStyle(14, FontWeight.Medium),
@@ -103,13 +112,19 @@ object Waermebild : AppTheme {
 
     @Composable
     override fun Motif(title: String, modifier: Modifier) {
-        Box(modifier, contentAlignment = Alignment.Center) {
+        // Das Bild kommt beim Öffnen langsam zur Ruhe.
+        val zoom = remember { Animatable(1.12f) }
+        LaunchedEffect(Unit) { zoom.animateTo(1f, tween(1400, easing = Motion.EaseOut)) }
+        Box(modifier.clipToBounds(), contentAlignment = Alignment.Center) {
             Image(
                 painter = painterResource(R.drawable.motif_waermebild),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopCenter,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = zoom.value
+                    scaleY = zoom.value
+                },
             )
             BasicText(
                 text = title,

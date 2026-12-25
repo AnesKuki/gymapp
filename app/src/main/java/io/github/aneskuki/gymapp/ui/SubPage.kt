@@ -1,5 +1,6 @@
 package io.github.aneskuki.gymapp.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,12 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,16 +39,10 @@ fun SubPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.
             .fillMaxSize()
             .then(theme.pageBackground)
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
+            .bouncyScroll()
             .padding(bottom = 24.dp),
     ) {
-        IconButton(onBack, Modifier.padding(8.dp)) {
-            Icon(
-                painter = painterResource(R.drawable.ic_back),
-                contentDescription = stringResource(R.string.back),
-                tint = theme.colors.onBackground,
-            )
-        }
+        IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.padding(8.dp))
         Column(Modifier.padding(horizontal = 24.dp)) {
             Text(
                 text = title,
@@ -59,6 +52,14 @@ fun SubPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.
             )
             content()
         }
+    }
+}
+
+/** Ein Symbol zum Antippen. */
+@Composable
+fun IconAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.size(48.dp).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), description, tint = AppTheme.current.colors.onBackground)
     }
 }
 
@@ -75,8 +76,8 @@ fun Action(label: String, onClick: () -> Unit) {
         modifier = Modifier
             .padding(top = 16.dp)
             .fillMaxWidth()
-            .background(theme.colors.panel, theme.shapes.control)
             .clickable(role = Role.Button, onClick = onClick)
+            .background(theme.colors.panel, theme.shapes.control)
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart,

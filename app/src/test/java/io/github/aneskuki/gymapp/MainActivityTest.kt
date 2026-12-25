@@ -2,8 +2,10 @@ package io.github.aneskuki.gymapp
 
 import android.content.Intent
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.core.content.IntentCompat
 import androidx.core.os.LocaleListCompat
 import org.junit.After
@@ -88,6 +91,18 @@ class MainActivityTest {
         assertHeading("Gesundheitsdaten")
 
         compose.onNodeWithContentDescription("Zurück").performClick()
+        assertHeading("Einstellungen")
+    }
+
+    // Links liegt die alte Seite beim Übergang am längsten unter dem Finger.
+    @Test
+    fun `a double tap on a row opens its page only once`() {
+        compose.onNodeWithContentDescription("Einstellungen").performClick()
+        compose.onNodeWithText("Gesundheitsdaten").performTouchInput { doubleClick(centerLeft + Offset(20f, 0f), delayMillis = 60) }
+        assertHeading("Gesundheitsdaten")
+
+        compose.onNodeWithContentDescription("Zurück").performClick()
+
         assertHeading("Einstellungen")
     }
 

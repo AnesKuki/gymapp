@@ -1,6 +1,8 @@
 package io.github.aneskuki.gymapp.health
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -15,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -23,14 +26,16 @@ import androidx.health.connect.client.PermissionController
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.ui.Action
 import io.github.aneskuki.gymapp.ui.Note
+import io.github.aneskuki.gymapp.ui.SkeletonLine
 import io.github.aneskuki.gymapp.ui.SubPage
+import io.github.aneskuki.gymapp.ui.crossfade
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
+import kotlinx.coroutines.CancellationException
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import kotlinx.coroutines.CancellationException
 
 sealed interface HealthState {
     data object Unavailable : HealthState
@@ -68,14 +73,34 @@ fun HealthScreen(onBack: () -> Unit) {
 @Composable
 fun HealthContent(state: HealthState, onBack: () -> Unit, onRequestAccess: () -> Unit, onReload: () -> Unit) {
     SubPage(stringResource(R.string.health), onBack) {
-        when (state) {
-            HealthState.Unavailable -> Note(stringResource(R.string.health_unavailable))
-            HealthState.Loading -> Note(stringResource(R.string.health_loading))
-            is HealthState.Failed -> {
-                Note(stringResource(R.string.health_failed, state.reason))
-                Action(stringResource(R.string.health_reload), onReload)
+        AnimatedContent(state, transitionSpec = { crossfade() }, contentKey = { it::class }) { shown ->
+            Column {
+                when (shown) {
+                    HealthState.Unavailable -> Note(stringResource(R.string.health_unavailable))
+                    HealthState.Loading -> LoadingOverview()
+                    is HealthState.Failed -> {
+                        Note(stringResource(R.string.health_failed, shown.reason))
+                        Action(stringResource(R.string.health_reload), onReload)
+                    }
+                    is HealthState.Loaded -> Overview(shown.overview, onRequestAccess, onReload)
+                }
             }
-            is HealthState.Loaded -> Overview(state.overview, onRequestAccess, onReload)
+        }
+    }
+}
+
+/** Steht genau dort, wo gleich die Werte erscheinen. */
+@Composable
+private fun LoadingOverview() {
+    val loading = stringResource(R.string.health_loading)
+    Note(stringResource(R.string.health_intro))
+    Column(Modifier.semantics { contentDescription = loading }) {
+        listOf(R.string.health_steps, R.string.health_sleep, R.string.health_weight).forEach { title ->
+            ReadingTitle(stringResource(title))
+            repeat(2) {
+                SkeletonLine(width = 170.dp, height = 12.dp, Modifier.padding(start = 8.dp, top = 16.dp))
+                SkeletonLine(width = 120.dp, height = 17.dp, Modifier.padding(start = 8.dp, top = 7.dp))
+            }
         }
     }
 }
@@ -116,15 +141,8 @@ private fun <T> ReadingSection(
     date: (T) -> LocalDate,
     value: @Composable (T) -> String,
 ) {
-    val theme = AppTheme.current
     val day = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-    Text(
-        text = title,
-        style = theme.type.section,
-        color = theme.colors.onBackground,
-        modifier = Modifier.padding(start = 8.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
-    )
-    HorizontalDivider(color = theme.colors.line)
+    ReadingTitle(title)
     when (reading) {
         Reading.NotAllowed -> Note(stringResource(R.string.health_not_allowed))
         Reading.Empty -> Note(stringResource(R.string.health_empty))
@@ -133,6 +151,18 @@ private fun <T> ReadingSection(
             Entry(stringResource(R.string.health_oldest, day.format(date(reading.oldest))), value(reading.oldest))
         }
     }
+}
+
+@Composable
+private fun ReadingTitle(title: String) {
+    val theme = AppTheme.current
+    Text(
+        text = title,
+        style = theme.type.section,
+        color = theme.colors.onBackground,
+        modifier = Modifier.padding(start = 8.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
+    )
+    HorizontalDivider(color = theme.colors.line)
 }
 
 @Composable

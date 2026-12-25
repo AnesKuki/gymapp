@@ -1,0 +1,176 @@
+package io.github.aneskuki.gymapp.ui
+
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sign
+
+/**
+ * Kurven und Zeiten für die ganze App, damit sich alles gleich anfühlt. Sind Animationen im Handy
+ * ausgeschaltet, springt Compose überall von allein ans Ende.
+ */
+object Motion {
+    val EaseOut = CubicBezierEasing(.23f, 1f, .32f, 1f)
+    private val EasePage = CubicBezierEasing(.32f, .72f, 0f, 1f)
+
+    /** Antwort auf den Finger. */
+    fun <T> press(): FiniteAnimationSpec<T> = tween(100, easing = EaseOut)
+
+    /** Farbwechsel, Ein- und Ausblenden. */
+    fun <T> quick(): FiniteAnimationSpec<T> = tween(180, easing = EaseOut)
+
+    /** Eine ganze Seite. */
+    fun <T> page(): FiniteAnimationSpec<T> = tween(320, easing = EasePage)
+
+    /** Federt leicht nach. */
+    fun <T> springy(): FiniteAnimationSpec<T> = spring(dampingRatio = .55f, stiffness = Spring.StiffnessMediumLow)
+}
+
+/** Vorwärts schiebt sich die neue Seite von rechts über die alte, zurück gibt sie die alte wieder frei. Die untere verblasst, damit man die Kante sieht. */
+fun pageEnter(forward: Boolean): EnterTransition =
+    if (forward) slideInHorizontally(Motion.page()) { it } else slideInHorizontally(Motion.page()) { -it / 4 } + fadeIn(Motion.page(), initialAlpha = .2f)
+
+fun pageExit(forward: Boolean): ExitTransition =
+    if (forward) slideOutHorizontally(Motion.page()) { -it / 4 } + fadeOut(Motion.page(), targetAlpha = .2f) else slideOutHorizontally(Motion.page()) { it }
+
+/** Seitenwechsel ohne Navigation. Die Seite mit dem höheren [zIndex] liegt oben. */
+fun pageChange(forward: Boolean, zIndex: Float) = ContentTransform(pageEnter(forward), pageExit(forward), zIndex, sizeTransform = null)
+
+fun crossfade() = ContentTransform(fadeIn(Motion.quick()), fadeOut(Motion.quick()), sizeTransform = null)
+
+/** Zählt von [start] bis [target]. Ändert sich das Ziel später, geht es von der letzten Zahl aus weiter. */
+@Composable
+fun countUp(target: Int, start: Int = 0): Int {
+    var shown by rememberSaveable { mutableIntStateOf(start) }
+    LaunchedEffect(target) {
+        // Kurz warten, sonst ist das meiste vorbei, bevor die Seite steht.
+        animate(shown.toFloat(), target.toFloat(), animationSpec = tween(900, delayMillis = 150, easing = Motion.EaseOut)) { value, _ ->
+            shown = value.roundToInt()
+        }
+    }
+    return shown
+}
+
+/** Lässt eine Zeile von unten auftauchen, mit höherer [order] etwas später. Nur beim ersten Mal, nicht nach dem Drehen. */
+@Composable
+fun Modifier.riseIn(order: Int): Modifier {
+    var isDone by rememberSaveable { mutableStateOf(false) }
+    val progress = remember { Animatable(if (isDone) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, tween(400, delayMillis = 120 + order * 60, easing = Motion.EaseOut))
+        isDone = true
+    }
+    return graphicsLayer {
+        alpha = progress.value
+        translationY = (1 - progress.value) * 20.dp.toPx()
+    }
+}
+
+/** Schüttelt kurz den Kopf, sobald sich [key] ändert. */
+@Composable
+fun Modifier.shakeOn(key: Any?): Modifier {
+    val shift = remember { Animatable(0f) }
+    LaunchedEffect(key) {
+        if (key == null) return@LaunchedEffect
+        shift.animateTo(
+            targetValue = 0f,
+            animationSpec = keyframes {
+                durationMillis = 360
+                -8f at 50
+                8f at 130
+                -5f at 210
+                3f at 290
+            },
+        )
+    }
+    return graphicsLayer { translationX = shift.value.dp.toPx() }
+}
+
+/** Scrollt und zieht sich am Rand ein Stück weiter, auch wenn die Seite ganz auf den Bildschirm passt. */
+@Composable
+fun Modifier.bouncyScroll(): Modifier {
+    val limit = with(LocalDensity.current) { 120.dp.toPx() }
+    val band = remember(limit) { RubberBand(limit) }
+    return nestedScroll(band)
+        .verticalScroll(rememberScrollState(), overscrollEffect = null)
+        .graphicsLayer { translationY = band.offset }
+}
+
+/** Nimmt, was beim Scrollen am Rand übrig bleibt. Je weiter gezogen, desto zäher, höchstens [limit] Pixel. */
+private class RubberBand(private val limit: Float) : NestedScrollConnection {
+    var offset by mutableFloatStateOf(0f)
+        private set
+    private var release: Job? = null
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput) return Offset.Zero
+        release?.cancel()
+        if (offset == 0f || available.y.sign == offset.sign) return Offset.Zero
+        // Erst das Band entspannen, dann wieder scrollen.
+        val used = if (abs(available.y) < abs(offset)) available.y else -offset
+        offset += used
+        return Offset(0f, used)
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput || available.y == 0f) return Offset.Zero
+        offset = (offset + available.y * .5f * (1 - abs(offset) / limit)).coerceIn(-limit, limit)
+        return Offset(0f, available.y)
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        if (offset == 0f) return Velocity.Zero
+        springBack(0f)
+        return available
+    }
+
+    /** Mit Schwung am Rand angekommen: kurz darüber hinaus und zurück. */
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        if (available.y == 0f) return Velocity.Zero
+        springBack(available.y.coerceIn(-limit * 20, limit * 20))
+        return available
+    }
+
+    private suspend fun springBack(velocity: Float) = coroutineScope {
+        release = launch {
+            animate(offset, 0f, velocity, spring(stiffness = Spring.StiffnessMediumLow)) { value, _ -> offset = value }
+        }
+    }
+}

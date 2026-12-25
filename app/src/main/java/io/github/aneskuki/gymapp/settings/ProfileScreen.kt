@@ -18,6 +18,7 @@ import io.github.aneskuki.gymapp.onboarding.numberText
 import io.github.aneskuki.gymapp.ui.LinkRow
 import io.github.aneskuki.gymapp.ui.SectionTitle
 import io.github.aneskuki.gymapp.ui.SubPage
+import io.github.aneskuki.gymapp.ui.countUp
 import java.time.Year
 
 /** Alle Angaben aus dem Onboarding und die Ziele daraus. Jede Angabe öffnet den Schritt, in dem sie sich ändern lässt. */
@@ -28,6 +29,9 @@ fun ProfileScreen(profile: Profile, onBack: () -> Unit, onEdit: (OnboardingStep)
     val complaints = profile.complaints.sorted().map { stringResource(it.label) }
     val none = stringResource(R.string.complaints_none)
     val targets = dailyTargets(profile, Year.now().value)
+    // Nach einer Änderung laufen die Zahlen vom alten zum neuen Wert.
+    val kcal = countUp(targets.kcal, start = targets.kcal)
+    val protein = countUp(targets.proteinGrams, start = targets.proteinGrams)
     val calculated = stringResource(R.string.targets_calculated)
 
     SubPage(stringResource(R.string.profile), onBack) {
@@ -53,8 +57,8 @@ fun ProfileScreen(profile: Profile, onBack: () -> Unit, onEdit: (OnboardingStep)
             LinkRow(stringResource(R.string.complaints), { onEdit(OnboardingStep.PRIORITIES) }, complaints.joinToString().ifEmpty { none })
             LinkRow(stringResource(R.string.sleep_goal), { onEdit(OnboardingStep.SLEEP) }, hoursText(profile.sleepGoalMinutes))
             Box(Modifier.padding(start = 8.dp)) { SectionTitle(stringResource(R.string.targets)) }
-            LinkRow(stringResource(R.string.calories), onOpenTargets, numberText(targets.kcal), calculated)
-            LinkRow(stringResource(R.string.protein), onOpenTargets, stringResource(R.string.grams, numberText(targets.proteinGrams)), calculated)
+            LinkRow(stringResource(R.string.calories), onOpenTargets, numberText(kcal), calculated)
+            LinkRow(stringResource(R.string.protein), onOpenTargets, stringResource(R.string.grams, numberText(protein)), calculated)
         }
     }
 }

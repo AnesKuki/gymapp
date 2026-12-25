@@ -2,6 +2,7 @@ package io.github.aneskuki.gymapp.health
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import io.github.aneskuki.gymapp.ui.theme.ProvideAppTheme
@@ -57,6 +58,14 @@ class HealthScreenTest {
         compose.onNodeWithText("12.345 Schritte").assertIsDisplayed()
         compose.onNodeWithText("30.06.2024", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Zugriff erlauben").assertDoesNotExist()
+    }
+
+    @Test
+    fun `shows where the values will appear while they load`() {
+        show(HealthState.Loading)
+
+        compose.onNodeWithContentDescription("Lädt …").assertIsDisplayed()
+        listOf("Schritte", "Schlaf", "Gewicht").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
     }
 
     @Test

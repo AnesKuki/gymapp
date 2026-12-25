@@ -1,5 +1,6 @@
 package io.github.aneskuki.gymapp.ui.theme
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -12,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
+import io.github.aneskuki.gymapp.ui.HeatIndication
 
 /**
  * Alles, was sich zwischen den Themes unterscheidet. Seiten greifen nur hierauf zu und enthalten
@@ -84,7 +86,7 @@ fun ProvideAppTheme(theme: AppTheme, content: @Composable () -> Unit) {
                 surface = theme.colors.background,
                 onSurface = theme.colors.onBackground,
             ),
-            content = content,
+            content = { CompositionLocalProvider(LocalIndication provides HeatIndication(theme.colors.accent), content) },
         )
     }
 }

@@ -1,8 +1,19 @@
 package io.github.aneskuki.gymapp.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,17 +30,28 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -37,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -54,6 +77,8 @@ import io.github.aneskuki.gymapp.onboarding.TargetsScreen
 import io.github.aneskuki.gymapp.settings.ProfileScreen
 import io.github.aneskuki.gymapp.settings.SettingsScreen
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
+import kotlinx.coroutines.launch
+import kotlin.math.sign
 
 private enum class Tab(val route: String, @param:StringRes val label: Int, @param:StringRes val emptyNote: Int) {
     TODAY("today", R.string.tab_today, R.string.empty_today),
@@ -75,69 +100,112 @@ fun GymApp() {
     val application = LocalContext.current.applicationContext as GymApplication
     val viewModel = viewModel { ProfileViewModel(application.database.profileDao()) }
     val saved = viewModel.state.collectAsState().value
-    val openStep = saved?.openStep
-    when {
-        saved == null -> Box(Modifier.fillMaxSize().then(AppTheme.current.pageBackground))
-        openStep != null -> OnboardingScreen(openStep, saved.profile, viewModel::change, viewModel::open)
-        else -> MainPages(saved.profile, viewModel::change)
+    val stage = when {
+        saved == null -> Stage.LOADING
+        saved.openStep != null -> Stage.ONBOARDING
+        else -> Stage.MAIN
+    }
+    AnimatedContent(stage, Modifier.fillMaxSize().then(AppTheme.current.pageBackground), transitionSpec = { crossfade() }) { shown ->
+        when {
+            saved == null || shown == Stage.LOADING -> Unit
+            // Beim Ausblenden ist kein Schritt mehr offen, dann bleibt der letzte stehen.
+            shown == Stage.ONBOARDING -> OnboardingScreen(saved.openStep ?: OnboardingStep.entries.last(), saved.profile, viewModel::change, viewModel::open)
+            else -> MainPages(saved.profile, viewModel::change)
+        }
     }
 }
+
+private enum class Stage { LOADING, ONBOARDING, MAIN }
+
+/** Tabs liegen nebeneinander: Die neue Seite kommt aus der Richtung, in der ihr Tab liegt. `null`, wenn eine der Seiten kein Tab ist. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabDirection(): Int? {
+    fun position(entry: NavBackStackEntry) = Tab.entries.indexOfFirst { it.route == entry.destination.route }
+    val from = position(initialState)
+    val to = position(targetState)
+    return if (from < 0 || to < 0) null else (to - from).sign
+}
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(forward: Boolean) = tabDirection()?.let { direction ->
+    slideInHorizontally(Motion.page()) { it * direction / 8 } + fadeIn(Motion.quick())
+} ?: pageEnter(forward)
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(forward: Boolean) = tabDirection()?.let { direction ->
+    slideOutHorizontally(Motion.page()) { -it * direction / 8 } + fadeOut(Motion.quick())
+} ?: pageExit(forward)
 
 @Composable
 private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
-    val openSettings = { navController.navigate(SETTINGS_ROUTE) { launchSingleTop = true } }
 
-    Column(Modifier.fillMaxSize().background(AppTheme.current.colors.background)) {
+    // Eine Seite, die gerade wegschiebt, nimmt noch Tipper an. Blättern darf nur die aktuelle, sonst geht ein Doppeltipp zwei Seiten weit.
+    fun NavBackStackEntry.isCurrent() = id == navController.currentBackStackEntry?.id
+    fun NavBackStackEntry.open(route: String) {
+        if (isCurrent()) navController.navigate(route) { launchSingleTop = true }
+    }
+    fun NavBackStackEntry.goBack() {
+        if (isCurrent()) navController.popBackStack()
+    }
+
+    Column(Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
             startDestination = Tab.TODAY.route,
             modifier = Modifier.weight(1f),
-            enterTransition = { EnterTransition.None },
-            exitTransition = { ExitTransition.None },
+            enterTransition = { enter(forward = true) },
+            exitTransition = { exit(forward = true) },
+            popEnterTransition = { enter(forward = false) },
+            popExitTransition = { exit(forward = false) },
         ) {
             Tab.entries.forEach { tab ->
-                composable(tab.route) {
+                composable(tab.route) { entry ->
+                    val openSettings = { entry.open(SETTINGS_ROUTE) }
                     if (tab == Tab.TODAY) TodayScreen(openSettings) else EmptyTabScreen(tab, openSettings)
                 }
             }
-            composable(SETTINGS_ROUTE) {
+            composable(SETTINGS_ROUTE) { entry ->
                 SettingsScreen(
-                    onBack = { navController.popBackStack() },
-                    onOpenProfile = { navController.navigate(PROFILE_ROUTE) },
-                    onOpenHealth = { navController.navigate(HEALTH_ROUTE) },
-                    onOpenClaudeExport = { navController.navigate(CLAUDE_EXPORT_ROUTE) },
+                    onBack = { entry.goBack() },
+                    onOpenProfile = { entry.open(PROFILE_ROUTE) },
+                    onOpenHealth = { entry.open(HEALTH_ROUTE) },
+                    onOpenClaudeExport = { entry.open(CLAUDE_EXPORT_ROUTE) },
                 )
             }
-            composable(PROFILE_ROUTE) {
+            composable(PROFILE_ROUTE) { entry ->
                 ProfileScreen(
                     profile = profile,
-                    onBack = { navController.popBackStack() },
-                    onEdit = { step -> navController.navigate(PROFILE_EDIT_ROUTE.replace("{step}", step.name)) { launchSingleTop = true } },
-                    onOpenTargets = { navController.navigate(TARGETS_ROUTE) { launchSingleTop = true } },
+                    onBack = { entry.goBack() },
+                    onEdit = { step -> entry.open(PROFILE_EDIT_ROUTE.replace("{step}", step.name)) },
+                    onOpenTargets = { entry.open(TARGETS_ROUTE) },
                 )
             }
-            composable(TARGETS_ROUTE) { TargetsScreen(profile, onBack = { navController.popBackStack() }) }
+            composable(TARGETS_ROUTE) { entry -> TargetsScreen(profile, onBack = { entry.goBack() }) }
             composable(PROFILE_EDIT_ROUTE) { entry ->
                 ProfileEditScreen(
                     step = OnboardingStep.valueOf(checkNotNull(entry.arguments?.getString("step"))),
                     profile = profile,
                     onSave = onProfileChange,
-                    onBack = { navController.popBackStack() },
+                    onBack = { entry.goBack() },
                 )
             }
-            composable(HEALTH_ROUTE) { HealthScreen(onBack = { navController.popBackStack() }) }
-            composable(CLAUDE_EXPORT_ROUTE) { ClaudeExportScreen(onBack = { navController.popBackStack() }) }
+            composable(HEALTH_ROUTE) { entry -> HealthScreen(onBack = { entry.goBack() }) }
+            composable(CLAUDE_EXPORT_ROUTE) { entry -> ClaudeExportScreen(onBack = { entry.goBack() }) }
         }
         // Beim Ändern stehen unten der Knopf und die Tastatur.
-        if (currentRoute != PROFILE_EDIT_ROUTE) {
+        AnimatedVisibility(
+            visible = currentRoute != PROFILE_EDIT_ROUTE,
+            enter = expandVertically(Motion.page(), expandFrom = Alignment.Top),
+            exit = shrinkVertically(Motion.page(), shrinkTowards = Alignment.Top),
+        ) {
             TabBar(
                 currentRoute = currentRoute,
                 onSelect = { tab ->
-                    navController.navigate(tab.route) {
-                        popUpTo(Tab.TODAY.route)
-                        launchSingleTop = true
+                    // Erst wenn die Leiste steht, sonst schiebt sie sich beim Speichern unter den tippenden Finger.
+                    if (!transition.isRunning) {
+                        navController.navigate(tab.route) {
+                            popUpTo(Tab.TODAY.route)
+                            launchSingleTop = true
+                        }
                     }
                 },
             )
@@ -186,24 +254,46 @@ private fun EmptyTabScreen(tab: Tab, onOpenSettings: () -> Unit) {
 
 @Composable
 private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(onClick, modifier.statusBarsPadding().padding(8.dp)) {
-        Icon(
-            painter = painterResource(R.drawable.ic_settings),
-            contentDescription = stringResource(R.string.settings),
-            tint = AppTheme.current.colors.onBackground,
-        )
+    IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onClick, modifier.statusBarsPadding().padding(8.dp))
+}
+
+private val MarkerSize = 8.dp
+
+/** Die Marke des gewählten Tabs gleitet nach [place]. Ohne Ziel blendet sie dort aus, wo sie zuletzt war. */
+@Composable
+private fun Modifier.slidingMarker(place: Offset?): Modifier {
+    val theme = AppTheme.current
+    val position = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val visibility = remember { Animatable(0f) }
+    LaunchedEffect(place) {
+        if (place == null) {
+            visibility.animateTo(0f, Motion.quick())
+        } else {
+            if (visibility.value == 0f) position.snapTo(place)
+            launch { visibility.animateTo(1f, Motion.quick()) }
+            position.animateTo(place, spring(dampingRatio = .8f, stiffness = Spring.StiffnessMediumLow))
+        }
+    }
+    return drawBehind {
+        val outline = theme.shapes.marker.createOutline(Size(MarkerSize.toPx(), MarkerSize.toPx()), layoutDirection, this)
+        translate(position.value.x, position.value.y) { drawOutline(outline, theme.colors.accent, alpha = visibility.value) }
     }
 }
 
 @Composable
 private fun TabBar(currentRoute: String?, onSelect: (Tab) -> Unit) {
     val theme = AppTheme.current
+    val haptics = LocalHapticFeedback.current
+    var bar by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val markerPlaces = remember { mutableStateMapOf<Tab, Offset>() }
     Row(
         Modifier
             .fillMaxWidth()
             .background(theme.colors.panel)
             .navigationBarsPadding()
             .padding(horizontal = 16.dp)
+            .onPlaced { bar = it }
+            .slidingMarker(markerPlaces[Tab.entries.find { it.route == currentRoute }])
             .selectableGroup(),
     ) {
         Tab.entries.forEach { tab ->
@@ -211,7 +301,10 @@ private fun TabBar(currentRoute: String?, onSelect: (Tab) -> Unit) {
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .selectable(selected, role = Role.Tab) { onSelect(tab) }
+                    .selectable(selected, role = Role.Tab) {
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onSelect(tab)
+                    }
                     .testTag("tab_${tab.route}")
                     .heightIn(min = 56.dp)
                     .padding(horizontal = 4.dp),
@@ -219,8 +312,7 @@ private fun TabBar(currentRoute: String?, onSelect: (Tab) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // Der Platz bleibt immer frei, sonst springt der Name beim Auswählen.
-                val markerColor = if (selected) theme.colors.accent else Color.Transparent
-                Box(Modifier.size(8.dp).background(markerColor, theme.shapes.marker))
+                Box(Modifier.size(MarkerSize).onPlaced { marker -> bar?.let { markerPlaces[tab] = it.localPositionOf(marker) } })
                 BasicText(
                     text = stringResource(tab.label),
                     style = theme.type.label.copy(color = theme.colors.onPanel),

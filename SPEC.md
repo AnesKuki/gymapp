@@ -98,6 +98,15 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 - Das Widget übernimmt die Farben des gewählten Themes.
 - Schriften und Bilder liegen in der App, ohne Nachladen. Ihre Lizenzen und Herkunft stehen in `NOTICE.md`.
 
+### A12 Bewegung
+- Jeder Druck antwortet sofort: Die Fläche gibt nach und glüht unter dem Finger, eine Auswahl gibt dazu einen feinen Ruck in der Hand.
+- Unterseiten schieben sich von rechts herein und gehen denselben Weg zurück. Tabs kommen aus der Richtung, in der sie liegen.
+- Wichtige Zahlen zählen hoch, geänderte laufen vom alten zum neuen Wert. Vorgelesen wird sofort der Endwert.
+- Was lädt, zeigt Platzhalter genau dort, wo gleich die Werte stehen.
+- Am Rand zieht sich eine Seite ein Stück weiter und federt zurück.
+- Große Momente (Ergebnis, Rekord) dürfen auffallen. Was man ständig tut, zum Beispiel Sätze eintragen, bewegt sich nur kurz und hält nie auf.
+- Kurven und Zeiten stehen in `ui/Motion.kt`. Sind Animationen im Handy ausgeschaltet, ist alles sofort da.
+
 ## 4. Berechnungen (Startwerte, Quellen für die Tagesziele in `docs/adr/0003-zielwerte.md`)
 
 - **Grundumsatz** nach Mifflin-St Jeor: `10 × kg + 6,25 × cm − 5 × Alter`, dazu `+5` (männlich) oder `−161` (weiblich). Bei divers/keine Angabe der Mittelwert `−78`.
