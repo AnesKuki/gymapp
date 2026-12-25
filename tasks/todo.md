@@ -86,10 +86,10 @@ Kalorien- und Proteinziel nach SPEC Abschnitt 4, Startwerte dabei gegen Quellen 
 - **Braucht:** 6 · **Umfang:** M
 - **Dateien:** `gyms/GymScreen.kt`, `gyms/DeviceScreen.kt`, `domain/gym/Device.kt`
 
-### [ ] Aufgabe 8: Pläne und eigene Workouts
-- [ ] Plan mit Tagen, Übungen, Sätzen, Wiederholungsbereich und Pause ist erstellbar
-- [ ] Pläne sind bearbeitbar, kopierbar und aktivierbar
-- [ ] Einzelne Workouts ohne Plan sind möglich
+### [x] Aufgabe 8: Pläne und eigene Workouts
+- [x] Plan mit Tagen, Übungen, Sätzen, Wiederholungsbereich und Pause ist erstellbar
+- [x] Pläne sind bearbeitbar, kopierbar und aktivierbar
+- [x] Einzelne Workouts ohne Plan sind möglich
 - **Prüfen:** Plan mit drei Tagen anlegen, kopieren, Original bleibt unverändert
 - **Braucht:** 6 · **Umfang:** M
 - **Dateien:** `plans/PlanRepository.kt`, `plans/PlanEditScreen.kt`, `domain/plan/Plan.kt`
