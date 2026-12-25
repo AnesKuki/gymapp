@@ -26,7 +26,7 @@ class TrainingRepositoryTest {
     private fun set(kg: Double, reps: Int, minute: Long) = DoneSet(kg, reps, start.plusSeconds(minute * 60))
     private val bench = TrainedExercise("a", "bench", SetGoal(3, 6, 8, 150), plannedId = "p1", sets = listOf(set(80.0, 8, 5), set(80.0, 7, 8)))
     private val row = TrainedExercise("b", "row", SetGoal(), isSkipped = true)
-    private val push = Training("t", "Push", "w", "g", start, exercises = listOf(bench, row), note = "Schulter gut")
+    private val push = Training("t", "Push", "w", "g", start, exercises = listOf(bench, row), note = "Schulter gut", restEndsAt = start.plusSeconds(630))
 
     private fun running() = runBlocking { repository.running.first() }
 

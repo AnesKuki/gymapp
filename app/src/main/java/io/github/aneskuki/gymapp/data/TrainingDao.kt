@@ -25,6 +25,7 @@ data class TrainingRow(
     /** `null`, solange es läuft. */
     val endedAt: Instant?,
     val note: String,
+    val restEndsAt: Instant? = null,
 )
 
 @Entity(

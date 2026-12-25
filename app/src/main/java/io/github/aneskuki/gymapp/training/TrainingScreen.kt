@@ -119,6 +119,7 @@ import io.github.aneskuki.gymapp.ui.Rolling
 import io.github.aneskuki.gymapp.ui.SecondButton
 import io.github.aneskuki.gymapp.ui.StepButton
 import io.github.aneskuki.gymapp.ui.bouncyScroll
+import io.github.aneskuki.gymapp.ui.crossfade
 import io.github.aneskuki.gymapp.ui.glow
 import io.github.aneskuki.gymapp.ui.pageChange
 import io.github.aneskuki.gymapp.ui.posterSize
@@ -137,6 +138,9 @@ interface SetActions {
 
     /** Heute ein Satz mehr als geplant. */
     fun addExtra()
+
+    fun restLonger()
+    fun endRest()
 }
 
 /** Das laufende Training. Die nächste Übung schiebt sich über die alte, jede hat ihren eigenen Stand. */
@@ -154,6 +158,7 @@ fun TrainingPage(
 ) {
     // Ab jetzt bleibt diese Übung stehen, auch wenn ihr letzter Satz geschafft ist.
     LaunchedEffect(shown.id) { if (trainings.shownId == null) trainings.shownId = shown.id }
+    val isMuted = isRestMuted(training)
     AnimatedContent(
         targetState = shown.id,
         transitionSpec = {
@@ -171,9 +176,13 @@ fun TrainingPage(
             override fun change(index: Int, weightKg: Double, reps: Int) =
                 changeSets { sets -> sets.mapIndexed { place, set -> if (place == index) set.copy(weightKg = weightKg, reps = reps) else set } }
 
-            override fun delete(index: Int) = changeSets { sets -> sets.filterIndexed { place, _ -> place != index } }
+            override fun delete(index: Int) = trainings.change(training) { it.withoutSet(id, index) }
 
             override fun addExtra() = trainings.change(training) { all -> all.changed(id) { it.copy(goal = it.goal.withSets(it.sets.size + 1)) } }
+
+            override fun restLonger() = trainings.change(training) { it.restLonger(REST_STEP, Instant.now()) }
+
+            override fun endRest() = trainings.change(training) { it.copy(restEndsAt = null) }
 
             private fun changeSets(change: (List<DoneSet>) -> List<DoneSet>) =
                 trainings.change(training) { all -> all.changed(id) { it.copy(sets = change(it.sets)) } }
@@ -184,6 +193,7 @@ fun TrainingPage(
             catalog = catalog,
             lastSets = remember(exercise.exerciseId) { trainings.lastSets(exercise.exerciseId) }.collectAsState(null).value,
             weights = catalog[exercise.exerciseId]?.weightsIn(gym),
+            isMuted = isMuted,
             actions = actions,
             onOpen = { trainings.shownId = it.id },
             onEnd = onEnd,
@@ -213,6 +223,8 @@ fun TrainingScreen(
     lastSets: List<DoneSet>?,
     /** `null`, wenn die Übung kein bekanntes Gerät hat, zum Beispiel mit dem eigenen Körper. */
     weights: WeightSteps?,
+    /** Mitteilungen sind aus. */
+    isMuted: Boolean,
     actions: SetActions,
     onOpen: (TrainedExercise) -> Unit,
     onEnd: () -> Unit,
@@ -237,7 +249,7 @@ fun TrainingScreen(
         val controls = with(LocalDensity.current) { 200.dp + 180.sp.toDp() }
         val headerHeight by animateDpAsState(if (maxHeight < 720.dp) 132.dp else (maxHeight - controls - 60.dp * rows).coerceIn(232.dp, 330.dp), Motion.page())
         Column(Modifier.fillMaxSize()) {
-            Header(training, exercise, catalog, last.takeIf { lastSets != null }, headerHeight, onBack = { if (edited != null) editing = null else onBack() })
+            Header(training, exercise, catalog, last.takeIf { lastSets != null }, headerHeight, actions, onBack = { if (edited != null) editing = null else onBack() })
             Column(Modifier.weight(1f).clipToBounds().bouncyScroll(rememberScrollState(), rememberBounce())) {
                 repeat(rows) { index ->
                     val done = exercise.sets.getOrNull(index)
@@ -259,6 +271,7 @@ fun TrainingScreen(
                         color = AppTheme.current.colors.onBackground,
                     )
                 }
+                if (isMuted && training.restEndsAt != null) RestMutedNote()
             }
             AnimatedVisibility(isAsking, enter = expandVertically(Motion.quick()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.quick()) + fadeOut(Motion.quick())) {
                 val steps = weights ?: AnyWeight
@@ -310,32 +323,43 @@ fun TrainingScreen(
     BackHandler(edited != null) { editing = null }
 }
 
-/** Der Körper als Säule, der Name greift ins Bild. Links steht, was geplant ist, rechts, was zuletzt war. */
+/** Der Körper als Säule, der Name greift ins Bild. Links steht, was geplant ist, rechts, was zuletzt war. In der Pause steht dort die Restzeit. */
 @Composable
-private fun Header(training: Training, exercise: TrainedExercise, catalog: ExerciseCatalog, last: List<DoneSet>?, height: Dp, onBack: () -> Unit) {
+private fun Header(training: Training, exercise: TrainedExercise, catalog: ExerciseCatalog, last: List<DoneSet>?, height: Dp, actions: SetActions, onBack: () -> Unit) {
     val theme = AppTheme.current
     val statusBar = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
+    val rest = restLeft(training)
     BoxWithConstraints(Modifier.fillMaxWidth().height(statusBar + height)) {
         val (left, _, end) = Guides.map { maxWidth * it }
         val right = maxWidth * Guides[1]
-        BodyPicture(catalog.bodyOf(exercise.exerciseId), height, Modifier.padding(start = left).size(right - left, statusBar + height - 40.dp))
+        AnimatedContent(rest > 0, transitionSpec = { crossfade() }) { isResting ->
+            if (isResting) {
+                Box(Modifier.padding(top = statusBar).fillMaxWidth().height((height - NameHeight).coerceAtLeast(48.dp))) {
+                    RestPanel(rest, training.restSeconds, height, actions::restLonger, actions::endRest)
+                }
+                return@AnimatedContent
+            }
+            Box(Modifier.fillMaxSize()) {
+                BodyPicture(catalog.bodyOf(exercise.exerciseId), height, Modifier.padding(start = left).size(right - left, statusBar + height - 40.dp))
+                if (height > 200.dp) {
+                    Column(Modifier.padding(start = PageMargin - MarkerHalf, top = statusBar + 64.dp).width(left - PageMargin), Arrangement.spacedBy(12.dp)) {
+                        MarkedLabel(stringResource(R.string.position, training.exercises.indexOf(exercise) + 1, training.exercises.size), isOneLine = true)
+                        MarkedLabel("${exercise.goal.sets} × ${exercise.goal.reps}", isOneLine = true)
+                    }
+                }
+                Column(Modifier.padding(start = right - MarkerHalf, top = statusBar + 16.dp).width(end - right + 64.dp), Arrangement.spacedBy(12.dp)) {
+                    val best = last?.maxByOrNull { it.weightKg }
+                    when {
+                        best != null && best.weightKg > 0 -> MarkedLabel(stringResource(R.string.last_time, weightText(best.weightKg)), isOneLine = true)
+                        best != null -> MarkedLabel(stringResource(R.string.last_time, "${last.maxOf { it.reps }} ${stringResource(R.string.reps_short)}"), isOneLine = true)
+                        last != null -> MarkedLabel(stringResource(R.string.first_time), isOneLine = true)
+                    }
+                    MarkedLabel(durationText(training), isOneLine = true)
+                }
+            }
+        }
         Box(Modifier.padding(top = statusBar).fillMaxSize()) {
             IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.padding(start = 8.dp))
-            if (height > 200.dp) {
-                Column(Modifier.padding(start = PageMargin - MarkerHalf, top = 64.dp).width(left - PageMargin), Arrangement.spacedBy(12.dp)) {
-                    MarkedLabel(stringResource(R.string.position, training.exercises.indexOf(exercise) + 1, training.exercises.size), isOneLine = true)
-                    MarkedLabel("${exercise.goal.sets} × ${exercise.goal.reps}", isOneLine = true)
-                }
-            }
-            Column(Modifier.padding(start = right - MarkerHalf, top = 16.dp).width(end - right + 64.dp), Arrangement.spacedBy(12.dp)) {
-                val best = last?.maxByOrNull { it.weightKg }
-                when {
-                    best != null && best.weightKg > 0 -> MarkedLabel(stringResource(R.string.last_time, weightText(best.weightKg)), isOneLine = true)
-                    best != null -> MarkedLabel(stringResource(R.string.last_time, "${last.maxOf { it.reps }} ${stringResource(R.string.reps_short)}"), isOneLine = true)
-                    last != null -> MarkedLabel(stringResource(R.string.first_time), isOneLine = true)
-                }
-                MarkedLabel(durationText(training), isOneLine = true)
-            }
             val name = catalog.nameOf(exercise.exerciseId)
             BoxWithConstraints(Modifier.align(Alignment.BottomStart).padding(start = PageMargin, end = PageMargin, bottom = 10.dp).fillMaxWidth()) {
                 Text(
@@ -350,6 +374,9 @@ private fun Header(training: Training, exercise: TrainedExercise, catalog: Exerc
         }
     }
 }
+
+/** So viel Platz braucht der Name der Übung unten im Kopf höchstens. */
+private val NameHeight = 98.dp
 
 /** Ein Satz auf den Messlinien. Der jetzige glüht und ist größer, geschaffte haben ein glühendes Kästchen. Mit [onClick] lässt er sich ändern. */
 @Composable

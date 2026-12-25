@@ -49,7 +49,7 @@ class TrainingRepository(private val dao: TrainingDao) {
 
 private fun TrainingWithExercises.toTraining() = Training(
     training.id, training.name, training.workoutId, training.gymId, training.startedAt, training.endedAt,
-    exercises.sortedBy { it.exercise.position }.map { it.toExercise() }, training.note,
+    exercises.sortedBy { it.exercise.position }.map { it.toExercise() }, training.note, training.restEndsAt,
 )
 
 private fun TrainedExerciseWithSets.toExercise() = TrainedExercise(
@@ -59,7 +59,7 @@ private fun TrainedExerciseWithSets.toExercise() = TrainedExercise(
 private fun DoneSetRow.toSet() = DoneSet(weightKg, reps, doneAt)
 
 private fun Training.toRows() = TrainingWithExercises(
-    TrainingRow(id, name, workoutId, gymId, startedAt, endedAt, note),
+    TrainingRow(id, name, workoutId, gymId, startedAt, endedAt, note, restEndsAt),
     exercises.mapIndexed { place, it ->
         TrainedExerciseWithSets(
             TrainedExerciseRow(it.id, id, place, it.exerciseId, it.plannedId, it.goal, it.isSkipped),

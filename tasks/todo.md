@@ -119,7 +119,7 @@ Ganzkörper bei 2-3 Tagen, Ober-/Unterkörper bei 4, Push/Pull/Beine gemischt be
 - [ ] Meldet sich pünktlich bei gesperrtem Bildschirm
 - **Prüfen:** 3 Minuten Pause mit gesperrtem Samsung-Gerät, dreimal hintereinander
 - **Braucht:** 10 · **Umfang:** S
-- **Dateien:** `training/RestTimer.kt`
+- **Dateien:** `training/RestTimer.kt`, `training/RestAlarm.kt`
 
 ### [ ] Aufgabe 12: Studiowechsel
 - [ ] Beinpresse in Studio A und B hat getrennte Verläufe, Bankdrücken einen gemeinsamen

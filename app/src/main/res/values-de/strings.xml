@@ -355,6 +355,13 @@
     <string name="set_change">Ändern</string>
     <string name="set_delete">Satz löschen</string>
     <string name="set_extra">Noch ein Satz</string>
+    <string name="rest_timer">Pausentimer</string>
+    <string name="rest_longer">+15 s</string>
+    <string name="rest_longer_spoken">15 Sekunden länger</string>
+    <string name="rest_skip">Pause beenden</string>
+    <string name="rest_over">Pause vorbei</string>
+    <string name="rest_over_text">Zeit für den nächsten Satz.</string>
+    <string name="rest_muted">Mitteilungen sind aus. Bei gesperrtem Bildschirm bleibt der Pausentimer stumm. Zum Einschalten tippen.</string>
     <string name="reps">Wiederholungen</string>
     <string name="reps_short">Wdh.</string>
     <string name="bodyweight">Eigengewicht</string>

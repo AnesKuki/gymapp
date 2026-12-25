@@ -71,6 +71,36 @@ class TrainingTest {
     }
 
     @Test
+    fun `every set starts the rest of its exercise, except the very last one`() {
+        val pair = training(exercise("a", 1).copy(goal = SetGoal(1, restSeconds = 120)), exercise("b", 2).copy(goal = SetGoal(2, restSeconds = 60)))
+        val first = pair.withSet("a", set(80.0))
+        assertEquals(120, first.restLeft(start))
+        assertEquals(120, first.restSeconds)
+        assertEquals(1, first.restLeft(start.plusMillis(119_001)))
+        assertEquals(0, first.restLeft(start.plusSeconds(500)))
+
+        // Der nächste Satz beginnt eine neue Pause, auch wenn die alte noch läuft.
+        val second = first.withSet("b", set(50.0, minute = 1))
+        assertEquals(60, second.restLeft(start.plusSeconds(60)))
+        assertNull(second.withSet("b", set(50.0, minute = 3)).restEndsAt)
+        assertNull(training(exercise("a").copy(goal = SetGoal(2, restSeconds = 0))).withSet("a", set(50.0)).restEndsAt)
+        assertNull(second.ended(start.plusSeconds(70)).restEndsAt)
+    }
+
+    @Test
+    fun `a rest can get longer, and it ends when its set is deleted`() {
+        val resting = training(exercise("a", 3)).withSet("a", set(80.0)).withSet("a", set(80.0, minute = 2))
+        val longer = resting.restLonger(15, start.plusSeconds(130))
+        assertEquals(105, longer.restSeconds)
+        assertEquals(95, longer.restLeft(start.plusSeconds(130)))
+        // Ist sie schon vorbei, zählen die Sekunden ab jetzt.
+        assertEquals(15, resting.restLonger(15, start.plusSeconds(900)).restLeft(start.plusSeconds(900)))
+
+        assertEquals(resting.restEndsAt, resting.withoutSet("a", 0).restEndsAt)
+        assertNull(resting.withoutSet("a", 1).restEndsAt)
+    }
+
+    @Test
     fun `a forgotten training ends with its last set`() {
         val training = training(exercise("a", done = listOf(set(80.0, minute = 40))))
         assertEquals(start.plusSeconds(3000), training.ended(start.plusSeconds(3000)).endedAt)

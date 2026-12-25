@@ -360,6 +360,13 @@
     <string name="set_change">Change</string>
     <string name="set_delete">Delete set</string>
     <string name="set_extra">One more set</string>
+    <string name="rest_timer">Rest timer</string>
+    <string name="rest_longer">+15 s</string>
+    <string name="rest_longer_spoken">15 seconds longer</string>
+    <string name="rest_skip">End rest</string>
+    <string name="rest_over">Rest is over</string>
+    <string name="rest_over_text">Time for your next set.</string>
+    <string name="rest_muted">Notifications are off. With the screen locked, the rest timer stays silent. Tap to turn them on.</string>
     <string name="reps">Reps</string>
     <string name="reps_short">Reps</string>
     <string name="bodyweight">Bodyweight</string>

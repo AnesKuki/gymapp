@@ -6,6 +6,7 @@ import io.github.aneskuki.gymapp.domain.plan.Workout
 import io.github.aneskuki.gymapp.domain.plan.newId
 import java.time.Duration
 import java.time.Instant
+import kotlin.math.ceil
 
 /** Ein geschaffter Satz. [weightKg] ist 0, wenn nur der eigene Körper das Gewicht ist. */
 data class DoneSet(val weightKg: Double, val reps: Int, val doneAt: Instant)
@@ -50,8 +51,12 @@ data class Training(
     val endedAt: Instant? = null,
     val exercises: List<TrainedExercise> = emptyList(),
     val note: String = "",
+    /** Bis wann die Satzpause dauert. `null` ohne Pause. */
+    val restEndsAt: Instant? = null,
 ) {
     val setCount get() = exercises.sumOf { it.sets.size }
+
+    private val lastSetAt get() = exercises.flatMap { it.sets }.maxOfOrNull { it.doneAt }
 
     /** Alles Gewicht zusammen, jede Wiederholung zählt. */
     val movedKg get() = exercises.sumOf { exercise -> exercise.sets.sumOf { it.weightKg * it.reps } }
@@ -70,7 +75,27 @@ data class Training(
 
     fun changed(id: String, change: (TrainedExercise) -> TrainedExercise) = copy(exercises = exercises.map { if (it.id == id) change(it) else it })
 
-    fun withSet(id: String, set: DoneSet) = changed(id) { it.copy(sets = it.sets + set, isSkipped = false) }
+    /** Danach beginnt die Pause der Übung, außer es ist alles geschafft. */
+    fun withSet(id: String, set: DoneSet): Training {
+        val changed = changed(id) { it.copy(sets = it.sets + set, isSkipped = false) }
+        val seconds = changed.exercises.find { it.id == id }?.goal?.restSeconds ?: 0
+        return changed.copy(restEndsAt = set.doneAt.plusSeconds(seconds.toLong()).takeIf { seconds > 0 && changed.current() != null })
+    }
+
+    /** Fällt der jüngste Satz weg, endet auch seine Pause. */
+    fun withoutSet(id: String, index: Int): Training {
+        val changed = changed(id) { it.copy(sets = it.sets.filterIndexed { place, _ -> place != index }) }
+        return if (changed.lastSetAt == lastSetAt) changed else changed.copy(restEndsAt = null)
+    }
+
+    /** Was von der Pause übrig ist, angefangene Sekunden zählen voll. */
+    fun restLeft(now: Instant): Int =
+        restEndsAt?.let { ceil(Duration.between(now, it).toMillis() / 1000.0).toInt().coerceAtLeast(0) } ?: 0
+
+    /** Die ganze Pause vom letzten Satz bis zum Ende, mit Verlängerung. */
+    val restSeconds get() = lastSetAt?.let(::restLeft) ?: 0
+
+    fun restLonger(seconds: Int, now: Instant) = copy(restEndsAt = maxOf(restEndsAt ?: now, now).plusSeconds(seconds.toLong()))
 
     /** Tauscht die Übung aus. Sind schon Sätze eingetragen, bleiben sie stehen und nur der Rest wechselt, als neue Übung mit der ID [newId]. */
     fun swapped(id: String, exerciseId: String, newId: String) = copy(
@@ -88,8 +113,7 @@ data class Training(
 
     /** Wer vergisst, das Training zu beenden, hat nicht bis [now] trainiert, sondern bis zum letzten Satz. */
     fun ended(now: Instant): Training {
-        val lastSet = exercises.flatMap { it.sets }.maxOfOrNull { it.doneAt }
-        return copy(endedAt = lastSet?.takeIf { Duration.between(it, now) > Forgotten } ?: now)
+        return copy(endedAt = lastSetAt?.takeIf { Duration.between(it, now) > Forgotten } ?: now, restEndsAt = null)
     }
 
     companion object {

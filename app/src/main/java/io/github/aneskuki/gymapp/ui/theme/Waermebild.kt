@@ -191,6 +191,7 @@ object Waermebild : AppTheme {
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
             fontFeatureSettings = "tnum",
+            letterSpacing = 0.em,
             lineHeight = 1.em,
         )
         Box(modifier.clearAndSetSemantics { text = AnnotatedString(clock) }, contentAlignment = Alignment.Center) {
@@ -203,7 +204,7 @@ object Waermebild : AppTheme {
                     text = clock,
                     style = layer,
                     maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 48.sp, maxFontSize = 190.sp),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 190.sp),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

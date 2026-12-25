@@ -135,6 +135,23 @@ class AppDatabaseTest {
     }
 
     @Test
+    fun `an update from version 5 keeps a running training, without a rest`() = runBlocking {
+        createOld("rests.db", version = 5) { old ->
+            val training = ContentValues().apply {
+                put("id", "t")
+                put("name", "Push")
+                put("startedAt", 5)
+                put("note", "")
+            }
+            old.insertOrThrow("training", null, training)
+        }
+
+        val database = Room.databaseBuilder(context, AppDatabase::class.java, "rests.db").build()
+        assertEquals(TrainingRow("t", "Push", null, null, Instant.ofEpochMilli(5), endedAt = null, note = "", restEndsAt = null), database.trainingDao().running().first()?.training)
+        database.close()
+    }
+
+    @Test
     fun `each gym has its own devices, and only one is the default`() = runBlocking {
         val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         val dao = database.gymDao()

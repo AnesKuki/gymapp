@@ -77,6 +77,7 @@ import io.github.aneskuki.gymapp.data.GymDevice
 import io.github.aneskuki.gymapp.data.GymWithDevices
 import io.github.aneskuki.gymapp.domain.exercise.Exercise
 import io.github.aneskuki.gymapp.domain.exercise.ExerciseCatalog
+import io.github.aneskuki.gymapp.domain.formatClock
 import io.github.aneskuki.gymapp.domain.gym.Device
 import io.github.aneskuki.gymapp.domain.gym.below
 import io.github.aneskuki.gymapp.domain.plan.Plan
@@ -116,6 +117,7 @@ import io.github.aneskuki.gymapp.plans.label
 import io.github.aneskuki.gymapp.settings.ProfileScreen
 import io.github.aneskuki.gymapp.settings.SettingsScreen
 import io.github.aneskuki.gymapp.training.GlowRow
+import io.github.aneskuki.gymapp.training.RestAlarm
 import io.github.aneskuki.gymapp.training.StartScreen
 import io.github.aneskuki.gymapp.training.SummaryScreen
 import io.github.aneskuki.gymapp.training.SwapScreen
@@ -124,6 +126,7 @@ import io.github.aneskuki.gymapp.training.TrainingPage
 import io.github.aneskuki.gymapp.training.TrainingViewModel
 import io.github.aneskuki.gymapp.training.WorkoutPickScreen
 import io.github.aneskuki.gymapp.training.durationText
+import io.github.aneskuki.gymapp.training.restLeft
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import io.github.aneskuki.gymapp.ui.theme.Photo
 import java.time.Instant
@@ -242,7 +245,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
     val exercises = viewModel(key = "exercises $isGerman") { ExercisesViewModel(application.exercises, isGerman) }
     val gyms = viewModel { GymsViewModel(application.database.gymDao()) }
     val plans = viewModel { PlansViewModel(application.plans) }
-    val trainings = viewModel { TrainingViewModel(application.trainings) }
+    val trainings = viewModel { TrainingViewModel(application.trainings, RestAlarm(application)) }
     val running = trainings.running.collectAsState().value
 
     // Läuft beim Öffnen der App noch ein Training, geht es genau dort weiter.
@@ -711,11 +714,12 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
                 val shownTraining = rememberLast(running)
                 AnimatedVisibility(running != null, enter = expandVertically(Motion.page()), exit = shrinkVertically(Motion.page())) {
                     if (shownTraining != null) {
+                        val rest = restLeft(shownTraining)
                         GlowRow(
-                            label = stringResource(R.string.training_running),
+                            label = stringResource(if (rest > 0) R.string.rest else R.string.training_running),
                             title = shownTraining.name,
                             onClick = { if (currentRoute !in RoutesWithoutTabs) navController.navigate(TRAINING_ROUTE) { launchSingleTop = true } },
-                            trailing = durationText(shownTraining),
+                            trailing = if (rest > 0) formatClock(rest) else durationText(shownTraining),
                         )
                     }
                 }

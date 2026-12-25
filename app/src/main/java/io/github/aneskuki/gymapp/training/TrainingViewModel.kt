@@ -10,16 +10,23 @@ import io.github.aneskuki.gymapp.domain.training.TrainedExercise
 import io.github.aneskuki.gymapp.domain.training.Training
 import java.time.Instant
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Speichert jede Änderung am laufenden Training sofort. */
-class TrainingViewModel(private val repository: TrainingRepository) : ViewModel() {
+class TrainingViewModel(private val repository: TrainingRepository, restAlarm: RestAlarm) : ViewModel() {
     val running = repository.running.stateIn(viewModelScope, SharingStarted.Lazily, null)
     val latest = repository.latest.stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     /** Die Übung, die gerade auf dem Bildschirm steht. Nach einem Neustart sagt [Training.current], wo es weitergeht. */
     var shownId by mutableStateOf<String?>(null)
+
+    // Hängt an der Datenbank und nicht an der Oberfläche, sonst fehlt der Wecker, wenn der Bildschirm gleich nach dem Satz ausgeht.
+    init {
+        viewModelScope.launch { repository.running.map { it?.restEndsAt }.distinctUntilChanged().collect(restAlarm::set) }
+    }
 
     fun training(id: String) = repository.training(id)
 

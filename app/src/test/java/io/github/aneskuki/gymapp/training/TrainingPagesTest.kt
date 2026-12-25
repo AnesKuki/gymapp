@@ -1,5 +1,7 @@
 package io.github.aneskuki.gymapp.training
 
+import android.app.AlarmManager
+import android.app.NotificationManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.doubleClick
@@ -44,7 +46,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlarmManager
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-w412dp-h915dp")
@@ -59,7 +63,11 @@ class TrainingPagesTest {
     private val goal = SetGoal(sets = 2, minReps = 8, maxReps = 10)
     private val day = Workout("day", "Drücken", exercises = listOf(PlannedExercise("p1", "Barbell_Bench_Press_-_Medium_Grip", goal), PlannedExercise("p2", "Triceps_Pushdown", goal)))
     private val lastWeek = Instant.now().minus(Duration.ofDays(7))
+    private val alarms = app.getSystemService(AlarmManager::class.java)
     private var scenario: ActivityScenario<MainActivity>? = null
+
+    @Before
+    fun allowAlarms() = ShadowAlarmManager.setCanScheduleExactAlarms(true)
 
     @Before
     fun savePlan() = runBlocking { app.plans.change(Plan("plan", "Mein Plan", isActive = true, days = listOf(day))) { it } }
@@ -132,6 +140,44 @@ class TrainingPagesTest {
 
         compose.waitForText("Noch ein Satz")
         compose.onNodeWithText("Weiter: ", substring = true).performClick()
+        // Die Pause geht bei der nächsten Übung weiter.
+        compose.waitForText("Satz geschafft")
+        click("Pause beenden")
+        compose.waitForText("Zum ersten Mal")
+    }
+
+    @Test
+    fun `a set starts the rest, which can be longer or end early`() {
+        startTraining()
+        assertEquals(null, alarms.nextAlarmClock)
+        click("Satz geschafft")
+        compose.waitForText("Pause beenden")
+        val first = running()!!.restEndsAt!!
+        assertEquals(running()!!.exercises[0].sets[0].doneAt.plusSeconds(90), first)
+        compose.waitFor { alarms.nextAlarmClock?.triggerTime == first.toEpochMilli() }
+
+        compose.onNodeWithContentDescription("15 Sekunden länger").performClick()
+        compose.waitFor { alarms.nextAlarmClock?.triggerTime == first.plusSeconds(15).toEpochMilli() }
+
+        // Auch außerhalb der Seite ist die Pause zu sehen.
+        compose.onNodeWithContentDescription("Zurück").performClick()
+        compose.waitForText("Pause")
+        click("Pause")
+        compose.waitForText("Pause beenden")
+        click("Pause beenden")
+        compose.waitFor { alarms.nextAlarmClock == null }
+        compose.waitForText("Zum ersten Mal")
+        assertEquals(null, running()!!.restEndsAt)
+    }
+
+    @Test
+    fun `the rest runs out by itself, and without notifications there is a note`() {
+        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        startTraining()
+        runBlocking { app.trainings.change(running()!!.id) { it.copy(restEndsAt = Instant.now().plusMillis(2500)) } }
+        compose.waitForText("Pause beenden")
+        compose.onNodeWithText("Mitteilungen sind aus.", substring = true).assertExists()
+        compose.waitFor { compose.onAllNodes(hasText("Pause beenden")).fetchSemanticsNodes().isEmpty() }
         compose.waitForText("Zum ersten Mal")
     }
 
