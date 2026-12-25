@@ -53,6 +53,8 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 ### A5 Kalender und Verlauf
 - Monatskalender mit Trainings und Einheiten pro Woche gegen das eigene Ziel.
 - Graphen pro Übung sowie für Gewicht, Schlaf, Schritte, Kalorien und Protein.
+- Mit einer Samsung-Uhr dazu Körperfett, Puls, Blutsauerstoff und VO2max. Wer nichts davon misst, sieht diese Graphen nicht.
+- Mit der Uhr aufgezeichnete Bewegung wie Gehen oder Laufen steht als eigener Eintrag im Kalender, mit Dauer, Strecke, Kalorien und Puls. Als Krafttraining zählt sie nicht, auch nicht für das Wochenziel.
 
 ### A6 Ernährung
 - Tagesansicht mit Kalorien, Protein, Kohlenhydraten und Fett gegen das Ziel.
@@ -111,7 +113,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 
 ## 4. Berechnungen (Startwerte, Quellen für die Tagesziele in `docs/adr/0003-zielwerte.md`)
 
-- **Grundumsatz** nach Mifflin-St Jeor: `10 × kg + 6,25 × cm − 5 × Alter`, dazu `+5` (männlich) oder `−161` (weiblich). Bei divers/keine Angabe der Mittelwert `−78`.
+- **Grundumsatz** nach Mifflin-St Jeor: `10 × kg + 6,25 × cm − 5 × Alter`, dazu `+5` (männlich) oder `−161` (weiblich). Bei divers/keine Angabe der Mittelwert `−78`. Liegt ein Grundumsatz aus der Körpermessung der Uhr vor, bietet die App ihn als Alternative an. Das Kalorienziel ändert sich erst nach Bestätigung.
 - **Aktivität** nach Trainingstagen: 2-3 Tage 1,45, 4 Tage 1,55, 5-6 Tage 1,65. Danach korrigiert der Gewichtstrend.
 - **Ziel:** Abnehmen −15 %, Muskelaufbau +10 %, Kraft +5 %, Fitness ±0.
 - **Protein:** Abnehmen 2,0 g/kg, Muskelaufbau und Kraft 1,8 g/kg, Fitness 1,4 g/kg. Bezug ist das Zielgewicht, falls es unter dem aktuellen Gewicht liegt.
@@ -121,7 +123,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 
 | Quelle | Wofür | Lizenz und Pflichten |
 |---|---|---|
-| [Health Connect](https://developer.android.com/health-and-fitness/health-connect/data-types) | Schritte, Schlaf, Gewicht, Körperfett, Puls, Workouts ([Samsungs Zuordnung](https://developer.samsung.com/health/blog/en/accessing-samsung-health-data-through-health-connect)) | Rechte einzeln anfragen, Verlaufsrecht für Daten älter als 30 Tage |
+| [Health Connect](https://developer.android.com/health-and-fitness/health-connect/data-types) | Schritte, Schlaf, Gewicht, Körperfett, Grundumsatz, Puls, Blutsauerstoff, VO2max, Workouts ([Samsungs Zuordnung](https://developer.samsung.com/health/blog/en/accessing-samsung-health-data-through-health-connect)) | Rechte einzeln anfragen, Verlaufsrecht für Daten älter als 30 Tage |
 | [BLS 4.0](https://www.blsdb.de/) | 7.140 Lebensmittel ohne Barcode, deutsch und englisch | CC BY 4.0, Max Rubner-Institut nennen |
 | [Open Food Facts](https://openfoodfacts.github.io/openfoodfacts-server/api) | Produkte per Barcode | ODbL, Quelle nennen, eigener User-Agent, 15 Produktabfragen pro Minute und IP |
 | [free-exercise-db](https://github.com/yuhonas/free-exercise-db) | 892 Übungen, nur englisch, deutsche Namen von uns | Unlicense, Bilder sind nicht übernommen, ihre Herkunft wäre vorher zu prüfen |

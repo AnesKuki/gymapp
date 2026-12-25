@@ -207,7 +207,10 @@ Ganzkörper bei 2-3 Tagen, Ober-/Unterkörper bei 4, Push/Pull/Beine gemischt be
 ## Phase 3: Samsung-Daten und Berichte
 
 ### [ ] Aufgabe 21: Samsung-Sync
+Zuerst mit einer Uhr prüfen, welche Werte wirklich ankommen. Samsungs Liste kann sich je nach Version ändern.
 - [ ] Schritte, Schlaf, Gewicht, Körperfett und Puls sind nach dem Öffnen aktuell
+- [ ] Grundumsatz, VO2max und Blutsauerstoff kommen dazu, fehlende Werte stören nicht
+- [ ] Der gemessene Grundumsatz ändert das Kalorienziel erst nach Bestätigung
 - [ ] Mehrfacher Sync verdoppelt nichts, entzogene Rechte führen zu einem klaren Hinweis
 - [ ] Gewicht ist auch per Hand eintragbar, bei mehreren Werten am Tag gilt der neueste
 - **Prüfen:** Tageswerte mit Samsung Health vergleichen, Sync dreimal auslösen
@@ -215,7 +218,8 @@ Ganzkörper bei 2-3 Tagen, Ober-/Unterkörper bei 4, Push/Pull/Beine gemischt be
 - **Dateien:** `health/HealthSync.kt`, `health/HealthRepository.kt`, `health/TodayScreen.kt`
 
 ### [ ] Aufgabe 22: Trends und importierte Workouts
-- [ ] Graphen für Gewicht (mit 7-Tage-Schnitt), Schlaf und Schritte
+- [ ] Graphen für Gewicht (mit 7-Tage-Schnitt), Schlaf und Schritte, mit Uhr auch Körperfett, Puls, Blutsauerstoff und VO2max
+- [ ] Gehen, Laufen und Ähnliches stehen als eigene Einträge mit Dauer, Strecke, Kalorien und Puls im Kalender und zählen nicht als Krafttraining
 - [ ] Ein mit der Uhr mitgetracktes Training zählt nur einmal im Kalender
 - **Prüfen:** Test mit überlappenden Zeiträumen
 - **Braucht:** 13, 14, 21 · **Umfang:** M
