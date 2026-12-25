@@ -2,9 +2,11 @@ package io.github.aneskuki.gymapp.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -23,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
@@ -35,8 +39,8 @@ fun SubPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.
         Modifier
             .fillMaxSize()
             .then(theme.pageBackground)
-            .verticalScroll(rememberScrollState())
             .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp),
     ) {
         IconButton(onBack, Modifier.padding(8.dp)) {
@@ -79,4 +83,26 @@ fun Action(label: String, onClick: () -> Unit) {
     ) {
         Text(label, style = theme.type.section, color = theme.colors.onPanel)
     }
+}
+
+/** Zeile, die eine andere Seite öffnet, auf Wunsch mit dem jetzigen Wert. */
+@Composable
+fun LinkRow(label: String, onClick: () -> Unit, value: String? = null) {
+    val theme = AppTheme.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = theme.type.section, color = theme.colors.onBackground, modifier = Modifier.weight(1f))
+        if (value != null) {
+            Text(value, style = theme.type.body, color = theme.colors.onBackground, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        }
+        Icon(painterResource(R.drawable.ic_forward), contentDescription = null, tint = theme.colors.onBackground)
+    }
+    HorizontalDivider(color = theme.colors.line)
 }

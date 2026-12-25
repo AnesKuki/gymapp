@@ -3,7 +3,6 @@ package io.github.aneskuki.gymapp.settings
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.ui.LinkRow
 import io.github.aneskuki.gymapp.ui.SubPage
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 
@@ -45,7 +45,7 @@ private enum class AppLanguage(val tag: String, @param:StringRes val label: Int)
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenHealth: () -> Unit, onOpenClaudeExport: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenProfile: () -> Unit, onOpenHealth: () -> Unit, onOpenClaudeExport: () -> Unit) {
     val theme = AppTheme.current
     SubPage(stringResource(R.string.settings), onBack) {
         Text(
@@ -55,25 +55,12 @@ fun SettingsScreen(onBack: () -> Unit, onOpenHealth: () -> Unit, onOpenClaudeExp
             modifier = Modifier.padding(start = 8.dp, top = 32.dp, bottom = 8.dp),
         )
         LanguageChoice()
-        Link(stringResource(R.string.health), onOpenHealth, Modifier.padding(top = 32.dp))
-        Link(stringResource(R.string.claude_export), onOpenClaudeExport)
+        Column(Modifier.padding(top = 32.dp)) {
+            LinkRow(stringResource(R.string.profile), onOpenProfile)
+            LinkRow(stringResource(R.string.health), onOpenHealth)
+            LinkRow(stringResource(R.string.claude_export), onOpenClaudeExport)
+        }
     }
-}
-
-@Composable
-private fun Link(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val theme = AppTheme.current
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 52.dp)
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = theme.type.section, color = theme.colors.onBackground)
-    }
-    HorizontalDivider(color = theme.colors.line)
 }
 
 @Composable

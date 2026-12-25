@@ -49,12 +49,12 @@ Klärt, was die Claude-App über das Teilen-Menü annimmt.
 ## Phase 1: Training
 
 ### [ ] Aufgabe 4: Onboarding und Profil
-- [ ] Alle Felder aus A1 werden gespeichert und sind später änderbar
-- [ ] Größen von 120 bis 230 cm funktionieren, unsinnige Werte werden mit Hinweis abgelehnt
-- [ ] Ein Abbruch mitten im Onboarding verliert keine Eingaben
+- [x] Alle Felder aus A1 werden gespeichert und sind später änderbar
+- [x] Größen von 120 bis 230 cm funktionieren, unsinnige Werte werden mit Hinweis abgelehnt
+- [x] Ein Abbruch mitten im Onboarding verliert keine Eingaben
 - **Prüfen:** Onboarding mit normaler und sehr großer Person, App dazwischen beenden
 - **Braucht:** 1 · **Umfang:** M
-- **Dateien:** `onboarding/OnboardingScreen.kt`, `onboarding/OnboardingViewModel.kt`, `data/AppDatabase.kt`, `domain/profile/Profile.kt`
+- **Dateien:** `onboarding/OnboardingScreen.kt`, `onboarding/ProfileViewModel.kt`, `data/AppDatabase.kt`, `domain/profile/Profile.kt`
 
 ### [ ] Aufgabe 5: Zielwerte
 Kalorien- und Proteinziel nach SPEC Abschnitt 4, Startwerte dabei gegen Quellen prüfen.

@@ -23,10 +23,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -35,13 +36,21 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import io.github.aneskuki.gymapp.GymApplication
 import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.domain.profile.OnboardingStep
+import io.github.aneskuki.gymapp.domain.profile.Profile
 import io.github.aneskuki.gymapp.exchange.ClaudeExportScreen
 import io.github.aneskuki.gymapp.health.HealthScreen
+import io.github.aneskuki.gymapp.onboarding.OnboardingScreen
+import io.github.aneskuki.gymapp.onboarding.ProfileEditScreen
+import io.github.aneskuki.gymapp.onboarding.ProfileViewModel
+import io.github.aneskuki.gymapp.settings.ProfileScreen
 import io.github.aneskuki.gymapp.settings.SettingsScreen
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 
@@ -53,11 +62,27 @@ private enum class Tab(val route: String, @param:StringRes val label: Int, @para
 }
 
 private const val SETTINGS_ROUTE = "settings"
+private const val PROFILE_ROUTE = "profile"
+private const val PROFILE_EDIT_ROUTE = "profile_edit/{step}"
 private const val HEALTH_ROUTE = "health"
 private const val CLAUDE_EXPORT_ROUTE = "claude_export"
 
+/** Zeigt das Onboarding, bis es fertig ist, danach die App. */
 @Composable
 fun GymApp() {
+    val application = LocalContext.current.applicationContext as GymApplication
+    val viewModel = viewModel { ProfileViewModel(application.database.profileDao()) }
+    val saved = viewModel.state.collectAsState().value
+    val openStep = saved?.openStep
+    when {
+        saved == null -> Box(Modifier.fillMaxSize().then(AppTheme.current.pageBackground))
+        openStep != null -> OnboardingScreen(openStep, saved.profile, viewModel::change, viewModel::open)
+        else -> MainPages(saved.profile, viewModel::change)
+    }
+}
+
+@Composable
+private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val openSettings = { navController.navigate(SETTINGS_ROUTE) { launchSingleTop = true } }
@@ -78,22 +103,41 @@ fun GymApp() {
             composable(SETTINGS_ROUTE) {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
+                    onOpenProfile = { navController.navigate(PROFILE_ROUTE) },
                     onOpenHealth = { navController.navigate(HEALTH_ROUTE) },
                     onOpenClaudeExport = { navController.navigate(CLAUDE_EXPORT_ROUTE) },
+                )
+            }
+            composable(PROFILE_ROUTE) {
+                ProfileScreen(
+                    profile = profile,
+                    onBack = { navController.popBackStack() },
+                    onEdit = { step -> navController.navigate(PROFILE_EDIT_ROUTE.replace("{step}", step.name)) { launchSingleTop = true } },
+                )
+            }
+            composable(PROFILE_EDIT_ROUTE) { entry ->
+                ProfileEditScreen(
+                    step = OnboardingStep.valueOf(checkNotNull(entry.arguments?.getString("step"))),
+                    profile = profile,
+                    onSave = onProfileChange,
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable(HEALTH_ROUTE) { HealthScreen(onBack = { navController.popBackStack() }) }
             composable(CLAUDE_EXPORT_ROUTE) { ClaudeExportScreen(onBack = { navController.popBackStack() }) }
         }
-        TabBar(
-            currentRoute = currentRoute,
-            onSelect = { tab ->
-                navController.navigate(tab.route) {
-                    popUpTo(Tab.TODAY.route)
-                    launchSingleTop = true
-                }
-            },
-        )
+        // Beim Ändern stehen unten der Knopf und die Tastatur.
+        if (currentRoute != PROFILE_EDIT_ROUTE) {
+            TabBar(
+                currentRoute = currentRoute,
+                onSelect = { tab ->
+                    navController.navigate(tab.route) {
+                        popUpTo(Tab.TODAY.route)
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
     }
 }
 

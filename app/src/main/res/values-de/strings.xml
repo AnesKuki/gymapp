@@ -15,6 +15,96 @@
     <string name="language">Sprache</string>
     <string name="language_system">Wie das Handy</string>
 
+    <string name="onboarding_position">%1$d von %2$d</string>
+    <string name="next">Weiter</string>
+    <string name="done">Fertig</string>
+    <string name="save">Speichern</string>
+    <string name="later">Später</string>
+    <string name="connect">Verbinden</string>
+
+    <string name="step_goal">Was ist dein Ziel?</string>
+    <string name="step_about">Über dich</string>
+    <string name="step_training">Dein Training</string>
+    <string name="step_place">Wo trainierst du?</string>
+    <string name="step_priorities">Was ist dir wichtig?</string>
+    <string name="step_sleep">Schlaf und Samsung Health</string>
+
+    <string name="error_choose">Wähl etwas aus.</string>
+    <string name="error_birth_year">Gib ein Jahr zwischen %1$s und %2$s ein.</string>
+    <string name="error_height">Gib eine Größe zwischen %1$s und %2$s cm ein.</string>
+    <string name="error_weight">Gib ein Gewicht zwischen %1$s und %2$s kg ein.</string>
+
+    <string name="goal">Ziel</string>
+    <string name="goal_build_muscle">Muskelaufbau</string>
+    <string name="goal_build_muscle_hint">Etwas mehr Kalorien, viel Protein</string>
+    <string name="goal_lose_weight">Abnehmen</string>
+    <string name="goal_lose_weight_hint">Weniger Kalorien, Muskeln erhalten</string>
+    <string name="goal_strength">Kraft</string>
+    <string name="goal_strength_hint">Schwere Sätze, längere Pausen</string>
+    <string name="goal_fitness">Fitness</string>
+    <string name="goal_fitness_hint">Ausgewogen, Gewicht halten</string>
+
+    <string name="sex">Geschlecht</string>
+    <string name="sex_male">Männlich</string>
+    <string name="sex_female">Weiblich</string>
+    <string name="sex_diverse">Divers oder keine Angabe</string>
+    <string name="birth_year">Geburtsjahr</string>
+    <string name="height">Größe</string>
+    <string name="weight">Gewicht</string>
+    <string name="target_weight">Zielgewicht</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_kg">kg</string>
+    <string name="kilograms">%1$s kg</string>
+    <string name="about_summary">%1$s cm, %2$s</string>
+
+    <string name="experience">Wie lange trainierst du schon?</string>
+    <string name="experience_beginner">Ich fange an</string>
+    <string name="experience_two_years">Bis 2 Jahre</string>
+    <string name="experience_longer">Länger</string>
+    <string name="training_days">Tage pro Woche</string>
+    <string name="session_minutes">Zeit pro Training</string>
+    <string name="minutes">%1$d min</string>
+    <string name="training_summary">%1$s Tage, %2$s min</string>
+
+    <string name="place_and_equipment">Ort und Geräte</string>
+    <string name="place_gym">Fitnessstudio</string>
+    <string name="place_home">Zuhause</string>
+    <string name="place_both">Beides</string>
+    <string name="equipment">Was gibt es dort?</string>
+    <string name="equipment_barbell">Langhantel und Bank</string>
+    <string name="equipment_dumbbells">Kurzhanteln</string>
+    <string name="equipment_cable">Kabelzug</string>
+    <string name="equipment_machines">Maschinen</string>
+    <string name="equipment_pull_up_bar">Klimmzugstange</string>
+    <string name="equipment_trap_bar">Trap-Bar</string>
+
+    <string name="focus_areas">Schwerpunkte</string>
+    <string name="focus_chest">Brust</string>
+    <string name="focus_back">Rücken</string>
+    <string name="focus_shoulders">Schultern</string>
+    <string name="focus_arms">Arme</string>
+    <string name="focus_legs">Beine</string>
+    <string name="focus_glutes">Po</string>
+    <string name="focus_abs">Bauch</string>
+    <string name="complaints">Beschwerden</string>
+    <string name="complaints_none">Keine</string>
+    <string name="complaints_hint">Übungen, die dabei oft stören, lassen wir im Plan weg.</string>
+    <string name="complaint_shoulder">Schulter</string>
+    <string name="complaint_lower_back">Unterer Rücken</string>
+    <string name="complaint_knee">Knie</string>
+    <string name="complaint_wrist">Handgelenk</string>
+
+    <string name="sleep_goal">Schlafziel</string>
+    <string name="sleep_less">Weniger Schlaf</string>
+    <string name="sleep_more">Mehr Schlaf</string>
+    <string name="hours">%1$d h</string>
+    <string name="hours_minutes">%1$d h %2$d min</string>
+    <string name="samsung_connect">Samsung Health verbinden</string>
+    <string name="samsung_connect_text">Diese Daten kann die App dann aus Samsung Health lesen:</string>
+    <string name="samsung_connect_privacy">Alles bleibt auf deinem Handy.</string>
+
+    <string name="profile">Profil und Ziele</string>
+
     <string name="health">Gesundheitsdaten</string>
     <string name="health_intro">Werte aus Samsung Health. Vergleiche sie mit der Samsung-App.</string>
     <string name="health_steps">Schritte</string>

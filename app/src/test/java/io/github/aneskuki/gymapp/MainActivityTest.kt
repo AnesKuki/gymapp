@@ -19,6 +19,7 @@ import androidx.core.os.LocaleListCompat
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,8 +30,14 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-w412dp-h915dp")
 class MainActivityTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val finished = FinishedOnboarding()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun waitForStart() = compose.waitForText("Verlauf")
 
     @After
     fun resetLanguage() {

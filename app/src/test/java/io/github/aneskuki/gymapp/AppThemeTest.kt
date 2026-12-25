@@ -24,7 +24,10 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-w412dp-h915dp")
 class AppThemeTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val finished = FinishedOnboarding()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     /** Ein zweites Theme, das nur Motiv und Timer austauscht. */
@@ -44,6 +47,7 @@ class AppThemeTest {
     fun `a different theme changes the motif without touching the page`() {
         var theme: AppTheme by mutableStateOf(Waermebild)
         compose.setContent { ProvideAppTheme(theme) { GymApp() } }
+        compose.waitForText("Verlauf")
         compose.onNodeWithText("Anderes Motiv: Heute").assertDoesNotExist()
 
         theme = OtherTheme

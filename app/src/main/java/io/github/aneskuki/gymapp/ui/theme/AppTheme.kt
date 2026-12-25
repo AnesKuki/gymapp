@@ -53,6 +53,7 @@ data class AppColors(
     val onPanel: Color,
     val accent: Color,
     val line: Color,
+    val error: Color,
 )
 
 @Immutable
@@ -67,6 +68,7 @@ data class AppType(
 data class AppShapes(
     val control: Shape,
     val marker: Shape,
+    val radio: Shape,
 )
 
 private val LocalAppTheme = staticCompositionLocalOf<AppTheme> { error("ProvideAppTheme fehlt") }

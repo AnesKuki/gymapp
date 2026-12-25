@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.androidx.room)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -12,8 +14,8 @@ android {
         applicationId = "io.github.aneskuki.gymapp"
         minSdk = 28
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.0.3"
+        versionCode = 4
+        versionName = "0.0.4"
     }
 
     compileOptions {
@@ -48,6 +50,11 @@ kotlin {
     }
 }
 
+// Jede Fassung der Datenbank liegt im Repo, damit sich Migrationen testen lassen.
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
     implementation(project(":domain"))
     implementation(platform(libs.compose.bom))
@@ -55,7 +62,10 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.health.connect)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
     implementation(libs.compose.material3)
     implementation(libs.compose.ui)
 

@@ -1,0 +1,50 @@
+package io.github.aneskuki.gymapp.settings
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.domain.profile.OnboardingStep
+import io.github.aneskuki.gymapp.domain.profile.Profile
+import io.github.aneskuki.gymapp.onboarding.hoursText
+import io.github.aneskuki.gymapp.onboarding.kilogramsText
+import io.github.aneskuki.gymapp.onboarding.label
+import io.github.aneskuki.gymapp.ui.LinkRow
+import io.github.aneskuki.gymapp.ui.SubPage
+
+/** Alle Angaben aus dem Onboarding. Jede Zeile öffnet den Schritt, in dem sie sich ändern lässt. */
+@Composable
+fun ProfileScreen(profile: Profile, onBack: () -> Unit, onEdit: (OnboardingStep) -> Unit) {
+    val weight = stringResource(R.string.kilograms, profile.weightKg?.let { kilogramsText(it) }.orEmpty())
+    val focusAreas = profile.focusAreas.sorted().map { stringResource(it.label) }
+    val complaints = profile.complaints.sorted().map { stringResource(it.label) }
+    val none = stringResource(R.string.complaints_none)
+
+    SubPage(stringResource(R.string.profile), onBack) {
+        Column(Modifier.padding(top = 24.dp)) {
+            LinkRow(stringResource(R.string.goal), { onEdit(OnboardingStep.GOAL) }, profile.goal?.let { stringResource(it.label) })
+            LinkRow(
+                label = stringResource(R.string.step_about),
+                onClick = { onEdit(OnboardingStep.ABOUT) },
+                value = stringResource(R.string.about_summary, profile.heightCm.toString(), weight),
+            )
+            LinkRow(
+                label = stringResource(R.string.target_weight),
+                onClick = { onEdit(OnboardingStep.ABOUT) },
+                value = stringResource(R.string.kilograms, profile.targetWeightKg?.let { kilogramsText(it) }.orEmpty()),
+            )
+            LinkRow(
+                label = stringResource(R.string.tab_training),
+                onClick = { onEdit(OnboardingStep.TRAINING) },
+                value = stringResource(R.string.training_summary, profile.trainingDays.toString(), profile.sessionMinutes.toString()),
+            )
+            LinkRow(stringResource(R.string.place_and_equipment), { onEdit(OnboardingStep.PLACE) }, profile.place?.let { stringResource(it.label) })
+            LinkRow(stringResource(R.string.focus_areas), { onEdit(OnboardingStep.PRIORITIES) }, focusAreas.joinToString().ifEmpty { none })
+            LinkRow(stringResource(R.string.complaints), { onEdit(OnboardingStep.PRIORITIES) }, complaints.joinToString().ifEmpty { none })
+            LinkRow(stringResource(R.string.sleep_goal), { onEdit(OnboardingStep.SLEEP) }, hoursText(profile.sleepGoalMinutes))
+        }
+    }
+}

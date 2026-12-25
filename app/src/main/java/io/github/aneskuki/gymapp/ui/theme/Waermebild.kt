@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -77,6 +78,7 @@ object Waermebild : AppTheme {
         onPanel = Bone,
         accent = Ember,
         line = Ink.copy(alpha = .13f),
+        error = DeepRed,
     )
 
     override val type = AppType(
@@ -86,7 +88,7 @@ object Waermebild : AppTheme {
         label = hostGroteskStyle(14, FontWeight.Medium),
     )
 
-    override val shapes = AppShapes(control = RectangleShape, marker = RectangleShape)
+    override val shapes = AppShapes(control = RectangleShape, marker = RectangleShape, radio = CircleShape)
 
     /** Vier Spalten mit feinen Linien, unten wärmer werdend. */
     override val pageBackground = Modifier.drawBehind {
