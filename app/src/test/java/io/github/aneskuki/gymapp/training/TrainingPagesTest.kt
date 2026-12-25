@@ -1,0 +1,245 @@
+package io.github.aneskuki.gymapp.training
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import io.github.aneskuki.gymapp.FinishedOnboarding
+import io.github.aneskuki.gymapp.GymApplication
+import io.github.aneskuki.gymapp.MainActivity
+import io.github.aneskuki.gymapp.domain.plan.Plan
+import io.github.aneskuki.gymapp.domain.plan.PlannedExercise
+import io.github.aneskuki.gymapp.domain.plan.SetGoal
+import io.github.aneskuki.gymapp.domain.plan.Workout
+import io.github.aneskuki.gymapp.domain.training.DoneSet
+import io.github.aneskuki.gymapp.domain.training.TrainedExercise
+import io.github.aneskuki.gymapp.domain.training.Training
+import io.github.aneskuki.gymapp.waitFor
+import io.github.aneskuki.gymapp.waitForText
+import java.time.Duration
+import java.time.Instant
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "de-w412dp-h915dp")
+class TrainingPagesTest {
+    @get:Rule(order = 0)
+    val finished = FinishedOnboarding()
+
+    @get:Rule(order = 1)
+    val compose = createEmptyComposeRule()
+
+    private val app = ApplicationProvider.getApplicationContext<GymApplication>()
+    private val goal = SetGoal(sets = 2, minReps = 8, maxReps = 10)
+    private val day = Workout("day", "Drücken", exercises = listOf(PlannedExercise("p1", "Barbell_Bench_Press_-_Medium_Grip", goal), PlannedExercise("p2", "Triceps_Pushdown", goal)))
+    private val lastWeek = Instant.now().minus(Duration.ofDays(7))
+    private var scenario: ActivityScenario<MainActivity>? = null
+
+    @Before
+    fun savePlan() = runBlocking { app.plans.change(Plan("plan", "Mein Plan", isActive = true, days = listOf(day))) { it } }
+
+    @After
+    fun closeApp() {
+        scenario?.close()
+    }
+
+    private fun save(training: Training) = runBlocking { app.trainings.start(training) }
+
+    private fun saveLastWeek() {
+        val sets = listOf(DoneSet(60.0, 8, lastWeek), DoneSet(62.5, 7, lastWeek.plusSeconds(200)))
+        save(Training("old", "Drücken", "day", null, lastWeek, exercises = listOf(TrainedExercise("old 1", day.exercises[0].exerciseId, goal, sets = sets))))
+        runBlocking { app.trainings.end("old", lastWeek.plusSeconds(400)) }
+    }
+
+    private fun openApp() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+    }
+
+    private fun startTraining() {
+        openApp()
+        compose.waitForText("Drücken")
+        click("Drücken")
+        compose.waitForText("Training starten")
+        click("Training starten")
+        compose.waitForText("Satz geschafft")
+    }
+
+    private fun running() = runBlocking { app.trainings.running.first() }
+
+    private fun sets(exercise: Int) = running()!!.exercises[exercise].sets.map { it.weightKg to it.reps }
+
+    private fun names() = running()!!.exercises.map { it.exerciseId }
+
+    private fun click(text: String) = compose.onNodeWithText(text).performClick()
+
+    private fun waitForRow(text: String) =
+        compose.waitFor { compose.onAllNodes(hasContentDescription(text)).fetchSemanticsNodes().isNotEmpty() }
+
+    /** Nur geschaffte Sätze lassen sich antippen. */
+    private fun waitForDone(text: String) =
+        compose.waitFor { compose.onAllNodes(hasContentDescription(text) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test
+    fun `a double tap saves only one set`() {
+        startTraining()
+        compose.waitForText("Zum ersten Mal")
+        val button = compose.onNodeWithText("Satz geschafft")
+        button.performTouchInput { doubleClick() }
+        waitForDone("Satz 1: 20 kg × 10")
+        assertEquals(listOf(20.0 to 10), sets(0))
+    }
+
+    @Test
+    fun `one tap saves a set, and the values are those of last time`() {
+        saveLastWeek()
+        startTraining()
+        compose.waitForText("Zuletzt 62,5 kg")
+
+        waitForRow("Satz 1: 60 kg × 8")
+        click("Satz geschafft")
+        waitForDone("Satz 1: 60 kg × 8")
+        waitForRow("Satz 2: 62,5 kg × 7")
+        assertEquals(listOf(60.0 to 8), sets(0))
+        compose.onNodeWithContentDescription("Wiederholungen: mehr").performClick()
+        click("Satz geschafft")
+        compose.waitFor { sets(0) == listOf(60.0 to 8, 62.5 to 8) }
+
+        compose.waitForText("Noch ein Satz")
+        compose.onNodeWithText("Weiter: ", substring = true).performClick()
+        compose.waitForText("Zum ersten Mal")
+    }
+
+    @Test
+    fun `a set can be changed and deleted, and a weight can be typed`() {
+        startTraining()
+        compose.onNode(hasSetTextAction() and hasContentDescription("Gewicht")).performTextReplacement("41,5")
+        compose.onNode(hasSetTextAction() and hasContentDescription("Gewicht")).performImeAction()
+        click("Satz geschafft")
+        waitForDone("Satz 1: 41,5 kg × 10")
+        assertEquals(listOf(41.5 to 10), sets(0))
+
+        compose.onNodeWithContentDescription("Satz 1: 41,5 kg × 10").performClick()
+        compose.waitForText("Speichern")
+        compose.onNodeWithContentDescription("Gewicht: weniger").performClick()
+        click("Speichern")
+        compose.waitFor { sets(0) == listOf(40.0 to 10) }
+
+        waitForDone("Satz 1: 40 kg × 10")
+        compose.onNodeWithContentDescription("Satz 1: 40 kg × 10").performClick()
+        compose.waitForText("Satz löschen")
+        click("Satz löschen")
+        compose.waitFor { sets(0).isEmpty() }
+    }
+
+    @Test
+    fun `exercises can be swapped, also in the plan, left out and added`() {
+        startTraining()
+        click("Übung tauschen")
+        compose.waitForText("Auch im Plan ändern")
+        compose.onNode(isToggleable()).performClick()
+        compose.onNodeWithText("Bankdrücken mit Kurzhanteln").performScrollTo().performClick()
+        compose.waitFor { names() == listOf("Dumbbell_Bench_Press", "Triceps_Pushdown") }
+        compose.waitFor { runBlocking { app.plans.plans.first() }.single().days.single().exercises.first().exerciseId == "Dumbbell_Bench_Press" }
+
+        compose.waitForText("Satz geschafft")
+        click("Übung tauschen")
+        compose.waitForText("Heute auslassen")
+        click("Heute auslassen")
+        compose.waitFor { running()!!.exercises.first().isSkipped }
+
+        compose.waitForText("2 von 2")
+        click("Alle Übungen")
+        compose.waitForText("Ausgelassen")
+        click("Übung hinzufügen")
+        compose.waitForText("Gängige")
+        compose.onNode(hasSetTextAction()).performTextInput("Beinpresse")
+        compose.waitFor { compose.onAllNodes(hasText("Beinpresse") and !hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(hasText("Beinpresse") and !hasSetTextAction()).onFirst().performClick()
+        compose.waitForText("1 Übung hinzufügen")
+        click("1 Übung hinzufügen")
+        compose.waitFor { names() == listOf("Dumbbell_Bench_Press", "Triceps_Pushdown", "Leg_Press") }
+    }
+
+    @Test
+    fun `after the app was killed, training goes on where it stopped`() {
+        val sets = listOf(DoneSet(50.0, 10, Instant.now()))
+        save(Training("now", "Drücken", "day", null, Instant.now().minusSeconds(60), exercises = listOf(TrainedExercise("n1", "Triceps_Pushdown", goal, sets = sets))))
+        openApp()
+
+        compose.waitForText("Satz geschafft")
+        waitForRow("Satz 1: 50 kg × 10")
+        waitForRow("Satz 2: 50 kg × 10")
+    }
+
+    @Test
+    fun `finishing shows what was moved, and the note is kept`() {
+        val now = Instant.now()
+        val sets = listOf(DoneSet(50.0, 10, now), DoneSet(50.0, 10, now))
+        save(Training("now", "Drücken", "day", null, now.minusSeconds(60), exercises = listOf(TrainedExercise("n1", "Triceps_Pushdown", goal, sets = sets))))
+        openApp()
+
+        // Unterwegs zu den Tabs und über das Band zurück.
+        compose.waitForText("Training beenden")
+        compose.onNodeWithContentDescription("Zurück").performClick()
+        compose.waitForText("Training läuft")
+        click("Training läuft")
+        compose.waitForText("Training beenden")
+        click("Training beenden")
+
+        compose.waitForText("Geschafft")
+        compose.waitForText("1.000 kg bewegt")
+        compose.onNode(hasSetTextAction() and hasContentDescription("Notiz")).performScrollTo().performTextInput("Lief gut")
+        compose.waitFor { runBlocking { app.trainings.latest.first() }?.note == "Lief gut" }
+        click("Fertig")
+
+        compose.onNodeWithTag("tab_today").assertIsSelected().assertIsDisplayed()
+        compose.waitForText("Als Nächstes")
+        assertEquals(null, running())
+    }
+
+    @Test
+    fun `a free workout starts empty and can be thrown away`() {
+        openApp()
+        compose.waitForText("Drücken")
+        click("Drücken")
+        compose.waitForText("Anderes Workout wählen")
+        click("Anderes Workout wählen")
+        compose.waitForText("Freies Training")
+        click("Freies Training")
+        compose.waitForText("Training starten")
+        click("Training starten")
+        compose.waitForText("Noch keine Übung. Such dir die erste aus.")
+
+        compose.onNodeWithText("Training verwerfen").performScrollTo().performClick()
+        compose.waitForText("Wirklich verwerfen?")
+        click("Wirklich verwerfen?")
+        compose.waitFor { running() == null }
+        compose.waitForText("Heute dran")
+    }
+}

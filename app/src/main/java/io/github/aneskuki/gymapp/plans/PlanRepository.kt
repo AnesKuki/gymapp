@@ -38,18 +38,21 @@ class PlanRepository(private val dao: PlanDao) {
 
     suspend fun copy(id: String, name: String) = writing.withLock { dao.plan(id)?.let { dao.save(it.toPlan().duplicate(name).toRows()) } }
 
+    /** Setzt an den Platz [plannedId] eine andere Übung. */
+    suspend fun swap(plannedId: String, exerciseId: String) = writing.withLock { dao.swap(plannedId, exerciseId) }
+
     suspend fun deletePlan(id: String) = writing.withLock { dao.deletePlan(id) }
 
     /** Ein einzelnes Workout oder ein Tag in einem Plan. */
     suspend fun deleteWorkout(id: String) = writing.withLock { dao.deleteWorkout(id) }
 }
 
-private fun PlanWithDays.toPlan() = Plan(plan.id, plan.name, plan.isActive, days.sortedBy { it.workout.position }.map { it.toWorkout() })
+private fun PlanWithDays.toPlan() = Plan(plan.id, plan.name, plan.isActive, days.sortedBy { it.workout.position }.map { it.toWorkout() }, plan.isDraft)
 
 private fun WorkoutWithExercises.toWorkout() =
     Workout(workout.id, workout.name, workout.weekday, exercises.sortedBy { it.position }.map { PlannedExercise(it.id, it.exerciseId, it.goal) })
 
-private fun Plan.toRows() = PlanWithDays(PlanRow(id, name, isActive), days.mapIndexed { position, day -> day.toRows(id, position) })
+private fun Plan.toRows() = PlanWithDays(PlanRow(id, name, isActive, isDraft), days.mapIndexed { position, day -> day.toRows(id, position) })
 
 private fun Workout.toRows(planId: String?, position: Int) = WorkoutWithExercises(
     WorkoutRow(id, planId, position, name, weekday),

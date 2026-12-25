@@ -112,14 +112,14 @@ Ganzkörper bei 2-3 Tagen, Ober-/Unterkörper bei 4, Push/Pull/Beine gemischt be
 - [ ] Ein App-Abbruch verliert kein laufendes Training
 - **Prüfen:** App mitten im Training zwangsweise beenden und wieder öffnen
 - **Braucht:** 8 · **Umfang:** M
-- **Dateien:** `workout/WorkoutScreen.kt`, `workout/WorkoutViewModel.kt`, `workout/WorkoutRepository.kt`
+- **Dateien:** `domain/training/Training.kt`, `training/TrainingScreen.kt`, `training/TrainingViewModel.kt`, `training/TrainingRepository.kt`
 
 ### [ ] Aufgabe 11: Pausentimer
 - [ ] Startet nach jedem Satz und ist verlängerbar oder abbrechbar
 - [ ] Meldet sich pünktlich bei gesperrtem Bildschirm
 - **Prüfen:** 3 Minuten Pause mit gesperrtem Samsung-Gerät, dreimal hintereinander
 - **Braucht:** 10 · **Umfang:** S
-- **Dateien:** `workout/RestTimer.kt`
+- **Dateien:** `training/RestTimer.kt`
 
 ### [ ] Aufgabe 12: Studiowechsel
 - [ ] Beinpresse in Studio A und B hat getrennte Verläufe, Bankdrücken einen gemeinsamen
@@ -127,7 +127,7 @@ Ganzkörper bei 2-3 Tagen, Ober-/Unterkörper bei 4, Push/Pull/Beine gemischt be
 - [ ] Geräteeinstellungen des gewählten Studios sind sichtbar
 - **Prüfen:** dasselbe Workout in zwei Studios starten
 - **Braucht:** 7, 10 · **Umfang:** M
-- **Dateien:** `domain/gym/ExerciseSubstitution.kt`, `domain/progress/HistoryKey.kt`, `workout/GymPicker.kt`
+- **Dateien:** `domain/gym/ExerciseSubstitution.kt`, `domain/progress/HistoryKey.kt`, `training/StartScreen.kt`
 
 ### [ ] Checkpoint D
 - [ ] Ein echtes Training im Studio komplett mit der App aufgezeichnet

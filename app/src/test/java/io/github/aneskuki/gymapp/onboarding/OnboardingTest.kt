@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -99,6 +100,9 @@ class OnboardingTest {
         compose.onNodeWithText("167 g").assertIsDisplayed()
         tap("Fertig")
 
+        compose.waitForText("Dein Plan")
+        tap("Plan übernehmen")
+        compose.waitFor { compose.onAllNodesWithTag("tab_today").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("tab_today").assertIsSelected()
         compose.waitUntilSaved(
             SavedProfile(

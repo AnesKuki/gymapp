@@ -40,7 +40,14 @@ data class Workout(
     val minutes get() = ceil(exercises.sumOf { it.goal.seconds } / 300.0).toInt() * 5
 }
 
-data class Plan(val id: String, val name: String, val isActive: Boolean = false, val days: List<Workout> = emptyList()) {
+data class Plan(
+    val id: String,
+    val name: String,
+    val isActive: Boolean = false,
+    val days: List<Workout> = emptyList(),
+    /** Ein Vorschlag, der noch nicht übernommen ist. */
+    val isDraft: Boolean = false,
+) {
     /** Ersetzt den Tag mit derselben ID oder fügt ihn an. Tage ohne Wochentag stehen hinten. */
     fun withDay(day: Workout): Plan {
         val changed = if (days.any { it.id == day.id }) days.map { if (it.id == day.id) day else it } else days + day

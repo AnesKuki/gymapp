@@ -1,6 +1,7 @@
 package io.github.aneskuki.gymapp.domain.exercise
 
 import io.github.aneskuki.gymapp.domain.exercise.Exercise.Group
+import io.github.aneskuki.gymapp.domain.exercise.Muscle
 import io.github.aneskuki.gymapp.domain.profile.FocusArea
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -37,6 +38,23 @@ class ExerciseCatalogTest {
         assertEquals(listOf("Bankdrücken", "Bankdrücken mit Kurzhanteln", "Bankdrücken mit Ketten", "Enges Bankdrücken"), find("bank"))
         assertEquals(listOf("Bankdrücken mit Kurzhanteln", "Bankdrücken mit Ketten"), find("mit bank"))
         assertEquals("Bankdrücken", find("press").first())
+    }
+
+    @Test
+    fun `alternatives train the same muscle with the same movement`() {
+        fun named(id: String, movement: Movement, vararg muscles: Muscle) =
+            Exercise(id, id, id, setOf(FocusArea.LEGS), Gear.MACHINE, movement, muscles = muscles.toList())
+        val catalog = ExerciseCatalog(
+            listOf(
+                named("Barbell_Squat", Movement.SQUAT, Muscle.QUADS),
+                named("A Lunge", Movement.SQUAT, Muscle.QUADS),
+                named("Hack_Squat", Movement.SQUAT, Muscle.QUADS),
+                named("Leg Curl", Movement.SQUAT, Muscle.HAMSTRINGS),
+            ),
+            isGerman = true,
+        )
+        assertEquals("the one from the same place in the plan comes first", listOf("Hack_Squat", "A Lunge"), catalog.alternatives("Barbell_Squat").map { it.id })
+        assertEquals(emptyList<Exercise>(), catalog.alternatives("unknown"))
     }
 
     @Test

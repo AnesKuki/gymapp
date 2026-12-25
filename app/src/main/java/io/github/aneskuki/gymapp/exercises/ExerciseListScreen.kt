@@ -97,7 +97,7 @@ fun ExerciseListScreen(
         scene = Body(hot = area?.muscles ?: Muscle.entries.toSet()),
         buttons = {
             mainButton()
-            SecondButton(stringResource(R.string.exercise_create)) { onCreate(text.trim()) }
+            SecondButton(stringResource(R.string.exercise_create), { onCreate(text.trim()) })
         },
     ) { row ->
         item(key = "search") {
@@ -178,7 +178,7 @@ private fun Transition<Filter?>.Options(filter: Filter, content: @Composable () 
 private val ThumbSize = 72.dp
 
 @Composable
-private fun ExerciseRow(exercise: Exercise, figure: Figure, chosen: Collection<String>?, onOpen: (Exercise) -> Unit) {
+internal fun ExerciseRow(exercise: Exercise, figure: Figure, chosen: Collection<String>? = null, onOpen: (Exercise) -> Unit) {
     // Bei Ausdauer und Dehnen sagt das mehr als das Gerät.
     val kind = when (exercise.movement) {
         Movement.CARDIO, Movement.STRETCH -> exercise.movement.label

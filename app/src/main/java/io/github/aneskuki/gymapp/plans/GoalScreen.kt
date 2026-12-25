@@ -1,12 +1,6 @@
 package io.github.aneskuki.gymapp.plans
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,8 +23,8 @@ import io.github.aneskuki.gymapp.exercises.isGerman
 import io.github.aneskuki.gymapp.ui.DeleteButton
 import io.github.aneskuki.gymapp.ui.FormPage
 import io.github.aneskuki.gymapp.ui.MainButton
-import io.github.aneskuki.gymapp.ui.Motion
 import io.github.aneskuki.gymapp.ui.OutlineButton
+import io.github.aneskuki.gymapp.ui.Rolling
 import io.github.aneskuki.gymapp.ui.Stepper
 import io.github.aneskuki.gymapp.ui.posterSize
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
@@ -94,13 +88,4 @@ private fun GoalPoster(goal: SetGoal) {
 }
 
 @Composable
-private fun RollingNumber(value: Int, style: TextStyle) {
-    AnimatedContent(
-        targetState = value,
-        transitionSpec = {
-            val direction = if (targetState > initialState) 1 else -1
-            (slideInVertically(Motion.quick()) { it / 2 * direction } + fadeIn(Motion.quick())) togetherWith
-                (slideOutVertically(Motion.quick()) { -it / 2 * direction } + fadeOut(Motion.quick()))
-        },
-    ) { Text("$it", style = style, maxLines = 1, softWrap = false) }
-}
+private fun RollingNumber(value: Int, style: TextStyle) = Rolling(value) { Text("$it", style = style, maxLines = 1, softWrap = false) }

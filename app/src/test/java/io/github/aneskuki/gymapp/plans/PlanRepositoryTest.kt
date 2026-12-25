@@ -70,6 +70,20 @@ class PlanRepositoryTest {
     }
 
     @Test
+    fun `a suggestion stays a draft until it is taken`() {
+        save(plan)
+        save(Plan("d", "Vorschlag", days = listOf(Workout("d9", "Beine", exercises = listOf(PlannedExercise("e9", "squat")))), isDraft = true))
+        assertEquals(listOf("d" to true, "p" to false), plans().map { it.id to it.isDraft })
+
+        runBlocking {
+            repository.swap("e9", "leg press")
+            repository.change(plans().first()) { it.copy(isDraft = false, isActive = true) }
+        }
+        assertEquals(listOf("d" to true, "p" to false), plans().map { it.id to it.isActive })
+        assertEquals("leg press", plans().first().days.single().exercises.single().exerciseId)
+    }
+
+    @Test
     fun `quick changes build on each other, even from an old state of the page`() {
         runBlocking {
             repository.change(upper, plan) { day -> day.copy(exercises = day.exercises + PlannedExercise("e5", "fly")) }

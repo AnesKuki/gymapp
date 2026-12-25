@@ -98,7 +98,7 @@ private fun StepPage(
     val answers = rememberAnswers(step, profile)
     FormPage(
         title = stringResource(step.title),
-        position = stringResource(R.string.onboarding_position, step.ordinal + 1, steps.size),
+        position = stringResource(R.string.position, step.ordinal + 1, steps.size),
         onBack = previous?.let { { onOpen(it) } },
         buttons = {
             if (step == OnboardingStep.SLEEP) {

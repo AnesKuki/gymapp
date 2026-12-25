@@ -25,6 +25,7 @@ import io.github.aneskuki.gymapp.domain.profile.Equipment
 import io.github.aneskuki.gymapp.domain.profile.FocusArea
 import io.github.aneskuki.gymapp.domain.profile.OnboardingStep
 import io.github.aneskuki.gymapp.domain.profile.Profile
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 /** Es gibt genau ein Profil. [openStep] ist `null`, sobald das Onboarding fertig ist. */
@@ -129,16 +130,28 @@ interface GymDao {
 }
 
 @Database(
-    entities = [SavedProfile::class, OwnExercise::class, Gym::class, GymDevice::class, PlanRow::class, WorkoutRow::class, PlannedExerciseRow::class],
-    version = 4,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
+    entities = [
+        SavedProfile::class, OwnExercise::class, Gym::class, GymDevice::class, PlanRow::class, WorkoutRow::class, PlannedExerciseRow::class,
+        TrainingRow::class, TrainedExerciseRow::class, DoneSetRow::class,
+    ],
+    version = 5,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
 )
-@TypeConverters(EnumSets::class)
+@TypeConverters(EnumSets::class, Instants::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun profileDao(): ProfileDao
     abstract fun ownExerciseDao(): OwnExerciseDao
     abstract fun gymDao(): GymDao
     abstract fun planDao(): PlanDao
+    abstract fun trainingDao(): TrainingDao
+}
+
+class Instants {
+    @TypeConverter
+    fun toMillis(value: Instant?) = value?.toEpochMilli()
+
+    @TypeConverter
+    fun toInstant(value: Long?) = value?.let(Instant::ofEpochMilli)
 }
 
 /** Speichert Mehrfachauswahlen als Namen mit Komma dazwischen. */

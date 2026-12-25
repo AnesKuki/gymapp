@@ -1,6 +1,7 @@
 package io.github.aneskuki.gymapp.plans
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -11,11 +12,13 @@ import io.github.aneskuki.gymapp.domain.exercise.ExerciseCatalog
 import io.github.aneskuki.gymapp.domain.plan.Plan
 import io.github.aneskuki.gymapp.domain.plan.Workout
 import io.github.aneskuki.gymapp.exercises.body
+import io.github.aneskuki.gymapp.gyms.name
 import io.github.aneskuki.gymapp.ui.FormPage
 import io.github.aneskuki.gymapp.ui.Ground
 import io.github.aneskuki.gymapp.ui.GroupTitle
 import io.github.aneskuki.gymapp.ui.MainButton
 import io.github.aneskuki.gymapp.ui.Note
+import io.github.aneskuki.gymapp.ui.OutlineButton
 import io.github.aneskuki.gymapp.ui.PosterCard
 import io.github.aneskuki.gymapp.ui.PosterSkeleton
 import io.github.aneskuki.gymapp.ui.SecondButton
@@ -32,6 +35,8 @@ fun PlanListScreen(
     catalog: ExerciseCatalog?,
     onBack: () -> Unit,
     onOpenPlan: (Plan) -> Unit,
+    /** Zeigt den vorhandenen Vorschlag oder macht einen neuen. */
+    onSuggest: () -> Unit,
     onCreatePlan: () -> Unit,
     onOpenWorkout: (Workout) -> Unit,
     onCreateWorkout: () -> Unit,
@@ -63,11 +68,12 @@ fun PlanListScreen(
                     body = plan.days.body(catalog),
                     ground = if (plan.isActive) Ground.GLOW else grounds.next(),
                     modifier = Modifier.riseIn(order),
-                    mark = stringResource(R.string.plan_active).takeIf { plan.isActive },
+                    mark = if (plan.isDraft) stringResource(R.string.plan_draft) else stringResource(R.string.plan_active).takeIf { plan.isActive },
                     facts = listOf(plan.dayCount()),
-                ) { onOpenPlan(plan) }
+                ) { if (plan.isDraft) onSuggest() else onOpenPlan(plan) }
             }
         }
+        if (plans.none { it.isDraft }) OutlineButton(stringResource(R.string.plan_suggest), onSuggest, Modifier.padding(top = 16.dp))
         if (workouts.isNotEmpty()) {
             GroupTitle(stringResource(R.string.workouts_own), Modifier.padding(bottom = 8.dp))
             val workoutGrounds = restingGrounds()

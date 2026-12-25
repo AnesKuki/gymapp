@@ -123,9 +123,9 @@ fun MarkedLabel(text: String, modifier: Modifier = Modifier, marker: Color = App
 
 /** Ein Wert, groß unter seiner Beschriftung. */
 @Composable
-fun Value(label: String, value: String, modifier: Modifier = Modifier) {
+fun Value(label: String, value: String, modifier: Modifier = Modifier, isOneLine: Boolean = false) {
     Column(modifier) {
-        MarkedLabel(label)
+        MarkedLabel(label, isOneLine = isOneLine)
         Text(value, style = AppTheme.current.type.large, color = LocalContentColor.current, modifier = Modifier.padding(top = 2.dp))
     }
 }

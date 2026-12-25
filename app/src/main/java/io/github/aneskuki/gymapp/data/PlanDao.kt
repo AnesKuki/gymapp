@@ -15,7 +15,13 @@ import java.time.DayOfWeek
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "plan")
-data class PlanRow(@PrimaryKey val id: String, val name: String, val isActive: Boolean)
+data class PlanRow(
+    @PrimaryKey val id: String,
+    val name: String,
+    val isActive: Boolean,
+    /** Ein Vorschlag, der noch nicht übernommen ist. */
+    @ColumnInfo(defaultValue = "0") val isDraft: Boolean = false,
+)
 
 /** Ein Trainingstag oder, ohne [planId], ein einzelnes Workout. */
 @Entity(
@@ -56,7 +62,7 @@ data class PlanWithDays(
 @Dao
 interface PlanDao {
     @Transaction
-    @Query("SELECT * FROM `plan` ORDER BY isActive DESC, name COLLATE NOCASE")
+    @Query("SELECT * FROM `plan` ORDER BY isDraft DESC, isActive DESC, name COLLATE NOCASE")
     fun plans(): Flow<List<PlanWithDays>>
 
     /** Nur Workouts ohne Plan. */
@@ -105,6 +111,10 @@ interface PlanDao {
 
     @Query("DELETE FROM planned_exercise WHERE workoutId = :workoutId AND id NOT IN (:keep)")
     suspend fun deleteOtherExercises(workoutId: String, keep: List<String>)
+
+    /** Setzt an einen Platz eine andere Übung, egal in welchem Plan oder Workout er liegt. */
+    @Query("UPDATE planned_exercise SET exerciseId = :exerciseId WHERE id = :plannedId")
+    suspend fun swap(plannedId: String, exerciseId: String)
 
     @Query("DELETE FROM `plan` WHERE id = :id")
     suspend fun deletePlan(id: String)

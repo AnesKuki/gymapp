@@ -92,11 +92,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.onboarding.hint
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import io.github.aneskuki.gymapp.ui.theme.Scene
+import kotlin.math.sign
 
 /** Schlichte Seite mit Eingaben, wie im Onboarding. Die Knöpfe in [buttons] bleiben unten stehen, auch über der Tastatur. */
 @Composable
@@ -228,8 +233,8 @@ fun MainButton(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-fun SecondButton(label: String, onClick: () -> Unit) {
-    BottomButton(label, onClick, background = Color.Transparent, content = AppTheme.current.colors.onBackground)
+fun SecondButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    BottomButton(label, onClick, background = Color.Transparent, content = AppTheme.current.colors.onBackground, modifier)
 }
 
 /** Mit Rahmen, für etwas Neues mitten auf der Seite. */
@@ -246,13 +251,16 @@ fun OutlineButton(label: String, onClick: () -> Unit, modifier: Modifier = Modif
 fun DeleteButton(label: String = stringResource(R.string.delete), sureLabel: String = stringResource(R.string.delete_sure), onDelete: () -> Unit) {
     var isSure by rememberSaveable { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
-    SecondButton(if (isSure) sureLabel else label) {
-        if (isSure) {
-            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-            onDelete()
-        }
-        isSure = true
-    }
+    SecondButton(
+        label = if (isSure) sureLabel else label,
+        onClick = {
+            if (isSure) {
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                onDelete()
+            }
+            isSure = true
+        },
+    )
 }
 
 @Composable
@@ -275,7 +283,7 @@ private fun BottomButton(
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = theme.type.section, color = content)
+        Text(label, style = theme.type.section, color = content, textAlign = TextAlign.Center)
     }
 }
 
@@ -680,17 +688,17 @@ fun Stepper(label: String, value: String, lessLabel: String, moreLabel: String, 
 }
 
 @Composable
-private fun StepButton(sign: String, label: String, onClick: () -> Unit) {
+fun StepButton(sign: String, label: String, size: DpSize = DpSize(48.dp, 48.dp), onClick: () -> Unit) {
     val theme = AppTheme.current
     Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(size)
             .clickable(role = Role.Button, onClick = onClick)
             .background(theme.colors.background, theme.shapes.control)
             .border(1.dp, theme.colors.onBackground, theme.shapes.control)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Text(sign, style = theme.type.section, color = theme.colors.onBackground, modifier = Modifier.clearAndSetSemantics { })
+        Text(sign, style = if (size.width > 48.dp) theme.type.large else theme.type.section, color = theme.colors.onBackground, modifier = Modifier.clearAndSetSemantics { })
     }
 }

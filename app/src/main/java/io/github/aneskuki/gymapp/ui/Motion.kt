@@ -1,5 +1,6 @@
 package io.github.aneskuki.gymapp.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -14,12 +15,16 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,12 +40,13 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
+import androidx.compose.ui.zIndex
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * Kurven und Zeiten für die ganze App, damit sich alles gleich anfühlt. Sind Animationen im Handy
@@ -74,6 +80,19 @@ fun pageExit(forward: Boolean): ExitTransition =
 fun pageChange(forward: Boolean, zIndex: Float) = ContentTransform(pageEnter(forward), pageExit(forward), zIndex, sizeTransform = null)
 
 fun crossfade() = ContentTransform(fadeIn(Motion.quick()), fadeOut(Motion.quick()), sizeTransform = null)
+
+/** Rollt weiter, sobald sich [value] ändert: größer nach oben, kleiner nach unten. */
+@Composable
+fun <T : Comparable<T>> Rolling(value: T, content: @Composable (T) -> Unit) {
+    AnimatedContent(
+        targetState = value,
+        transitionSpec = {
+            val direction = if (targetState > initialState) 1 else -1
+            (slideInVertically(Motion.quick()) { it / 2 * direction } + fadeIn(Motion.quick())) togetherWith
+                (slideOutVertically(Motion.quick()) { -it / 2 * direction } + fadeOut(Motion.quick()))
+        },
+    ) { content(it) }
+}
 
 /** Zählt von [start] bis [target]. Ändert sich das Ziel später, geht es von der letzten Zahl aus weiter. */
 @Composable

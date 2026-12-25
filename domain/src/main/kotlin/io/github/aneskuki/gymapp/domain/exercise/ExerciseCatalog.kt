@@ -1,5 +1,6 @@
 package io.github.aneskuki.gymapp.domain.exercise
 
+import io.github.aneskuki.gymapp.domain.plan.substitutesFor
 import io.github.aneskuki.gymapp.domain.profile.FocusArea
 import java.text.Collator
 import java.text.Normalizer
@@ -16,6 +17,14 @@ class ExerciseCatalog(exercises: List<Exercise>, isGerman: Boolean) {
     val size = entries.size
 
     operator fun get(id: String): Exercise? = entries.find { it.exercise.id == id }?.exercise
+
+    /** Zuerst, was im Planvorschlag denselben Platz hat, danach ähnliche Übungen für denselben Hauptmuskel, eigene und gängige zuerst. */
+    fun alternatives(id: String): List<Exercise> {
+        val old = get(id) ?: return emptyList()
+        fun isSimilar(other: Exercise) = other.movement == old.movement &&
+            if (old.muscles.isEmpty() || other.muscles.isEmpty()) other.areas.any { it in old.areas } else other.muscles.first() == old.muscles.first()
+        return (substitutesFor(id).mapNotNull(::get) + entries.map { it.exercise }.filter(::isSimilar)).distinct().filter { it.id != id }.take(8)
+    }
 
     /**
      * Sucht in beiden Sprachen. Eigene und gängige Übungen stehen immer vor den übrigen. Innerhalb davon kommt zuerst,

@@ -126,6 +126,8 @@ object Waermebild : AppTheme {
             Photo.FOOD -> R.drawable.motif_food
             Photo.PROGRESS, Photo.SETTINGS -> R.drawable.motif_progress
             Photo.GYMS -> R.drawable.motif_gyms
+            Photo.START -> R.drawable.motif_start
+            Photo.DONE -> R.drawable.motif_done
         }
 
     /** Wo der Ausschnitt für eine Unterseite beginnt, als Anteil der Bildhöhe. */
@@ -136,6 +138,8 @@ object Waermebild : AppTheme {
             Photo.FOOD -> .1f
             Photo.GYMS -> .1f
             Photo.SETTINGS -> .36f
+            Photo.START -> .15f
+            Photo.DONE -> .06f
         }
 
     @Composable

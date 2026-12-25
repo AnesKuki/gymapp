@@ -1,0 +1,51 @@
+package io.github.aneskuki.gymapp.training
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.aneskuki.gymapp.domain.plan.newId
+import io.github.aneskuki.gymapp.domain.training.TrainedExercise
+import io.github.aneskuki.gymapp.domain.training.Training
+import java.time.Instant
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** Speichert jede Änderung am laufenden Training sofort. */
+class TrainingViewModel(private val repository: TrainingRepository) : ViewModel() {
+    val running = repository.running.stateIn(viewModelScope, SharingStarted.Lazily, null)
+    val latest = repository.latest.stateIn(viewModelScope, SharingStarted.Lazily, null)
+
+    /** Die Übung, die gerade auf dem Bildschirm steht. Nach einem Neustart sagt [Training.current], wo es weitergeht. */
+    var shownId by mutableStateOf<String?>(null)
+
+    fun training(id: String) = repository.training(id)
+
+    fun lastSets(exerciseId: String) = repository.lastSets(exerciseId)
+
+    fun start(training: Training) {
+        shownId = null
+        write { repository.start(training) }
+    }
+
+    fun change(training: Training, change: (Training) -> Training) = write { repository.change(training.id, change) }
+
+    /** Zeigt danach gleich die neue Übung. */
+    fun swap(training: Training, old: TrainedExercise, exerciseId: String) {
+        val id = newId()
+        change(training) { it.swapped(old.id, exerciseId, id) }
+        shownId = id
+    }
+
+    fun end(training: Training) = write { repository.end(training.id, Instant.now()) }
+
+    fun resume(training: Training) = write { repository.resume(training.id) }
+
+    fun delete(training: Training) = write { repository.delete(training.id) }
+
+    private fun write(action: suspend () -> Unit) {
+        viewModelScope.launch { action() }
+    }
+}

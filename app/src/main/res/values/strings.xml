@@ -18,7 +18,7 @@
     <string name="language_german" translatable="false">Deutsch</string>
     <string name="language_english" translatable="false">English</string>
 
-    <string name="onboarding_position">%1$d of %2$d</string>
+    <string name="position">%1$d of %2$d</string>
     <string name="next">Next</string>
     <string name="done">Done</string>
     <string name="save">Save</string>
@@ -312,6 +312,70 @@
     <string name="more">%1$s: more</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
+    <string name="plan_suggest">Suggest a plan</string>
+    <string name="plan_suggested">Your plan</string>
+    <string name="plan_draft">Suggestion</string>
+    <string name="plan_take">Use this plan</string>
+    <string name="plan_discard">Discard suggestion</string>
+    <string name="discard_sure">Really discard?</string>
+    <string name="plan_suggested_note">Tap a day to swap, add or remove exercises.</string>
+    <string name="split_full_body">The whole body every time</string>
+    <string name="split_upper_lower">Upper and lower body in turns</string>
+    <string name="split_push_pull_legs">Push, pull and legs on their own days</string>
+    <string name="why_title">Why this plan?</string>
+    <string name="why_full_body">Every workout trains the whole body. That way each big muscle gets enough work even with few days.</string>
+    <string name="why_upper_lower">Each big muscle is trained twice a week, with enough rest in between.</string>
+    <string name="why_push_pull_legs">Every day has its own focus. Each big muscle is still trained twice a week.</string>
+    <string name="why_goal">Reps and rest match your goal: %1$s.</string>
+    <string name="why_focus">Extra sets for: %1$s.</string>
+    <string name="why_complaints">Exercises that often hurt here are left out: %1$s.</string>
+    <string name="why_tall">From %1$d cm on, exercises that often feel better with long arms and legs come first.</string>
+    <string name="why_no_pull">There is nothing to pull on, like a pull-up bar. Your back gets too little work because of that.</string>
+    <string name="day_full_body">Full body</string>
+    <string name="day_upper_body">Upper body</string>
+    <string name="day_lower_body">Lower body</string>
+    <string name="day_push">Push</string>
+    <string name="day_pull">Pull</string>
+    <string name="day_legs">Legs</string>
+    <string name="day_letter">%1$s %2$s</string>
+    <string name="training_today">Up today</string>
+    <string name="training_next_day">Up next: %1$s</string>
+    <string name="training_later">Up next</string>
+    <string name="training_running">Workout in progress</string>
+    <string name="training_start">Start workout</string>
+    <string name="training_where">Where are you training?</string>
+    <string name="training_other">Choose another workout</string>
+    <string name="training_which">What are you training?</string>
+    <string name="training_free">Free workout</string>
+    <string name="training_free_note">No template. Pick your exercises as you go.</string>
+    <string name="training_empty">No exercise yet. Pick the first one.</string>
+    <string name="training_all">All exercises</string>
+    <string name="training_next">Next: %1$s</string>
+    <string name="training_end">Finish workout</string>
+    <string name="training_discard">Discard workout</string>
+    <string name="set">Set</string>
+    <string name="set_row">Set %1$d: %2$s</string>
+    <string name="set_value">%1$s × %2$d</string>
+    <string name="set_done">Set done</string>
+    <string name="set_change">Change</string>
+    <string name="set_delete">Delete set</string>
+    <string name="set_extra">One more set</string>
+    <string name="reps">Reps</string>
+    <string name="reps_short">Reps</string>
+    <string name="bodyweight">Bodyweight</string>
+    <string name="last_time">Last time %1$s</string>
+    <string name="first_time">First time</string>
+    <string name="first_time_note">Pick a weight you can lift for %1$s clean reps.</string>
+    <string name="skip">Skip today</string>
+    <string name="skipped">Skipped</string>
+    <string name="swap_in_plan">Change it in the plan too</string>
+    <string name="swap_other">Choose from all exercises</string>
+    <string name="swap_none">No similar exercise found.</string>
+    <string name="summary">Done</string>
+    <string name="moved">kg moved</string>
+    <string name="duration">Duration</string>
+    <string name="note">Note</string>
+    <string name="training_continue">Keep training</string>
     <plurals name="days">
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
@@ -323,5 +387,9 @@
     <plurals name="exercises_add">
         <item quantity="one">Add %d exercise</item>
         <item quantity="other">Add %d exercises</item>
+    </plurals>
+    <plurals name="sets_done">
+        <item quantity="one">%1$d of %2$d set</item>
+        <item quantity="other">%1$d of %2$d sets</item>
     </plurals>
 </resources>

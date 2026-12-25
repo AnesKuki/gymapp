@@ -14,6 +14,7 @@ import io.github.aneskuki.gymapp.domain.profile.FocusArea
 import io.github.aneskuki.gymapp.domain.profile.Goal
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -21,6 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 class AppDatabaseTest {
@@ -33,7 +35,10 @@ class AppDatabaseTest {
             val tables = schema.getJSONArray("entities")
             repeat(tables.length()) { i ->
                 val table = tables.getJSONObject(i)
-                old.execSQL(table.getString("createSql").replace("\${TABLE_NAME}", table.getString("tableName")))
+                val indices = table.optJSONArray("indices") ?: JSONArray()
+                (listOf(table) + List(indices.length()) { indices.getJSONObject(it) }).forEach {
+                    old.execSQL(it.getString("createSql").replace("\${TABLE_NAME}", table.getString("tableName")))
+                }
             }
             val setup = schema.getJSONArray("setupQueries")
             repeat(setup.length()) { old.execSQL(setup.getString(it)) }
@@ -106,6 +111,26 @@ class AppDatabaseTest {
         val plan = PlanWithDays(PlanRow("p", "Kraftplan", isActive = true), emptyList())
         database.planDao().save(plan)
         assertEquals(listOf(plan), database.planDao().plans().first())
+        database.close()
+    }
+
+    @Test
+    fun `an update from version 4 keeps plans and adds trainings`() = runBlocking {
+        createOld("trainings.db", version = 4) { old ->
+            val plan = ContentValues().apply {
+                put("id", "p")
+                put("name", "Kraftplan")
+                put("isActive", 1)
+            }
+            old.insertOrThrow("plan", null, plan)
+        }
+
+        val database = Room.databaseBuilder(context, AppDatabase::class.java, "trainings.db").build()
+        assertEquals(PlanRow("p", "Kraftplan", isActive = true, isDraft = false), database.planDao().plans().first().single().plan)
+
+        val training = TrainingWithExercises(TrainingRow("t", "Push", null, null, Instant.ofEpochMilli(5), endedAt = null, note = ""), emptyList())
+        database.trainingDao().save(training)
+        assertEquals(training, database.trainingDao().running().first())
         database.close()
     }
 

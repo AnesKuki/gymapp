@@ -20,6 +20,8 @@ class PlansViewModel(private val repository: PlanRepository) : ViewModel() {
 
     fun copy(plan: Plan, name: String) = write { repository.copy(plan.id, name) }
 
+    fun swap(plannedId: String, exerciseId: String) = write { repository.swap(plannedId, exerciseId) }
+
     fun delete(plan: Plan) = write { repository.deletePlan(plan.id) }
 
     fun delete(workout: Workout) = write { repository.deleteWorkout(workout.id) }
