@@ -94,29 +94,29 @@ Kalorien- und Proteinziel nach SPEC Abschnitt 4, Startwerte dabei gegen Quellen 
 - **Braucht:** 6 · **Umfang:** M
 - **Dateien:** `plans/PlanRepository.kt`, `plans/PlanEditScreen.kt`, `domain/plan/Plan.kt`
 
-### [ ] Aufgabe 9: Planvorschlag
+### [x] Aufgabe 9: Planvorschlag
 Ganzkörper bei 2-3 Tagen, Ober-/Unterkörper bei 4, Push/Pull/Beine gemischt bei 5-6.
-- [ ] Es kommen nur Übungen vor, für die Geräte vorhanden sind
-- [ ] Beschwerden schließen passende Übungen aus, Vorlieben ab 190 cm greifen
-- [ ] Vorschlag ist vor dem Übernehmen änderbar
+- [x] Es kommen nur Übungen vor, für die Geräte vorhanden sind
+- [x] Beschwerden schließen passende Übungen aus, Vorlieben ab 190 cm greifen
+- [x] Vorschlag ist vor dem Übernehmen änderbar
 - **Prüfen:** `./gradlew :domain:test` für jede Kombination aus Tagen und Ausstattung
 - **Braucht:** 5, 7, 8 · **Umfang:** M
 - **Dateien:** `domain/plan/PlanGenerator.kt`, `domain/plan/Templates.kt`, `onboarding/PlanSuggestionScreen.kt`
 
-### [ ] Checkpoint C
-- [ ] Der Nutzer bekommt nach dem Onboarding einen Plan, den er oder sie wirklich trainieren würde
+### [x] Checkpoint C
+- [x] Der Nutzer bekommt nach dem Onboarding einen Plan, den er oder sie wirklich trainieren würde
 
-### [ ] Aufgabe 10: Training aufzeichnen
-- [ ] Ein Satz ist mit wenigen Tippern erfasst, die Werte vom letzten Mal sind vorausgefüllt
-- [ ] Übungen lassen sich während des Trainings tauschen, ergänzen und auslassen
-- [ ] Ein App-Abbruch verliert kein laufendes Training
+### [x] Aufgabe 10: Training aufzeichnen
+- [x] Ein Satz ist mit wenigen Tippern erfasst, die Werte vom letzten Mal sind vorausgefüllt
+- [x] Übungen lassen sich während des Trainings tauschen, ergänzen und auslassen
+- [x] Ein App-Abbruch verliert kein laufendes Training
 - **Prüfen:** App mitten im Training zwangsweise beenden und wieder öffnen
 - **Braucht:** 8 · **Umfang:** M
 - **Dateien:** `domain/training/Training.kt`, `training/TrainingScreen.kt`, `training/TrainingViewModel.kt`, `training/TrainingRepository.kt`
 
-### [ ] Aufgabe 11: Pausentimer
-- [ ] Startet nach jedem Satz und ist verlängerbar oder abbrechbar
-- [ ] Meldet sich pünktlich bei gesperrtem Bildschirm
+### [x] Aufgabe 11: Pausentimer
+- [x] Startet nach jedem Satz und ist verlängerbar oder abbrechbar
+- [x] Meldet sich pünktlich bei gesperrtem Bildschirm
 - **Prüfen:** 3 Minuten Pause mit gesperrtem Samsung-Gerät, dreimal hintereinander
 - **Braucht:** 10 · **Umfang:** S
 - **Dateien:** `training/RestTimer.kt`, `training/RestAlarm.kt`
