@@ -48,7 +48,7 @@ Klärt, was die Claude-App über das Teilen-Menü annimmt.
 
 ## Phase 1: Training
 
-### [ ] Aufgabe 4: Onboarding und Profil
+### [x] Aufgabe 4: Onboarding und Profil
 - [x] Alle Felder aus A1 werden gespeichert und sind später änderbar
 - [x] Größen von 120 bis 230 cm funktionieren, unsinnige Werte werden mit Hinweis abgelehnt
 - [x] Ein Abbruch mitten im Onboarding verliert keine Eingaben
