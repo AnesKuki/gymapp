@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
@@ -42,6 +44,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -50,6 +53,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -88,11 +92,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
+import io.github.aneskuki.gymapp.ui.theme.Scene
 
-/** Seite mit Eingaben. Die Knöpfe in [buttons] bleiben unten stehen, auch über der Tastatur. */
+/** Schlichte Seite mit Eingaben, wie im Onboarding. Die Knöpfe in [buttons] bleiben unten stehen, auch über der Tastatur. */
 @Composable
 fun FormPage(
     title: String,
@@ -102,21 +108,55 @@ fun FormPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().then(AppTheme.current.pageBackground).imePadding()) {
-        Column(Modifier.weight(1f).statusBarsPadding().bouncyScroll().padding(bottom = 24.dp)) {
+        Column(Modifier.weight(1f).statusBarsPadding().bouncyScroll(rememberScrollState(), rememberBounce()).padding(bottom = 24.dp)) {
             PageHeader(title, onBack, position)
-            Column(Modifier.padding(horizontal = 24.dp), content = content)
+            Column(Modifier.padding(horizontal = PageMargin), content = content)
         }
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), content = buttons)
-        SystemBarStrip()
+        BottomBar(buttons)
+    }
+}
+
+/** Wie [FormPage], aber mit Bild. */
+@Composable
+fun FormPage(
+    title: String,
+    onBack: () -> Unit,
+    scene: Scene,
+    buttons: @Composable ColumnScope.() -> Unit,
+    coverHeight: Dp = CoverHeight,
+    content: @Composable ColumnScope.() -> Unit,
+) = CoverPage(title, onBack, scene, { BottomBar(buttons) }, coverHeight, content)
+
+@Composable
+fun CoverPage(
+    title: String,
+    onBack: () -> Unit,
+    scene: Scene,
+    footer: @Composable () -> Unit = {},
+    coverHeight: Dp = CoverHeight,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val scroll = rememberScrollState()
+    val bounce = rememberBounce()
+    var titleHeight by remember { mutableIntStateOf(0) }
+    Box(Modifier.fillMaxSize()) {
+        CoverBackground(scene, coverHeight) { titleHeight - scroll.value + bounce.offset() }
+        Column(Modifier.fillMaxSize().imePadding()) {
+            Column(Modifier.weight(1f).statusBarsPadding().bouncyScroll(scroll, bounce).padding(bottom = 24.dp)) {
+                CoverTitle(title, onBack, coverHeight) { titleHeight = it }
+                Column(Modifier.padding(horizontal = PageMargin), content = content)
+            }
+            footer()
+        }
     }
 }
 
 /**
  * Wie [FormPage], aber für lange Listen. Jede Zeile in [content] bekommt den [Modifier], damit sie sich am Rand
- * mitzieht. Beim Tippen machen die Knöpfe Platz für die Liste, beim Scrollen geht die Tastatur zu.
+ * mitzieht. Beim Tippen machen Bild und Knöpfe Platz für die Liste, beim Scrollen geht die Tastatur zu.
  */
 @Composable
-fun ListPage(title: String, onBack: () -> Unit, buttons: @Composable ColumnScope.() -> Unit, content: LazyListScope.(Modifier) -> Unit) {
+fun ListPage(title: String, onBack: () -> Unit, scene: Scene, buttons: @Composable ColumnScope.() -> Unit, content: LazyListScope.(Modifier) -> Unit) {
     val list = rememberLazyListState()
     val bounce = rememberBounce()
     val focus = LocalFocusManager.current
@@ -126,27 +166,33 @@ fun ListPage(title: String, onBack: () -> Unit, buttons: @Composable ColumnScope
     val keyboard = WindowInsets.ime
     val density = LocalDensity.current
     val isTyping by remember(keyboard, density) { derivedStateOf { keyboard.getBottom(density) > 0 } }
+    LaunchedEffect(isTyping) { if (isTyping && list.firstVisibleItemIndex == 0) list.animateScrollToItem(1) }
 
-    Column(Modifier.fillMaxSize().then(AppTheme.current.pageBackground).imePadding()) {
-        LazyColumn(
-            // Zeilen, die beim Gleiten unten hinausrutschen, zeichnet die Liste sonst über die Knöpfe.
-            modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds().statusBarsPadding().then(bounce.list),
-            state = list,
-            contentPadding = PaddingValues(bottom = 24.dp),
-            overscrollEffect = null,
-        ) {
-            item { Column(bounce.row) { PageHeader(title, onBack) } }
-            content(bounce.row.padding(horizontal = 24.dp))
+    var titleHeight by remember { mutableIntStateOf(0) }
+    Box(Modifier.fillMaxSize()) {
+        // Der Titel ist die erste Zeile.
+        CoverBackground(scene, CoverHeight) { if (list.firstVisibleItemIndex == 0) titleHeight - list.firstVisibleItemScrollOffset + bounce.offset() else 0f }
+        Column(Modifier.fillMaxSize().imePadding()) {
+            LazyColumn(
+                // Zeilen, die beim Gleiten unten hinausrutschen, zeichnet die Liste sonst über die Knöpfe.
+                modifier = Modifier.weight(1f).fillMaxWidth().statusBarsPadding().clipToBounds().then(bounce.list),
+                state = list,
+                contentPadding = PaddingValues(bottom = 24.dp),
+                overscrollEffect = null,
+            ) {
+                item { Column(bounce.row) { CoverTitle(title, onBack, CoverHeight) { titleHeight = it } } }
+                content(bounce.row.padding(horizontal = PageMargin))
+            }
+            AnimatedVisibility(!isTyping, enter = expandVertically(Motion.quick()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.quick()) + fadeOut(Motion.quick())) {
+                Column(Modifier.padding(horizontal = PageMargin, vertical = 8.dp), content = buttons)
+            }
+            SystemBarStrip()
         }
-        AnimatedVisibility(!isTyping, enter = expandVertically(Motion.quick()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.quick()) + fadeOut(Motion.quick())) {
-            Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), content = buttons)
-        }
-        SystemBarStrip()
     }
 }
 
 @Composable
-private fun PageHeader(title: String, onBack: (() -> Unit)?, position: String = "") {
+private fun PageHeader(title: String, onBack: (() -> Unit)?, position: String) {
     val theme = AppTheme.current
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
@@ -159,8 +205,14 @@ private fun PageHeader(title: String, onBack: (() -> Unit)?, position: String = 
         text = title,
         style = theme.type.title,
         color = theme.colors.onBackground,
-        modifier = Modifier.padding(horizontal = 24.dp).semantics { heading() },
+        modifier = Modifier.padding(horizontal = PageMargin).semantics { heading() },
     )
+}
+
+@Composable
+private fun BottomBar(buttons: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.padding(horizontal = PageMargin, vertical = 8.dp), content = buttons)
+    SystemBarStrip()
 }
 
 /** Dunkler Streifen hinter der Systemleiste, passend zu ihren hellen Symbolen. */
@@ -224,7 +276,7 @@ fun SectionTitle(text: String) {
 @Composable
 fun SmallText(text: String, modifier: Modifier = Modifier) {
     val theme = AppTheme.current
-    Text(text, style = theme.type.label, color = theme.colors.onBackground, modifier = modifier)
+    Text(text, style = theme.type.label, color = LocalContentColor.current, modifier = modifier)
 }
 
 /** Der Hinweis unter einer Eingabe, ohne [text] klappt er zu. Mit [scrollKey] rückt er ins Bild und schüttelt sich, sobald sich der Wert ändert. */
@@ -343,9 +395,12 @@ fun CheckRow(label: String, isChecked: Boolean, onChange: (Boolean) -> Unit) {
     }
 }
 
-/** Wie [CheckRow], aber mit [onOpen] hakt nur das Kästchen ab und der Rest der Zeile öffnet eine andere Seite. */
+/**
+ * Wie [CheckRow], aber mit [onOpen] hakt nur das Kästchen ab und der Rest der Zeile öffnet eine andere Seite.
+ * [bar] glüht darunter auf, von 0 bis 1.
+ */
 @Composable
-fun CheckLinkRow(label: String, hint: String?, isChecked: Boolean, onChange: (Boolean) -> Unit, onOpen: (() -> Unit)?) {
+fun CheckLinkRow(label: String, hint: String?, bar: ClosedFloatingPointRange<Float>?, isChecked: Boolean, onChange: (Boolean) -> Unit, onOpen: (() -> Unit)?) {
     val theme = AppTheme.current
     val tick = rememberTick()
     val toggle = Modifier.toggleable(isChecked, role = Role.Checkbox) { tick(); onChange(it) }
@@ -362,12 +417,27 @@ fun CheckLinkRow(label: String, hint: String?, isChecked: Boolean, onChange: (Bo
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
             Text(label, style = theme.type.body, color = theme.colors.onBackground)
             AnimatedContent(hint, transitionSpec = { crossfade() }) { if (it != null) SmallText(it) }
+            var lastBar by remember { mutableStateOf(bar) }
+            if (bar != null) lastBar = bar
+            AnimatedVisibility(bar != null, enter = expandVertically(Motion.quick()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.quick()) + fadeOut(Motion.quick())) {
+                lastBar?.let { HeatBar(it, Modifier.padding(top = 8.dp, end = 12.dp, bottom = 4.dp).height(8.dp)) }
+            }
         }
         AnimatedVisibility(onOpen != null, enter = fadeIn(Motion.quick()), exit = fadeOut(Motion.quick())) {
             Icon(painterResource(R.drawable.ic_forward), contentDescription = null, tint = theme.colors.onBackground)
         }
     }
     HorizontalDivider(color = theme.colors.line)
+}
+
+/** Balken, der beim Erscheinen vom Anfang bis zum Ende seiner Spanne aufglüht. */
+@Composable
+fun HeatBar(range: ClosedFloatingPointRange<Float>, modifier: Modifier) {
+    var isOn by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { isOn = true }
+    val end by animateFloatAsState(if (isOn) range.endInclusive else range.start, tween(700, easing = Motion.EaseOut))
+    val start by animateFloatAsState(range.start, tween(700, easing = Motion.EaseOut))
+    AppTheme.current.Progress(start, end, modifier)
 }
 
 @Composable

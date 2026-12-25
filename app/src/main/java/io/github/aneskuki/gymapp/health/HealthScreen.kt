@@ -4,8 +4,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,18 +16,20 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.domain.exercise.Muscle
 import io.github.aneskuki.gymapp.ui.Action
+import io.github.aneskuki.gymapp.ui.GroupTitle
 import io.github.aneskuki.gymapp.ui.Note
 import io.github.aneskuki.gymapp.ui.SkeletonLine
 import io.github.aneskuki.gymapp.ui.SubPage
+import io.github.aneskuki.gymapp.ui.Value
 import io.github.aneskuki.gymapp.ui.crossfade
-import io.github.aneskuki.gymapp.ui.theme.AppTheme
+import io.github.aneskuki.gymapp.ui.theme.Body
 import kotlinx.coroutines.CancellationException
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -72,7 +72,7 @@ fun HealthScreen(onBack: () -> Unit) {
 
 @Composable
 fun HealthContent(state: HealthState, onBack: () -> Unit, onRequestAccess: () -> Unit, onReload: () -> Unit) {
-    SubPage(stringResource(R.string.health), onBack) {
+    SubPage(stringResource(R.string.health), onBack, Body(hot = setOf(Muscle.CHEST), warm = Muscle.entries.toSet())) {
         AnimatedContent(state, transitionSpec = { crossfade() }, contentKey = { it::class }) { shown ->
             Column {
                 when (shown) {
@@ -96,10 +96,10 @@ private fun LoadingOverview() {
     Note(stringResource(R.string.health_intro))
     Column(Modifier.semantics { contentDescription = loading }) {
         listOf(R.string.health_steps, R.string.health_sleep, R.string.health_weight).forEach { title ->
-            ReadingTitle(stringResource(title))
+            GroupTitle(stringResource(title))
             repeat(2) {
-                SkeletonLine(width = 170.dp, height = 12.dp, Modifier.padding(start = 8.dp, top = 16.dp))
-                SkeletonLine(width = 120.dp, height = 17.dp, Modifier.padding(start = 8.dp, top = 7.dp))
+                SkeletonLine(width = 170.dp, height = 12.dp, Modifier.padding(top = 15.dp))
+                SkeletonLine(width = 210.dp, height = 26.dp, Modifier.padding(top = 12.dp, bottom = 3.dp))
             }
         }
     }
@@ -142,32 +142,13 @@ private fun <T> ReadingSection(
     value: @Composable (T) -> String,
 ) {
     val day = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-    ReadingTitle(title)
+    GroupTitle(title)
     when (reading) {
         Reading.NotAllowed -> Note(stringResource(R.string.health_not_allowed))
         Reading.Empty -> Note(stringResource(R.string.health_empty))
         is Reading.Found -> {
-            Entry(stringResource(R.string.health_newest, day.format(date(reading.newest))), value(reading.newest))
-            Entry(stringResource(R.string.health_oldest, day.format(date(reading.oldest))), value(reading.oldest))
+            Value(stringResource(R.string.health_newest, day.format(date(reading.newest))), value(reading.newest), Modifier.padding(top = 12.dp))
+            Value(stringResource(R.string.health_oldest, day.format(date(reading.oldest))), value(reading.oldest), Modifier.padding(top = 12.dp))
         }
     }
-}
-
-@Composable
-private fun ReadingTitle(title: String) {
-    val theme = AppTheme.current
-    Text(
-        text = title,
-        style = theme.type.section,
-        color = theme.colors.onBackground,
-        modifier = Modifier.padding(start = 8.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
-    )
-    HorizontalDivider(color = theme.colors.line)
-}
-
-@Composable
-private fun Entry(caption: String, value: String) {
-    val theme = AppTheme.current
-    Text(caption, style = theme.type.label, color = theme.colors.onBackground, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
-    Text(value, style = theme.type.body, color = theme.colors.onBackground, modifier = Modifier.padding(horizontal = 8.dp))
 }

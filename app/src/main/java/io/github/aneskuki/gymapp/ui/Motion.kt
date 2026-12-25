@@ -15,7 +15,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -123,27 +123,20 @@ fun Modifier.shakeOn(key: Any?): Modifier {
     return graphicsLayer { translationX = shift.value.dp.toPx() }
 }
 
-/** Scrollt und zieht sich am Rand ein Stück weiter, auch wenn die Seite ganz auf den Bildschirm passt. */
-@Composable
-fun Modifier.bouncyScroll(): Modifier {
-    val limit = with(LocalDensity.current) { 120.dp.toPx() }
-    val band = remember(limit) { RubberBand(limit) }
-    return nestedScroll(band)
-        .verticalScroll(rememberScrollState(), overscrollEffect = null)
-        .graphicsLayer { translationY = band.offset }
-}
-
-/** Dasselbe für lange Listen: [list] gehört an die Liste, [row] an jede Zeile. */
-class Bounce(val list: Modifier, val row: Modifier)
+/** Zieht eine Seite am Rand ein Stück weiter: [list] gehört an das, was scrollt, [row] an den Inhalt. [offset] sagt, wie weit. */
+class Bounce(val list: Modifier, val row: Modifier, val offset: () -> Float)
 
 @Composable
 fun rememberBounce(): Bounce {
     val limit = with(LocalDensity.current) { 120.dp.toPx() }
     return remember(limit) {
         val band = RubberBand(limit)
-        Bounce(list = Modifier.nestedScroll(band), row = Modifier.graphicsLayer { translationY = band.offset })
+        Bounce(Modifier.nestedScroll(band), Modifier.graphicsLayer { translationY = band.offset }) { band.offset }
     }
 }
+
+/** Scrollt und federt am Rand, auch wenn die Seite ganz auf den Bildschirm passt. */
+fun Modifier.bouncyScroll(state: ScrollState, bounce: Bounce) = then(bounce.list).verticalScroll(state, overscrollEffect = null).then(bounce.row)
 
 /** Nimmt, was beim Scrollen am Rand übrig bleibt. Je weiter gezogen, desto zäher, höchstens [limit] Pixel. */
 private class RubberBand(private val limit: Float) : NestedScrollConnection {

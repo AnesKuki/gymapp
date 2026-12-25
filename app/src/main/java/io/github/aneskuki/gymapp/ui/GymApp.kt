@@ -31,8 +31,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -55,8 +57,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -94,15 +94,16 @@ import io.github.aneskuki.gymapp.onboarding.numberText
 import io.github.aneskuki.gymapp.settings.ProfileScreen
 import io.github.aneskuki.gymapp.settings.SettingsScreen
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
+import io.github.aneskuki.gymapp.ui.theme.Photo
 import kotlinx.coroutines.launch
-import java.util.UUID
 import kotlin.math.sign
+import java.util.UUID
 
-private enum class Tab(val route: String, @param:StringRes val label: Int, @param:StringRes val emptyNote: Int) {
-    TODAY("today", R.string.tab_today, R.string.empty_today),
-    TRAINING("training", R.string.tab_training, R.string.empty_training),
-    FOOD("food", R.string.tab_food, R.string.empty_food),
-    PROGRESS("progress", R.string.tab_progress, R.string.empty_progress),
+private enum class Tab(val route: String, @param:StringRes val label: Int, @param:StringRes val emptyNote: Int, val photo: Photo) {
+    TODAY("today", R.string.tab_today, R.string.empty_today, Photo.TODAY),
+    TRAINING("training", R.string.tab_training, R.string.empty_training, Photo.TRAINING),
+    FOOD("food", R.string.tab_food, R.string.empty_food, Photo.FOOD),
+    PROGRESS("progress", R.string.tab_progress, R.string.empty_progress, Photo.PROGRESS),
 }
 
 private const val SETTINGS_ROUTE = "settings"
@@ -193,15 +194,11 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
             Tab.entries.forEach { tab ->
                 composable(tab.route) { entry ->
                     val openSettings = { entry.open(SETTINGS_ROUTE) }
-                    if (tab == Tab.TODAY) {
-                        TodayScreen(openSettings)
-                    } else {
-                        EmptyTabScreen(tab, openSettings) {
-                            if (tab == Tab.TRAINING) {
-                                val count = exercises.catalog.collectAsState().value?.size
-                                LinkRow(stringResource(R.string.exercises), { entry.open(EXERCISES_ROUTE) }, count?.let { numberText(it) })
-                                val gymCount = gyms.gyms.collectAsState().value?.size
-                                LinkRow(stringResource(R.string.gyms_and_devices), { entry.open(GYMS_ROUTE) }, gymCount?.let { numberText(it) })
+                    TabScreen(tab, openSettings) {
+                        if (tab == Tab.TRAINING) {
+                            Row {
+                                Door(stringResource(R.string.exercises), exercises.catalog.collectAsState().value?.size, { numberText(it) }) { entry.open(EXERCISES_ROUTE) }
+                                Door(stringResource(R.string.gyms_and_devices), gyms.gyms.collectAsState().value?.size, { numberText(it) }) { entry.open(GYMS_ROUTE) }
                             }
                         }
                     }
@@ -336,49 +333,27 @@ private fun <T : Any> rememberLast(value: T?): T? {
 private fun newGym(id: String, others: Int) =
     Gym(id, if (others == 0) stringResource(R.string.gym_first) else stringResource(R.string.gym_next, others + 1), isDefault = others == 0)
 
+/** Oben das Bild mit dem Namen des Tabs, darunter die dunkle Tafel. */
 @Composable
-private fun TodayScreen(onOpenSettings: () -> Unit) {
+private fun TabScreen(tab: Tab, onOpenSettings: () -> Unit, content: @Composable () -> Unit) {
     val theme = AppTheme.current
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
-            theme.Motif(stringResource(R.string.tab_today), Modifier.fillMaxSize())
+            theme.Motif(tab.photo, stringResource(tab.label), Modifier.fillMaxSize())
             SettingsButton(onOpenSettings, Modifier.align(Alignment.TopEnd))
         }
-        Text(
-            text = stringResource(R.string.empty_today),
-            style = theme.type.body,
-            color = theme.colors.onPanel,
-            modifier = Modifier.fillMaxWidth().background(theme.colors.panel).padding(horizontal = 32.dp, vertical = 24.dp),
-        )
-    }
-}
-
-@Composable
-private fun EmptyTabScreen(tab: Tab, onOpenSettings: () -> Unit, content: @Composable () -> Unit) {
-    val theme = AppTheme.current
-    Box(Modifier.fillMaxSize().then(theme.pageBackground)) {
-        SettingsButton(onOpenSettings, Modifier.align(Alignment.TopEnd))
-        Column(Modifier.statusBarsPadding().padding(start = 32.dp, end = 32.dp, top = 56.dp)) {
-            Text(
-                text = stringResource(tab.label),
-                style = theme.type.title,
-                color = theme.colors.onBackground,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = stringResource(tab.emptyNote),
-                style = theme.type.body,
-                color = theme.colors.onBackground,
-                modifier = Modifier.padding(top = 16.dp, bottom = 24.dp),
-            )
-            content()
+        CompositionLocalProvider(LocalContentColor provides theme.colors.onPanel) {
+            Column(Modifier.fillMaxWidth().background(theme.colors.panel).padding(horizontal = 32.dp, vertical = 16.dp)) {
+                content()
+                Text(stringResource(tab.emptyNote), Modifier.padding(vertical = 8.dp), LocalContentColor.current, style = theme.type.body)
+            }
         }
     }
 }
 
 @Composable
 private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onClick, modifier.statusBarsPadding().padding(8.dp))
+    IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onClick, modifier.statusBarsPadding().padding(8.dp).lightBehind())
 }
 
 private val MarkerSize = 8.dp

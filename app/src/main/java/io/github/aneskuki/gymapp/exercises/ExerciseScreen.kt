@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -13,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.domain.exercise.Exercise
 import io.github.aneskuki.gymapp.ui.FormPage
-import io.github.aneskuki.gymapp.ui.SmallText
+import io.github.aneskuki.gymapp.ui.Value
 import io.github.aneskuki.gymapp.ui.riseIn
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 
@@ -22,7 +21,7 @@ import io.github.aneskuki.gymapp.ui.theme.AppTheme
 fun ExerciseScreen(exercise: Exercise, onBack: () -> Unit) {
     val isGerman = isGerman()
     val helpers = exercise.helpers.map { stringResource(it.label) }.joinToString()
-    FormPage(title = exercise.name(isGerman), onBack = onBack, buttons = {}) {
+    FormPage(title = exercise.name(isGerman), onBack = onBack, scene = exercise.body(), buttons = {}, coverHeight = 420.dp) {
         Fact(0, stringResource(R.string.main_muscle), mainMuscles(exercise))
         if (helpers.isNotEmpty()) Fact(1, stringResource(R.string.helping_muscles), helpers)
         Fact(2, stringResource(R.string.gear), stringResource(exercise.gear.label))
@@ -32,10 +31,8 @@ fun ExerciseScreen(exercise: Exercise, onBack: () -> Unit) {
 
 @Composable
 private fun Fact(order: Int, label: String, text: String) {
-    val theme = AppTheme.current
     Column(Modifier.riseIn(order).fillMaxWidth().padding(top = 14.dp).semantics(mergeDescendants = true) {}) {
-        SmallText(label)
-        Text(text, style = theme.type.body, color = theme.colors.onBackground, modifier = Modifier.padding(top = 2.dp, bottom = 14.dp))
-        HorizontalDivider(color = theme.colors.line)
+        Value(label, text, Modifier.padding(bottom = 14.dp))
+        HorizontalDivider(color = AppTheme.current.colors.line)
     }
 }

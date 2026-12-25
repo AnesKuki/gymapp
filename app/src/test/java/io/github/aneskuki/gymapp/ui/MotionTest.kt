@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import io.github.aneskuki.gymapp.ui.theme.Photo
 import io.github.aneskuki.gymapp.ui.theme.ProvideAppTheme
 import io.github.aneskuki.gymapp.ui.theme.Waermebild
 import org.junit.Assert.assertEquals
@@ -51,14 +52,14 @@ class MotionTest {
 
     @Test
     fun `a page that fits the screen gives way and springs back`() {
-        compose.setContent { ProvideAppTheme(Waermebild) { SubPage("Titel", onBack = {}) { Note("Kurz") } } }
+        compose.setContent { ProvideAppTheme(Waermebild) { SubPage("Titel", onBack = {}, Photo.GYMS) { Note("Kurz") } } }
         assertGivesWay()
     }
 
     @Test
     fun `a list gives way and springs back`() {
         compose.setContent {
-            ProvideAppTheme(Waermebild) { ListPage("Titel", onBack = {}, buttons = {}) { row -> items(100) { Text(if (it == 0) "Kurz" else "$it", row) } } }
+            ProvideAppTheme(Waermebild) { ListPage("Titel", onBack = {}, Photo.GYMS, buttons = {}) { row -> items(100) { Text(if (it == 0) "Kurz" else "$it", row) } } }
         }
         assertGivesWay()
     }

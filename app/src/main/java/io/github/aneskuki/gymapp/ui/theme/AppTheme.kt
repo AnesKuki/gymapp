@@ -1,6 +1,7 @@
 package io.github.aneskuki.gymapp.ui.theme
 
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
+import io.github.aneskuki.gymapp.domain.exercise.Muscle
 import io.github.aneskuki.gymapp.ui.HeatIndication
 
 /**
@@ -28,13 +30,17 @@ interface AppTheme {
     /** Hintergrund einer normalen Seite. */
     val pageBackground: Modifier
 
-    /** Das große Bild der Startseite samt Titel. Der Titel muss als Überschrift lesbar sein. */
+    /** Das große Bild eines Tabs samt Titel. Der Titel muss als Überschrift lesbar sein. */
     @Composable
-    fun Motif(title: String, modifier: Modifier)
+    fun Motif(photo: Photo, title: String, modifier: Modifier)
 
-    /** Fortschrittsbalken, [fraction] von 0 bis 1. */
+    /** Das Bild hinter dem Titel einer Unterseite. */
     @Composable
-    fun Progress(fraction: Float, modifier: Modifier)
+    fun Picture(photo: Photo, modifier: Modifier)
+
+    /** Balken von [from] bis [to], beides von 0 bis 1. */
+    @Composable
+    fun Progress(from: Float, to: Float, modifier: Modifier)
 
     /** Restzeit der Satzpause. */
     @Composable
@@ -47,6 +53,15 @@ interface AppTheme {
     }
 }
 
+/** Was oben auf einer Seite zu sehen ist. */
+sealed interface Scene
+
+/** Ein Bild. Welches das ist, entscheidet das Theme. */
+enum class Photo : Scene { TODAY, TRAINING, FOOD, PROGRESS, GYMS, SETTINGS }
+
+/** Ein Körper, dessen Muskeln warm werden: [hot] trainiert die Übung, [warm] hilft mit. */
+data class Body(val hot: Set<Muscle>, val warm: Set<Muscle> = emptySet()) : Scene
+
 @Immutable
 data class AppColors(
     val background: Color,
@@ -56,11 +71,14 @@ data class AppColors(
     val accent: Color,
     val line: Color,
     val error: Color,
+    /** Für alles, was glüht, von dunkel nach hell. */
+    val heat: List<Color>,
 )
 
 @Immutable
 data class AppType(
     val title: TextStyle,
+    val large: TextStyle,
     val section: TextStyle,
     val body: TextStyle,
     val label: TextStyle,
@@ -86,7 +104,13 @@ fun ProvideAppTheme(theme: AppTheme, content: @Composable () -> Unit) {
                 surface = theme.colors.background,
                 onSurface = theme.colors.onBackground,
             ),
-            content = { CompositionLocalProvider(LocalIndication provides HeatIndication(theme.colors.accent), content) },
+            content = {
+                CompositionLocalProvider(
+                    LocalIndication provides HeatIndication(theme.colors.accent),
+                    LocalContentColor provides theme.colors.onBackground,
+                    content = content,
+                )
+            },
         )
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import io.github.aneskuki.gymapp.ui.GymApp
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
+import io.github.aneskuki.gymapp.ui.theme.Photo
 import io.github.aneskuki.gymapp.ui.theme.ProvideAppTheme
 import io.github.aneskuki.gymapp.ui.theme.Waermebild
 import org.junit.Rule
@@ -33,7 +34,7 @@ class AppThemeTest {
     /** Ein zweites Theme, das nur Motiv und Timer austauscht. */
     private object OtherTheme : AppTheme by Waermebild {
         @Composable
-        override fun Motif(title: String, modifier: Modifier) {
+        override fun Motif(photo: Photo, title: String, modifier: Modifier) {
             Box(modifier.background(colors.accent)) { Text("Anderes Motiv: $title") }
         }
 

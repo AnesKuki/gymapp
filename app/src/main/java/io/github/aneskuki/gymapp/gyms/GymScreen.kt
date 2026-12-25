@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.aneskuki.gymapp.R
@@ -22,13 +21,15 @@ import io.github.aneskuki.gymapp.ui.Action
 import io.github.aneskuki.gymapp.ui.CheckLinkRow
 import io.github.aneskuki.gymapp.ui.CheckRow
 import io.github.aneskuki.gymapp.ui.DeleteButton
+import io.github.aneskuki.gymapp.ui.GroupTitle
 import io.github.aneskuki.gymapp.ui.LinkRow
 import io.github.aneskuki.gymapp.ui.ListPage
 import io.github.aneskuki.gymapp.ui.MainButton
 import io.github.aneskuki.gymapp.ui.Motion
 import io.github.aneskuki.gymapp.ui.NameField
-import io.github.aneskuki.gymapp.ui.SectionTitle
 import io.github.aneskuki.gymapp.ui.countUp
+import io.github.aneskuki.gymapp.ui.theme.AppTheme
+import io.github.aneskuki.gymapp.ui.theme.Photo
 
 /** Ändert ein Studio und speichert jede Änderung sofort. Ein neues entsteht erst mit der ersten Änderung oder mit „Fertig“. */
 @Composable
@@ -51,9 +52,13 @@ fun GymScreen(
     val own = devices.filter { it.kind == null }.sortedBy { it.ownName.lowercase() }
     val known = devices.associateBy { it.kind }
 
+    // Der Balken unter einem Gerät zeigt sein Gewicht im Vergleich zum schwersten hier.
+    val heaviest = devices.filter { it.isThere }.maxOfOrNull { it.weights?.maxKg ?: 0.0 } ?: 0.0
+
     ListPage(
         title = stringResource(R.string.gym),
         onBack = onBack,
+        scene = Photo.GYMS,
         buttons = {
             MainButton(stringResource(R.string.done)) {
                 save()
@@ -84,28 +89,29 @@ fun GymScreen(
             Column(row) {
                 val count = devices.count { it.isThere }
                 val counted = countUp(count, start = count)
-                SectionTitle(pluralStringResource(R.plurals.devices, counted, counted))
+                GroupTitle(pluralStringResource(R.plurals.devices, counted, counted))
                 TemplateButton(isVisible = devices.none { it.kind != null && it.isThere }) {
                     // Was hier schon einmal eingestellt war, bleibt so.
                     save(changed = Device.typical.map { known[it]?.copy(isThere = true) ?: GymDevice(gym.id, it.name, weights = it.weights) })
                 }
-                LinkRow(stringResource(R.string.device_add), onCreateDevice)
+                LinkRow(stringResource(R.string.device_add), onCreateDevice, style = AppTheme.current.type.section)
             }
         }
         @Composable
         fun DeviceRow(device: GymDevice) = CheckLinkRow(
             label = device.name(),
             hint = device.weights?.takeIf { device.isThere }?.let { weightStepsText(it) },
+            bar = device.weights?.takeIf { device.isThere && it.maxKg > 0 }?.let { (it.minKg / heaviest).toFloat()..(it.maxKg / heaviest).toFloat() },
             isChecked = device.isThere,
             onChange = { save(changed = listOf(device.copy(isThere = it))) },
             onOpen = { onOpenDevice(device) }.takeIf { device.kind == null || (device.isThere && device.weights != null) },
         )
         if (own.isNotEmpty()) {
-            item(key = "own") { Column(row) { SectionTitle(stringResource(R.string.exercises_own)) } }
+            item(key = "own") { Column(row) { GroupTitle(stringResource(R.string.exercises_own)) } }
             items(own, key = { it.id }) { Column(row) { DeviceRow(it) } }
         }
         Device.entries.groupBy { it.group }.forEach { (group, kinds) ->
-            item(key = group) { Column(row) { SectionTitle(stringResource(group.label)) } }
+            item(key = group) { Column(row) { GroupTitle(stringResource(group.label)) } }
             items(kinds, key = { it.name }) { kind ->
                 Column(row) { DeviceRow(known[kind] ?: GymDevice(gym.id, kind.name, isThere = false, weights = kind.weights)) }
             }

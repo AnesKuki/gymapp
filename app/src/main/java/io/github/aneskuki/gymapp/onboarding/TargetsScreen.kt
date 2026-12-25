@@ -37,8 +37,9 @@ import io.github.aneskuki.gymapp.ui.SubPage
 import io.github.aneskuki.gymapp.ui.countUp
 import io.github.aneskuki.gymapp.ui.riseIn
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
-import java.time.Year
+import io.github.aneskuki.gymapp.ui.theme.Photo
 import kotlin.math.absoluteValue
+import java.time.Year
 
 /** Das Ergebnis des Onboardings. */
 @Composable
@@ -61,9 +62,7 @@ fun OnboardingTargetsScreen(profile: Profile, onBack: () -> Unit, onDone: () -> 
 /** Dieselben Zahlen später, aus dem Profil heraus. */
 @Composable
 fun TargetsScreen(profile: Profile, onBack: () -> Unit) {
-    SubPage(stringResource(R.string.targets_title), onBack) {
-        Column(Modifier.padding(horizontal = 8.dp)) { TargetsContent(profile) }
-    }
+    SubPage(stringResource(R.string.targets_title), onBack, Photo.FOOD) { TargetsContent(profile) }
 }
 
 @Composable

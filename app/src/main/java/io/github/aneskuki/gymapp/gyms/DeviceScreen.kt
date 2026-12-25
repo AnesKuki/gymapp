@@ -1,13 +1,21 @@
 package io.github.aneskuki.gymapp.gyms
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.data.GymDevice
 import io.github.aneskuki.gymapp.domain.gym.Device
@@ -17,13 +25,16 @@ import io.github.aneskuki.gymapp.domain.profile.parseKilograms
 import io.github.aneskuki.gymapp.onboarding.kilogramsText
 import io.github.aneskuki.gymapp.ui.DeleteButton
 import io.github.aneskuki.gymapp.ui.FormPage
+import io.github.aneskuki.gymapp.ui.HeatBar
 import io.github.aneskuki.gymapp.ui.MainButton
+import io.github.aneskuki.gymapp.ui.MarkedLabel
 import io.github.aneskuki.gymapp.ui.NameField
 import io.github.aneskuki.gymapp.ui.NumberField
 import io.github.aneskuki.gymapp.ui.SectionTitle
-import io.github.aneskuki.gymapp.ui.SmallText
 import io.github.aneskuki.gymapp.ui.Stepper
 import io.github.aneskuki.gymapp.ui.rememberAnswers
+import io.github.aneskuki.gymapp.ui.theme.AppTheme
+import io.github.aneskuki.gymapp.ui.theme.Photo
 
 private enum class Field { NAME, MIN, MAX, STEP }
 
@@ -58,6 +69,7 @@ fun DeviceScreen(device: GymDevice, gymName: String, onSave: (GymDevice) -> Unit
     FormPage(
         title = if (device.kind == null) stringResource(R.string.device_own) else device.name(),
         onBack = onBack,
+        scene = Photo.GYMS,
         buttons = {
             MainButton(stringResource(R.string.save)) {
                 answers.ifComplete {
@@ -75,7 +87,8 @@ fun DeviceScreen(device: GymDevice, gymName: String, onSave: (GymDevice) -> Unit
             }
         },
     ) {
-        SmallText(gymName)
+        MarkedLabel(gymName, Modifier.padding(top = 20.dp))
+        WeightSpan(min, max)
         if (device.kind == null) {
             NameField(
                 label = stringResource(R.string.exercise_name),
@@ -108,6 +121,23 @@ fun DeviceScreen(device: GymDevice, gymName: String, onSave: (GymDevice) -> Unit
             SeatStepper(stringResource(R.string.seat_back), back) { back = it }
             SeatStepper(stringResource(R.string.seat_pad), pad) { pad = it }
         }
+    }
+}
+
+/** Kleinstes und größtes Gewicht als Bild, geht beim Tippen mit. Vorgelesen werden die Felder darunter. */
+@Composable
+private fun WeightSpan(min: Double?, max: Double?) {
+    val theme = AppTheme.current
+    val lightest = min?.coerceIn(0.0, HEAVIEST_KG) ?: 0.0
+    val heaviest = max?.coerceIn(0.0, HEAVIEST_KG) ?: 0.0
+    Column(Modifier.padding(top = 8.dp).clearAndSetSemantics { }) {
+        BasicText(
+            text = stringResource(R.string.weight_span, kilogramsText(lightest), kilogramsText(heaviest)),
+            style = theme.type.title.copy(color = theme.colors.onBackground, fontFeatureSettings = "tnum"),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 88.sp),
+        )
+        HeatBar((if (heaviest > 0) (lightest / heaviest).toFloat().coerceAtMost(1f) else 0f)..(if (heaviest > 0) 1f else 0f), Modifier.padding(top = 8.dp))
     }
 }
 

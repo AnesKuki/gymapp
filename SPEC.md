@@ -95,6 +95,8 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 - Ein Wechsel wirkt sofort, ohne Neustart, und ändert keine Daten. Die Wahl ist im Backup enthalten.
 - In allen Themes sitzen Knöpfe, Werte und Abläufe an derselben Stelle. Es wechseln nur Farben, Schrift, Formen, Motiv, Fortschrittsbalken und die Darstellung des Pausentimers.
 - Kleine Schrift hat in jedem Theme mindestens 4,5:1 Kontrast, große mindestens 3:1. Große Systemschrift schneidet nichts ab, bei reduzierten Animationen steht das Motiv still.
+- Jeder Tab ist ein großes Motiv mit senkrechtem Titel, jede Unterseite beginnt mit einem Bild. Wo es um Übungen geht, ist das ein Körper, auf dem die trainierten Muskeln glühen. Das Onboarding und die Seiten zum Ändern des Profils bleiben schlicht.
+- Die Wireframes legen fest, was wo sitzt, nicht wie es aussieht.
 - Das Widget übernimmt die Farben des gewählten Themes.
 - Schriften und Bilder liegen in der App, ohne Nachladen. Ihre Lizenzen und Herkunft stehen in `NOTICE.md`.
 
@@ -145,7 +147,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 | Anzeigename der App, Arbeitstitel „Gym“ (jederzeit änderbar) | Aufgabe 17 |
 | Zugang für Freunde: Repo öffentlich machen oder APK direkt schicken, denn aus einem privaten Repo können sie nichts laden | Aufgabe 17 |
 | Lizenz, Vorschlag MIT | Aufgabe 17 |
-| Entwürfe der übrigen Seiten im Wärmebild-Look (Essen, Verlauf, Kalender, Bericht, Plan, Studios) | jeweils vor der Aufgabe, die die Seite baut |
+| Entwürfe der übrigen Seiten im Wärmebild-Look (Tagebuch, Kalender, Bericht, Plan) | jeweils vor der Aufgabe, die die Seite baut |
 | Aufbau von Raster, Lichtform und Glut an Wärmebild angleichen | Aufgaben 32 bis 34 |
 | Glut stärker von Wärmebild absetzen, beide sind orange | Aufgabe 34 |
 | Helle und dunkle Variante je Theme, Vorschlag: keine in Version 1 | Aufgabe 32 |

@@ -107,7 +107,6 @@
 
     <string name="targets_title">Deine Tagesziele</string>
     <string name="targets">Tagesziele</string>
-    <string name="targets_calculated">Berechnet</string>
     <string name="calories">Kalorien</string>
     <string name="calories_per_day">Kalorien pro Tag</string>
     <string name="kilocalories">%1$s kcal</string>

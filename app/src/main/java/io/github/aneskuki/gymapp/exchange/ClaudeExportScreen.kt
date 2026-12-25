@@ -19,8 +19,9 @@ import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.ui.Action
 import io.github.aneskuki.gymapp.ui.Note
 import io.github.aneskuki.gymapp.ui.SubPage
-import java.io.IOException
+import io.github.aneskuki.gymapp.ui.theme.Photo
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 /** Teilt vorerst nur erfundene Zahlen und klärt so, was die Claude-App annimmt. Der echte Export folgt in Aufgabe 25. */
 @Composable
@@ -52,7 +53,7 @@ fun ClaudeExportScreen(onBack: () -> Unit) {
         photoPicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
     }
 
-    SubPage(stringResource(R.string.claude_export), onBack) {
+    SubPage(stringResource(R.string.claude_export), onBack, Photo.PROGRESS) {
         Note(stringResource(R.string.claude_intro))
         Action(stringResource(R.string.claude_share_text)) { context.startActivity(sheet.text(sample)) }
         Action(stringResource(R.string.claude_share_markdown)) {

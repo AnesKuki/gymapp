@@ -111,7 +111,6 @@
 
     <string name="targets_title">Your daily targets</string>
     <string name="targets">Daily targets</string>
-    <string name="targets_calculated">Calculated</string>
     <string name="calories">Calories</string>
     <string name="calories_per_day">Calories per day</string>
     <string name="kilocalories">%1$s kcal</string>
@@ -233,6 +232,7 @@
     <string name="devices_no_weights">No weights</string>
     <string name="weights">Weights</string>
     <string name="weight_steps">%1$s to %2$s kg in steps of %3$s</string>
+    <string name="weight_span" translatable="false">%1$s–%2$s kg</string>
     <string name="weight_min">Lightest weight</string>
     <string name="weight_max">Heaviest weight</string>
     <string name="weight_step">Step</string>

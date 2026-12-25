@@ -10,6 +10,8 @@ import io.github.aneskuki.gymapp.domain.exercise.Gear
 import io.github.aneskuki.gymapp.domain.exercise.Movement
 import io.github.aneskuki.gymapp.domain.exercise.Muscle
 import io.github.aneskuki.gymapp.onboarding.label
+import io.github.aneskuki.gymapp.ui.muscles
+import io.github.aneskuki.gymapp.ui.theme.Body
 
 @get:StringRes
 val Muscle.label
@@ -58,6 +60,9 @@ val Movement.label
         Movement.CARDIO -> R.string.movement_cardio
         Movement.STRETCH -> R.string.movement_stretch
     }
+
+/** Was bei einer Übung warm wird. Eigene Übungen kennen nur den Bereich. */
+fun Exercise.body() = Body(hot = muscles.ifEmpty { areas.flatMap { it.muscles } }.toSet(), warm = helpers.toSet())
 
 /** Übungsnamen gibt es auf Deutsch und Englisch, wie alle Texte der App. */
 @Composable

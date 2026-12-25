@@ -22,7 +22,9 @@ import io.github.aneskuki.gymapp.ui.MissingChoice
 import io.github.aneskuki.gymapp.ui.NameField
 import io.github.aneskuki.gymapp.ui.OneOf
 import io.github.aneskuki.gymapp.ui.SectionTitle
+import io.github.aneskuki.gymapp.ui.muscles
 import io.github.aneskuki.gymapp.ui.rememberAnswers
+import io.github.aneskuki.gymapp.ui.theme.Body
 import java.util.UUID
 
 private enum class Field { NAME, AREA, MOVEMENT, GEAR }
@@ -48,6 +50,7 @@ fun OwnExerciseScreen(exercise: Exercise?, suggestedName: String, onSave: (OwnEx
     FormPage(
         title = stringResource(R.string.exercise_own),
         onBack = onBack,
+        scene = Body(hot = area?.muscles.orEmpty()),
         buttons = {
             MainButton(stringResource(R.string.save)) {
                 answers.ifComplete {

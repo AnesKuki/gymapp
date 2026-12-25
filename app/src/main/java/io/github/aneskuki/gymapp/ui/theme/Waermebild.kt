@@ -1,18 +1,20 @@
 package io.github.aneskuki.gymapp.ui.theme
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -21,11 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
@@ -44,12 +49,14 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.domain.formatClock
 import io.github.aneskuki.gymapp.ui.Motion
+import kotlin.math.roundToInt
 
 private val Bone = Color(0xFFEFEFE8)
 private val Ink = Color(0xFF181816)
@@ -88,10 +95,12 @@ object Waermebild : AppTheme {
         accent = Ember,
         line = Ink.copy(alpha = .13f),
         error = DeepRed,
+        heat = listOf(DeepRed, Ember, Peach),
     )
 
     override val type = AppType(
         title = hostGroteskStyle(50, FontWeight.Light, lineHeight = 1.05f, tracking = -.04f).copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Heading),
+        large = hostGroteskStyle(30, FontWeight.Light, lineHeight = 1.15f, tracking = -.02f),
         section = hostGroteskStyle(18, FontWeight.Medium),
         body = hostGroteskStyle(18, FontWeight.Normal),
         label = hostGroteskStyle(14, FontWeight.Medium),
@@ -110,29 +119,39 @@ object Waermebild : AppTheme {
         }
     }
 
+    private val Photo.image
+        get() = when (this) {
+            Photo.TODAY -> R.drawable.motif_waermebild
+            Photo.TRAINING -> R.drawable.motif_training
+            Photo.FOOD -> R.drawable.motif_food
+            Photo.PROGRESS, Photo.SETTINGS -> R.drawable.motif_progress
+            Photo.GYMS -> R.drawable.motif_gyms
+        }
+
+    /** Wo der Ausschnitt für eine Unterseite beginnt, als Anteil der Bildhöhe. */
+    private val Photo.cut
+        get() = when (this) {
+            Photo.TODAY -> .02f
+            Photo.TRAINING, Photo.PROGRESS -> .04f
+            Photo.FOOD -> .1f
+            Photo.GYMS -> .1f
+            Photo.SETTINGS -> .36f
+        }
+
     @Composable
-    override fun Motif(title: String, modifier: Modifier) {
-        // Das Bild kommt beim Öffnen langsam zur Ruhe.
-        val zoom = remember { Animatable(1.12f) }
-        LaunchedEffect(Unit) { zoom.animateTo(1f, tween(1400, easing = Motion.EaseOut)) }
-        Box(modifier.clipToBounds(), contentAlignment = Alignment.Center) {
-            Image(
-                painter = painterResource(R.drawable.motif_waermebild),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.TopCenter,
-                modifier = Modifier.fillMaxSize().graphicsLayer {
-                    scaleX = zoom.value
-                    scaleY = zoom.value
-                },
-            )
+    override fun Motif(photo: Photo, title: String, modifier: Modifier) {
+        BoxWithConstraints(modifier.clipToBounds(), contentAlignment = Alignment.Center) {
+            SettlingImage(photo.image, Alignment.TopCenter, Modifier.fillMaxSize())
             BasicText(
                 text = title,
                 style = type.title.copy(color = Bone, textAlign = TextAlign.Center, lineHeight = 1.em),
                 maxLines = 1,
                 autoSize = TextAutoSize.StepBased(minFontSize = 32.sp, maxFontSize = 132.sp),
                 modifier = Modifier
-                    .fillMaxHeight(.7f)
+                    // Im Training steht der Titel auf Kopf und Rücken, darüber ist das Bild hell.
+                    .then(if (photo == Photo.TRAINING) Modifier.padding(top = maxWidth * .6f, bottom = 8.dp) else Modifier.fillMaxHeight(.7f))
+                    // Die Startseite ist unter dem Titel schon dunkel genug.
+                    .then(if (photo == Photo.TODAY) Modifier else Modifier.softShade())
                     .readDownwards()
                     .semantics { heading() },
             )
@@ -140,15 +159,24 @@ object Waermebild : AppTheme {
     }
 
     @Composable
-    override fun Progress(fraction: Float, modifier: Modifier) {
-        Box(modifier.height(15.dp).fillMaxWidth().background(Color.White.copy(alpha = .14f))) {
-            Box(
-                Modifier
-                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                    .fillMaxHeight()
-                    .background(Brush.horizontalGradient(listOf(DeepRed, Ember, Peach))),
-            )
+    override fun Picture(photo: Photo, modifier: Modifier) {
+        val fromCut = Alignment { size, space, _ ->
+            IntOffset((space.width - size.width) / 2, (-photo.cut * size.height).roundToInt().coerceAtLeast(space.height - size.height))
         }
+        SettlingImage(photo.image, fromCut, modifier.clipToBounds())
+    }
+
+    @Composable
+    override fun Progress(from: Float, to: Float, modifier: Modifier) {
+        val track = LocalContentColor.current.copy(alpha = .14f)
+        Box(
+            modifier.height(15.dp).fillMaxWidth().drawBehind {
+                drawRect(track)
+                val start = from.coerceIn(0f, 1f) * size.width
+                val end = to.coerceIn(0f, 1f) * size.width
+                if (end > start) drawRect(Brush.horizontalGradient(colors.heat, start, end), Offset(start, 0f), Size(end - start, size.height))
+            },
+        )
     }
 
     /** Die Ziffern glühen: ein weiter und ein enger Lichtschein, darüber der dunkelrote Kern. */
@@ -176,6 +204,31 @@ object Waermebild : AppTheme {
                 )
             }
         }
+    }
+}
+
+/** Das Bild kommt beim Öffnen langsam zur Ruhe. */
+@Composable
+private fun SettlingImage(@DrawableRes image: Int, alignment: Alignment, modifier: Modifier) {
+    val zoom = remember { Animatable(1.12f) }
+    LaunchedEffect(Unit) { zoom.animateTo(1f, tween(1400, easing = Motion.EaseOut)) }
+    Image(
+        painter = painterResource(image),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        alignment = alignment,
+        modifier = modifier.graphicsLayer {
+            scaleX = zoom.value
+            scaleY = zoom.value
+        },
+    )
+}
+
+/** Weicher, nach außen heißer Schatten, damit helle Schrift auch auf hellen Stellen im Bild lesbar bleibt. */
+private fun Modifier.softShade() = drawBehind {
+    val radius = size.width * .8f
+    scale(1f, size.height * .62f / radius) {
+        drawCircle(Brush.radialGradient(0f to DeepRed.copy(alpha = .72f), .45f to DeepRed.copy(alpha = .55f), .7f to lerp(DeepRed, Ember, .6f).copy(alpha = .3f), 1f to Ember.copy(alpha = 0f), center = center, radius = radius), radius)
     }
 }
 
