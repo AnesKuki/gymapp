@@ -66,7 +66,7 @@ Kalorien- und Proteinziel nach SPEC Abschnitt 4, Startwerte dabei gegen Quellen 
 - **Braucht:** 4 · **Umfang:** S
 - **Dateien:** `domain/targets/TargetCalculator.kt`, `onboarding/TargetsScreen.kt`
 
-### [ ] Aufgabe 6: Übungskatalog
+### [x] Aufgabe 6: Übungskatalog
 - [x] Importskript erzeugt Übungen mit Bewegungsmuster, Gerätetyp, Muskeln und Namen in beiden Sprachen
 - [x] Suche findet „Bankdrücken“ und „bench press“
 - [x] Filter nach Muskel und Gerät funktionieren, eigene Übungen sind anlegbar
@@ -74,9 +74,9 @@ Kalorien- und Proteinziel nach SPEC Abschnitt 4, Startwerte dabei gegen Quellen 
 - **Braucht:** 1 · **Umfang:** M
 - **Dateien:** `tools/import-exercises`, `assets/exercises.json`, `exercises/ExerciseRepository.kt`, `exercises/ExerciseListScreen.kt`
 
-### [ ] Checkpoint B
-- [ ] Onboarding bis Zielwerte läuft
-- [ ] Deutsche Übungsnamen stichprobenartig vom Nutzer geprüft
+### [x] Checkpoint B
+- [x] Onboarding bis Zielwerte läuft
+- [x] Deutsche Übungsnamen stichprobenartig vom Nutzer geprüft
 
 ### [ ] Aufgabe 7: Studios und Geräte
 - [ ] Zwei Studios mit eigenen Geräten und Gewichtsstufen sind anlegbar
