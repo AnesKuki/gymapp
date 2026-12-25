@@ -56,7 +56,7 @@ Klärt, was die Claude-App über das Teilen-Menü annimmt.
 - **Braucht:** 1 · **Umfang:** M
 - **Dateien:** `onboarding/OnboardingScreen.kt`, `onboarding/ProfileViewModel.kt`, `data/AppDatabase.kt`, `domain/profile/Profile.kt`
 
-### [ ] Aufgabe 5: Zielwerte
+### [x] Aufgabe 5: Zielwerte
 Kalorien- und Proteinziel nach SPEC Abschnitt 4, Startwerte dabei gegen Quellen prüfen.
 - [x] Tests für 150 bis 210 cm und alle Geschlechtsangaben bestehen
 - [x] Unter 18 gibt es kein Defizit, das Ziel liegt nie unter dem Grundumsatz
