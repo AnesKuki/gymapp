@@ -1,5 +1,6 @@
 package io.github.aneskuki.gymapp.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -9,10 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,16 +31,20 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import io.github.aneskuki.gymapp.ui.theme.Body
+import io.github.aneskuki.gymapp.ui.theme.Guides
 import io.github.aneskuki.gymapp.ui.theme.Photo
+import io.github.aneskuki.gymapp.ui.theme.Pillar
 import io.github.aneskuki.gymapp.ui.theme.Scene
+import io.github.aneskuki.gymapp.ui.theme.drawGuides
 
 val CoverHeight = 270.dp
 
@@ -53,6 +61,7 @@ fun CoverBackground(scene: Scene, height: Dp, titleEnd: () -> Float) {
     when (scene) {
         is Photo -> theme.Picture(scene, picture)
         is Body -> BodyPicture(scene, height, picture)
+        is Pillar -> PillarPicture(scene, height, picture)
     }
     // Die Symbole der Statusleiste sind dunkel, das Bild ist es dort manchmal auch. Ist der Titel weggescrollt, verschwindet es dort ganz.
     val veil = theme.colors.background
@@ -70,6 +79,32 @@ fun CoverBackground(scene: Scene, height: Dp, titleEnd: () -> Float) {
     )
 }
 
+@Composable
+private fun PillarPicture(scene: Pillar, height: Dp, modifier: Modifier) {
+    val colors = AppTheme.current.colors
+    val statusBar = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
+    BoxWithConstraints(modifier.background(colors.stone).drawBehind { drawGuides(colors.line) }) {
+        val (left, _, right) = Guides.map { maxWidth * it }
+        // Der Titel steht halb im Bild und halb auf dem Stein.
+        BodyPicture(scene.body, height, Modifier.padding(start = left).size(right - left, statusBar + height - 56.dp).titleShade())
+        if (scene.fact != null) {
+            CompositionLocalProvider(LocalContentColor provides colors.onBackground) {
+                MarkedLabel(scene.fact, Modifier.padding(start = right - MarkerHalf, top = statusBar + 72.dp, end = 4.dp), isOneLine = true)
+            }
+        }
+    }
+}
+
+/** Unten dunkelrot, damit ein heller Titel auf dem Bild lesbar bleibt. */
+@Composable
+fun Modifier.titleShade(): Modifier {
+    val dark = AppTheme.current.colors.heat.first()
+    return drawWithContent {
+        drawContent()
+        drawRect(Brush.verticalGradient(.55f to dark.copy(alpha = 0f), 1f to dark.copy(alpha = .85f)))
+    }
+}
+
 /** Heller Schein, damit ein dunkles Symbol auch auf dunklen Stellen im Bild zu sehen ist. */
 @Composable
 fun Modifier.lightBehind(): Modifier {
@@ -79,19 +114,36 @@ fun Modifier.lightBehind(): Modifier {
 
 /** Zurück-Pfeil und Titel, groß über dem Bild. */
 @Composable
-fun CoverTitle(title: String, onBack: () -> Unit, height: Dp, onHeight: (Int) -> Unit) {
+fun CoverTitle(title: String, onBack: () -> Unit, scene: Scene, height: Dp, onHeight: (Int) -> Unit) {
     Box(Modifier.fillMaxWidth().onSizeChanged { onHeight(it.height) }.heightIn(min = height)) {
         IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.padding(8.dp).lightBehind())
-        PosterText(title)
+        PosterText(title, isOnPillar = scene is Pillar)
     }
 }
 
-/** Ein einzelnes Wort füllt die Zeile. Mehrere stehen kleiner, damit vom Bild etwas übrig bleibt. Umbrochen wird nie mitten im Wort. */
+/**
+ * Die Schriftgröße eines Titels, der [width] Pixel füllt, höchstens [largest]. Müsste er für eine Zeile kleiner als
+ * [wrapped] werden, bricht er in dieser Größe um, aber nie mitten im Wort.
+ */
 @Composable
-private fun BoxScope.PosterText(text: String) {
+fun posterSize(text: String, width: Int, largest: Dp, wrapped: Dp): TextUnit {
     val theme = AppTheme.current
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
+    return remember(text, width, density, theme, largest, wrapped) {
+        val style = theme.type.title.copy(fontSize = with(density) { largest.toSp() })
+        /** Wie viel kleiner als [largest] es sein muss, um hineinzupassen. */
+        fun shrink(part: String) = (.97f * width / measurer.measure(part, style, softWrap = false).size.width).coerceAtMost(1f)
+        val inOneLine = largest * shrink(text)
+        val size = if (inOneLine >= wrapped) inOneLine else minOf(wrapped, largest * text.split(' ').minOf(::shrink))
+        with(density) { size.toSp() }
+    }
+}
+
+/** Die Säule hat ihren Schatten schon im Bild, er reicht für zwei Zeilen. */
+@Composable
+private fun BoxScope.PosterText(text: String, isOnPillar: Boolean) {
+    val theme = AppTheme.current
     val dark = theme.colors.heat.first()
     BoxWithConstraints(
         Modifier
@@ -99,6 +151,7 @@ private fun BoxScope.PosterText(text: String) {
             .padding(top = 72.dp)
             .fillMaxWidth()
             .drawBehind {
+                if (isOnPillar) return@drawBehind
                 // Der Schatten beginnt über dem Titel, das Bild darüber bleibt klar.
                 val top = -96.dp.toPx()
                 val textStart = -top / (size.height - top)
@@ -110,17 +163,12 @@ private fun BoxScope.PosterText(text: String) {
             }
             .padding(start = PageMargin, end = PageMargin, bottom = 14.dp),
     ) {
-        val width = constraints.maxWidth
-        val size = remember(text, width, density, theme) {
-            val largest = with(density) { (if (' ' in text) 60.dp else 104.dp).toSp() }
-            fun style(): TextStyle = theme.type.title.copy(fontSize = largest)
-            val widest = text.split(' ').maxOf { measurer.measure(it, style(), softWrap = false).size.width }
-            largest * (.97f * width / widest).coerceAtMost(1f)
-        }
         Text(
             text = text,
-            style = theme.type.title.copy(fontSize = size, hyphens = Hyphens.None),
+            style = theme.type.title.copy(fontSize = posterSize(text, constraints.maxWidth, largest = 104.dp, wrapped = 60.dp), hyphens = Hyphens.None),
             color = theme.colors.onPanel,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = if (isOnPillar) 2 else Int.MAX_VALUE,
             modifier = Modifier.semantics { heading() },
         )
     }

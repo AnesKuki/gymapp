@@ -90,6 +90,26 @@ class AppDatabaseTest {
     }
 
     @Test
+    fun `an update from version 3 keeps gyms and adds plans`() = runBlocking {
+        createOld("plans.db", version = 3) { old ->
+            val gym = ContentValues().apply {
+                put("id", "n")
+                put("name", "Nord")
+                put("isDefault", 1)
+            }
+            old.insertOrThrow("gym", null, gym)
+        }
+
+        val database = Room.databaseBuilder(context, AppDatabase::class.java, "plans.db").build()
+        assertEquals(Gym("n", "Nord", isDefault = true), database.gymDao().all().first().single().gym)
+
+        val plan = PlanWithDays(PlanRow("p", "Kraftplan", isActive = true), emptyList())
+        database.planDao().save(plan)
+        assertEquals(listOf(plan), database.planDao().plans().first())
+        database.close()
+    }
+
+    @Test
     fun `each gym has its own devices, and only one is the default`() = runBlocking {
         val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         val dao = database.gymDao()

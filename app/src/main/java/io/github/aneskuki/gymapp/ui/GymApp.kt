@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -73,6 +75,10 @@ import io.github.aneskuki.gymapp.data.GymDevice
 import io.github.aneskuki.gymapp.data.GymWithDevices
 import io.github.aneskuki.gymapp.domain.exercise.Exercise
 import io.github.aneskuki.gymapp.domain.gym.Device
+import io.github.aneskuki.gymapp.domain.plan.Plan
+import io.github.aneskuki.gymapp.domain.plan.PlannedExercise
+import io.github.aneskuki.gymapp.domain.plan.Workout
+import io.github.aneskuki.gymapp.domain.plan.newId
 import io.github.aneskuki.gymapp.domain.profile.OnboardingStep
 import io.github.aneskuki.gymapp.domain.profile.Profile
 import io.github.aneskuki.gymapp.exchange.ClaudeExportScreen
@@ -90,18 +96,22 @@ import io.github.aneskuki.gymapp.onboarding.OnboardingScreen
 import io.github.aneskuki.gymapp.onboarding.ProfileEditScreen
 import io.github.aneskuki.gymapp.onboarding.ProfileViewModel
 import io.github.aneskuki.gymapp.onboarding.TargetsScreen
-import io.github.aneskuki.gymapp.onboarding.numberText
+import io.github.aneskuki.gymapp.plans.GoalScreen
+import io.github.aneskuki.gymapp.plans.PlanEditScreen
+import io.github.aneskuki.gymapp.plans.PlanListScreen
+import io.github.aneskuki.gymapp.plans.PlansViewModel
+import io.github.aneskuki.gymapp.plans.WorkoutEditScreen
 import io.github.aneskuki.gymapp.settings.ProfileScreen
 import io.github.aneskuki.gymapp.settings.SettingsScreen
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import io.github.aneskuki.gymapp.ui.theme.Photo
-import kotlinx.coroutines.launch
-import kotlin.math.sign
 import java.util.UUID
+import kotlin.math.sign
+import kotlinx.coroutines.launch
 
-private enum class Tab(val route: String, @param:StringRes val label: Int, @param:StringRes val emptyNote: Int, val photo: Photo) {
+private enum class Tab(val route: String, @param:StringRes val label: Int, @param:StringRes val emptyNote: Int?, val photo: Photo) {
     TODAY("today", R.string.tab_today, R.string.empty_today, Photo.TODAY),
-    TRAINING("training", R.string.tab_training, R.string.empty_training, Photo.TRAINING),
+    TRAINING("training", R.string.tab_training, null, Photo.TRAINING),
     FOOD("food", R.string.tab_food, R.string.empty_food, Photo.FOOD),
     PROGRESS("progress", R.string.tab_progress, R.string.empty_progress, Photo.PROGRESS),
 }
@@ -118,10 +128,23 @@ private const val OWN_EXERCISE_ROUTE = "own_exercise?id={id}&name={name}"
 private const val GYMS_ROUTE = "gyms"
 private const val GYM_ROUTE = "gym/{id}"
 private const val DEVICE_ROUTE = "gym/{id}/device/{device}"
+private const val PLANS_ROUTE = "plans"
+private const val PLAN_ROUTE = "plan/{id}"
+
+/** Ohne [plan] ist es ein einzelnes Workout. */
+private const val WORKOUT_ROUTE = "workout/{id}?plan={plan}"
+private const val GOAL_ROUTE = "workout/{id}/exercise/{exercise}?plan={plan}"
+
+/** Mit [replace] tauscht die nächste angetippte Übung diese aus, sonst lassen sich mehrere auf einmal wählen. */
+private const val PICK_ROUTE = "workout/{id}/pick?plan={plan}&replace={replace}"
 
 /** Hier stehen unten Knöpfe und manchmal die Tastatur, deshalb fehlen die Tabs. */
-private val RoutesWithoutTabs =
-    setOf(PROFILE_EDIT_ROUTE, EXERCISES_ROUTE, EXERCISE_ROUTE, OWN_EXERCISE_ROUTE, GYMS_ROUTE, GYM_ROUTE, DEVICE_ROUTE)
+private val RoutesWithoutTabs = setOf(
+    PROFILE_EDIT_ROUTE, EXERCISES_ROUTE, EXERCISE_ROUTE, OWN_EXERCISE_ROUTE, GYMS_ROUTE, GYM_ROUTE, DEVICE_ROUTE,
+    PLANS_ROUTE, PLAN_ROUTE, WORKOUT_ROUTE, GOAL_ROUTE, PICK_ROUTE,
+)
+
+private val WorkoutArguments = listOf("plan", "replace").map { navArgument(it) { nullable = true } }
 
 /** Zeigt das Onboarding, bis es fertig ist, danach die App. */
 @Composable
@@ -171,6 +194,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
     val isGerman = isGerman()
     val exercises = viewModel(key = "exercises $isGerman") { ExercisesViewModel(application.exercises, isGerman) }
     val gyms = viewModel { GymsViewModel(application.database.gymDao()) }
+    val plans = viewModel { PlansViewModel(application.plans) }
 
     // Eine Seite, die gerade wegschiebt, nimmt noch Tipper an. Blättern darf nur die aktuelle, sonst geht ein Doppeltipp zwei Seiten weit.
     fun NavBackStackEntry.isCurrent() = id == navController.currentBackStackEntry?.id
@@ -196,10 +220,13 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
                     val openSettings = { entry.open(SETTINGS_ROUTE) }
                     TabScreen(tab, openSettings) {
                         if (tab == Tab.TRAINING) {
-                            Row {
-                                Door(stringResource(R.string.exercises), exercises.catalog.collectAsState().value?.size, { numberText(it) }) { entry.open(EXERCISES_ROUTE) }
-                                Door(stringResource(R.string.gyms_and_devices), gyms.gyms.collectAsState().value?.size, { numberText(it) }) { entry.open(GYMS_ROUTE) }
-                            }
+                            val allPlans = plans.plans.collectAsState().value
+                            val planCount = plans.workouts.collectAsState().value?.let { workouts -> allPlans?.let { it.size + workouts.size } }
+                            val active = allPlans?.find { it.isActive }
+                            if (active != null) LinkRow(stringResource(R.string.plan_first), { entry.open(PLAN_ROUTE.replace("{id}", active.id)) }, value = active.name)
+                            LinkRow(stringResource(R.string.plans_and_workouts), { entry.open(PLANS_ROUTE) }, count = planCount)
+                            LinkRow(stringResource(R.string.exercises), { entry.open(EXERCISES_ROUTE) }, count = exercises.catalog.collectAsState().value?.size)
+                            LinkRow(stringResource(R.string.gyms_and_devices), { entry.open(GYMS_ROUTE) }, count = gyms.gyms.collectAsState().value?.size)
                         }
                     }
                 }
@@ -258,6 +285,108 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
                         onDelete = exercises::delete,
                         onBack = { entry.goBack() },
                     )
+                }
+            }
+            composable(PLANS_ROUTE) { entry ->
+                PlanListScreen(
+                    plans = plans.plans.collectAsState().value,
+                    workouts = plans.workouts.collectAsState().value,
+                    catalog = exercises.catalog.collectAsState().value,
+                    onBack = { entry.goBack() },
+                    onOpenPlan = { entry.open(PLAN_ROUTE.replace("{id}", it.id)) },
+                    onCreatePlan = { entry.open(PLAN_ROUTE.replace("{id}", newId())) },
+                    onOpenWorkout = { entry.open(workoutRoute(WORKOUT_ROUTE, it.id)) },
+                    onCreateWorkout = { entry.open(workoutRoute(WORKOUT_ROUTE, newId())) },
+                )
+            }
+            composable(PLAN_ROUTE) { entry ->
+                val id = checkNotNull(entry.arguments?.getString("id"))
+                val all = plans.plans.collectAsState().value ?: return@composable
+                val saved = rememberLast(all.find { it.id == id })
+                val plan = saved ?: newPlan(id, all)
+                PlanEditScreen(
+                    plan = plan,
+                    isNew = saved == null,
+                    catalog = exercises.catalog.collectAsState().value,
+                    onChange = { plans.change(plan, it) },
+                    onOpenDay = { day -> entry.open(workoutRoute(WORKOUT_ROUTE, day.id, plan.id)) },
+                    onAddDay = { entry.open(workoutRoute(WORKOUT_ROUTE, newId(), plan.id)) },
+                    onCopy = { name ->
+                        plans.copy(plan, name)
+                        entry.goBack()
+                    },
+                    onDelete = {
+                        plans.delete(plan)
+                        entry.goBack()
+                    },
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(WORKOUT_ROUTE, WorkoutArguments) { entry ->
+                val place = plans.place(entry) ?: return@composable
+                val workout = place.workout
+                WorkoutEditScreen(
+                    workout = workout,
+                    isInPlan = place.plan != null,
+                    isNew = place.isNew,
+                    catalog = exercises.catalog.collectAsState().value,
+                    onChange = { plans.change(workout, place.plan, it) },
+                    onOpenExercise = { entry.open(workoutRoute(GOAL_ROUTE, workout.id, place.plan?.id).replace("{exercise}", it.id)) },
+                    onAddExercise = { entry.open(workoutRoute(PICK_ROUTE, workout.id, place.plan?.id)) },
+                    onDelete = {
+                        plans.delete(workout)
+                        entry.goBack()
+                    },
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(GOAL_ROUTE, WorkoutArguments) { entry ->
+                val id = checkNotNull(entry.arguments?.getString("exercise"))
+                val place = plans.place(entry) ?: return@composable
+                val catalog = exercises.catalog.collectAsState().value ?: return@composable
+                val planned = rememberLast(place.workout.exercises.find { it.id == id }) ?: return@composable
+                fun change(change: (List<PlannedExercise>) -> List<PlannedExercise>) =
+                    plans.change(place.workout, place.plan) { it.copy(exercises = change(it.exercises)) }
+                GoalScreen(
+                    exercise = catalog[planned.exerciseId],
+                    goal = planned.goal,
+                    onChange = { newGoal -> change { all -> all.map { if (it.id == id) it.copy(goal = newGoal(it.goal)) else it } } },
+                    onReplace = { entry.open(workoutRoute(PICK_ROUTE, place.workout.id, place.plan?.id, replace = id)) },
+                    onRemove = {
+                        change { all -> all.filter { it.id != id } }
+                        entry.goBack()
+                    },
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(PICK_ROUTE, WorkoutArguments) { entry ->
+                val replace = entry.arguments?.getString("replace")
+                val place = plans.place(entry) ?: return@composable
+                var chosen by rememberSaveable { mutableStateOf(emptyList<String>()) }
+                fun change(change: (List<PlannedExercise>) -> List<PlannedExercise>) {
+                    plans.change(place.workout, place.plan) { it.copy(exercises = change(it.exercises)) }
+                    entry.goBack()
+                }
+                ExerciseListScreen(
+                    catalog = exercises.catalog.collectAsState().value,
+                    onBack = { entry.goBack() },
+                    onOpen = { exercise ->
+                        if (replace == null) {
+                            chosen = if (exercise.id in chosen) chosen - exercise.id else chosen + exercise.id
+                        } else {
+                            change { all -> all.map { if (it.id == replace) it.copy(exerciseId = exercise.id) else it } }
+                        }
+                    },
+                    onCreate = { name -> entry.open(OWN_EXERCISE_ROUTE.replace("id={id}&", "").replace("{name}", Uri.encode(name))) },
+                    title = stringResource(if (replace == null) R.string.exercises else R.string.exercise_swap),
+                    chosen = chosen.takeIf { replace == null },
+                ) {
+                    AnimatedVisibility(chosen.isNotEmpty(), enter = expandVertically(Motion.quick()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.quick()) + fadeOut(Motion.quick())) {
+                        MainButton(pluralStringResource(R.plurals.exercises_add, chosen.size, chosen.size)) {
+                            val added = chosen.map { PlannedExercise(newId(), it) }
+                            if (entry.isCurrent()) change { it + added }
+                        }
+                    }
                 }
             }
             composable(GYMS_ROUTE) { entry ->
@@ -328,6 +457,35 @@ private fun <T : Any> rememberLast(value: T?): T? {
     return last
 }
 
+private fun workoutRoute(route: String, id: String, plan: String? = null, replace: String? = null): String {
+    val optional = listOfNotNull(plan?.let { "plan=$it" }, replace?.let { "replace=$it" })
+    return route.substringBefore('?').replace("{id}", id) + if (optional.isEmpty()) "" else optional.joinToString("&", prefix = "?")
+}
+
+/** Das Workout einer Seite und der Plan, in dem es steht. */
+private class Place(val plan: Plan?, val workout: Workout, val isNew: Boolean)
+
+/** `null`, solange die Datenbank noch lädt. Was es noch nicht gibt, entsteht mit der ersten Änderung. */
+@Composable
+private fun PlansViewModel.place(entry: NavBackStackEntry): Place? {
+    val all = plans.collectAsState().value ?: return null
+    val single = workouts.collectAsState().value ?: return null
+    val id = checkNotNull(entry.arguments?.getString("id"))
+    val plan = entry.arguments?.getString("plan")?.let { planId -> all.find { it.id == planId } ?: newPlan(planId, all) }
+    val siblings = plan?.days ?: single
+    val saved = rememberLast(siblings.find { it.id == id })
+    val name = stringResource(if (plan == null) R.string.workout_next else R.string.day_next, siblings.size + 1)
+    return Place(plan, saved ?: Workout(id, name, plan?.freeWeekday()), isNew = saved == null)
+}
+
+/** Gibt es noch keinen aktiven Plan, ist es gleich dieser. */
+@Composable
+private fun newPlan(id: String, others: List<Plan>) = Plan(
+    id = id,
+    name = if (others.isEmpty()) stringResource(R.string.plan_first) else stringResource(R.string.plan_next, others.size + 1),
+    isActive = others.none { it.isActive },
+)
+
 /** Das erste Studio ist gleich der Standard. */
 @Composable
 private fun newGym(id: String, others: Int) =
@@ -343,9 +501,9 @@ private fun TabScreen(tab: Tab, onOpenSettings: () -> Unit, content: @Composable
             SettingsButton(onOpenSettings, Modifier.align(Alignment.TopEnd))
         }
         CompositionLocalProvider(LocalContentColor provides theme.colors.onPanel) {
-            Column(Modifier.fillMaxWidth().background(theme.colors.panel).padding(horizontal = 32.dp, vertical = 16.dp)) {
+            Column(Modifier.fillMaxWidth().background(theme.colors.panel).padding(horizontal = PageMargin, vertical = 8.dp)) {
                 content()
-                Text(stringResource(tab.emptyNote), Modifier.padding(vertical = 8.dp), LocalContentColor.current, style = theme.type.body)
+                if (tab.emptyNote != null) Text(stringResource(tab.emptyNote), Modifier.padding(vertical = 16.dp), LocalContentColor.current, style = theme.type.body)
             }
         }
     }

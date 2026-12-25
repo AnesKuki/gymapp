@@ -62,6 +62,12 @@ enum class Photo : Scene { TODAY, TRAINING, FOOD, PROGRESS, GYMS, SETTINGS }
 /** Ein Körper, dessen Muskeln warm werden: [hot] trainiert die Übung, [warm] hilft mit. */
 data class Body(val hot: Set<Muscle>, val warm: Set<Muscle> = emptySet()) : Scene
 
+/** Derselbe Körper als schmale Säule zwischen kühlem Stein. [fact] steht rechts daneben. */
+data class Pillar(val body: Body, val fact: String? = null) : Scene
+
+/** Die senkrechten Messlinien rechts vom Seitenrand, als Anteil der Breite. An ihnen stehen Bilder und Beschriftungen. */
+val Guides = listOf(120f, 260f, 340f).map { it / 412f }
+
 @Immutable
 data class AppColors(
     val background: Color,
@@ -69,6 +75,10 @@ data class AppColors(
     val panel: Color,
     val onPanel: Color,
     val accent: Color,
+    /** Für das, was gerade ruht. */
+    val stone: Color,
+    /** Leise Schrift auf [background]. */
+    val quiet: Color,
     val line: Color,
     val error: Color,
     /** Für alles, was glüht, von dunkel nach hell. */

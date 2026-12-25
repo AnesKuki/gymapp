@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -63,6 +64,8 @@ private val Ink = Color(0xFF181816)
 private val Ember = Color(0xFFFF4B05)
 private val DeepRed = Color(0xFF8E1A00)
 private val Peach = Color(0xFFFFC79C)
+private val Stone = Color(0xFF8C847D)
+private val DarkStone = Color(0xFF635C57)
 
 @OptIn(ExperimentalTextApi::class)
 private fun hostGrotesk(weight: FontWeight) = Font(
@@ -93,6 +96,8 @@ object Waermebild : AppTheme {
         panel = Ink,
         onPanel = Bone,
         accent = Ember,
+        stone = Stone,
+        quiet = DarkStone,
         line = Ink.copy(alpha = .13f),
         error = DeepRed,
         heat = listOf(DeepRed, Ember, Peach),
@@ -108,15 +113,10 @@ object Waermebild : AppTheme {
 
     override val shapes = AppShapes(control = RectangleShape, marker = RectangleShape, radio = CircleShape)
 
-    /** Vier Spalten mit feinen Linien, unten wärmer werdend. */
+    /** Vier ungleiche Messlinien, unten wärmer werdend. */
     override val pageBackground = Modifier.drawBehind {
         drawRect(Brush.verticalGradient(0f to Bone, .55f to Color(0xFFF3E9DC), 1f to Color(0xFFFFD3AE)))
-        val margin = 24.dp.toPx()
-        val column = (size.width - 2 * margin) / 4
-        repeat(5) { i ->
-            val x = margin + i * column
-            drawLine(colors.line, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
-        }
+        drawGuides(colors.line)
     }
 
     private val Photo.image
@@ -205,6 +205,11 @@ object Waermebild : AppTheme {
             }
         }
     }
+}
+
+/** Der Seitenrand und die [Guides]. */
+fun DrawScope.drawGuides(color: Color) = (listOf(24.dp.toPx()) + Guides.map { it * size.width }).forEach { x ->
+    drawLine(color, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
 }
 
 /** Das Bild kommt beim Öffnen langsam zur Ruhe. */

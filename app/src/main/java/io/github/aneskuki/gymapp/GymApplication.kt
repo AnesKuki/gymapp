@@ -4,8 +4,10 @@ import android.app.Application
 import androidx.room.Room
 import io.github.aneskuki.gymapp.data.AppDatabase
 import io.github.aneskuki.gymapp.exercises.ExerciseRepository
+import io.github.aneskuki.gymapp.plans.PlanRepository
 
 class GymApplication : Application() {
     val database by lazy { Room.databaseBuilder(this, AppDatabase::class.java, "gym.db").build() }
     val exercises by lazy { ExerciseRepository(assets, database.ownExerciseDao()) }
+    val plans by lazy { PlanRepository(database.planDao()) }
 }

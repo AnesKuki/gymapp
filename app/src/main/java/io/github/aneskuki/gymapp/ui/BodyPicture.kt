@@ -83,14 +83,17 @@ class Figure(val front: ImageBitmap, val back: ImageBitmap, private val colors: 
 
     /** Übungen mit demselben Hauptmuskel teilen sich ein fertiges Bild. Das spart beim Scrollen das Zeichnen der vielen Schichten. */
     fun thumb(body: Body, pixels: Int) = thumbs.getOrPut(body.hot to pixels) {
-        val view = body.view()
-        val height = pixels * 2.6f
         ImageBitmap(pixels, pixels).also { image ->
-            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(pixels.toFloat(), pixels.toFloat())) {
-                drawRect(colors.heat.last(), alpha = .5f)
-                drawFigure(if (view.isFront) front else back, view.isFront, colors, pixels / 2 - view.center * height, height) { if (it in body.hot) 1f else 0f }
-            }
+            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(pixels.toFloat(), pixels.toFloat())) { cutout(body, 1f) }
         }
+    }
+
+    /** Der Teil des Körpers, um den es in [body] geht, so breit wie die Fläche. */
+    fun DrawScope.cutout(body: Body, warmth: Float) {
+        val view = body.view()
+        val height = size.width * 2.6f
+        drawRect(lerp(colors.background, colors.heat.last(), .5f))
+        drawFigure(if (view.isFront) front else back, view.isFront, colors, size.height / 2 - view.center * height, height) { if (it in body.hot) warmth else 0f }
     }
 }
 
@@ -148,6 +151,15 @@ fun BodyPicture(body: Body, visible: Dp, modifier: Modifier) {
 fun MuscleThumb(figure: Figure, body: Body, size: Dp) {
     val pixels = with(LocalDensity.current) { size.roundToPx() }
     Image(remember(figure, body, pixels) { figure.thumb(body, pixels) }, contentDescription = null, Modifier.size(size))
+}
+
+/** Ein größerer Ausschnitt, dessen Muskeln beim Erscheinen langsam warm werden. */
+@Composable
+fun WarmingBody(figure: Figure, body: Body, modifier: Modifier) {
+    var isOn by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { isOn = true }
+    val warmth = animateFloatAsState(if (isOn) 1f else 0f, tween(900, delayMillis = 250, easing = Motion.EaseOut))
+    Canvas(modifier.keepDrawn().clipToBounds()) { with(figure) { cutout(body, warmth.value) } }
 }
 
 /** Hebt das fertige Bild auf. Der Körper besteht aus vielen Schichten, die sonst bei jedem Scrollen neu entstehen. */

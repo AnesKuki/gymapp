@@ -1,7 +1,9 @@
 package io.github.aneskuki.gymapp.exercises
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -29,6 +32,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,14 +61,27 @@ import io.github.aneskuki.gymapp.ui.SearchField
 import io.github.aneskuki.gymapp.ui.SecondButton
 import io.github.aneskuki.gymapp.ui.SkeletonLine
 import io.github.aneskuki.gymapp.ui.SmallText
+import io.github.aneskuki.gymapp.ui.crossfade
+import io.github.aneskuki.gymapp.ui.glow
 import io.github.aneskuki.gymapp.ui.muscles
 import io.github.aneskuki.gymapp.ui.rememberFigure
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import io.github.aneskuki.gymapp.ui.theme.Body
 
-/** [catalog] ist `null`, solange die Übungen laden. [onCreate] bekommt mit, wonach gerade gesucht wurde. */
+/**
+ * [catalog] ist `null`, solange die Übungen laden. [onCreate] bekommt mit, wonach gerade gesucht wurde. Mit [chosen]
+ * hakt ein Tipp die Übung an oder ab, statt sie zu öffnen.
+ */
 @Composable
-fun ExerciseListScreen(catalog: ExerciseCatalog?, onBack: () -> Unit, onOpen: (Exercise) -> Unit, onCreate: (String) -> Unit) {
+fun ExerciseListScreen(
+    catalog: ExerciseCatalog?,
+    onBack: () -> Unit,
+    onOpen: (Exercise) -> Unit,
+    onCreate: (String) -> Unit,
+    title: String = stringResource(R.string.exercises),
+    chosen: Collection<String>? = null,
+    mainButton: @Composable ColumnScope.() -> Unit = {},
+) {
     var text by rememberSaveable { mutableStateOf("") }
     var area by rememberSaveable { mutableStateOf<FocusArea?>(null) }
     var gear by rememberSaveable { mutableStateOf<Gear?>(null) }
@@ -72,11 +91,14 @@ fun ExerciseListScreen(catalog: ExerciseCatalog?, onBack: () -> Unit, onOpen: (E
     val figure = rememberFigure()
 
     ListPage(
-        title = stringResource(R.string.exercises),
+        title = title,
         onBack = onBack,
         // Der gefilterte Bereich glüht am Körper.
         scene = Body(hot = area?.muscles ?: Muscle.entries.toSet()),
-        buttons = { SecondButton(stringResource(R.string.exercise_create)) { onCreate(text.trim()) } },
+        buttons = {
+            mainButton()
+            SecondButton(stringResource(R.string.exercise_create)) { onCreate(text.trim()) }
+        },
     ) { row ->
         item(key = "search") {
             Column(row.padding(bottom = 8.dp)) {
@@ -88,10 +110,10 @@ fun ExerciseListScreen(catalog: ExerciseCatalog?, onBack: () -> Unit, onOpen: (E
             found == null -> item(key = "loading") { LoadingRows(row) }
             found.isEmpty() -> item(key = "none") { GlidingRow(row, filters) { Note(stringResource(R.string.exercises_none)) } }
             // Beim Suchen zählt nur, wie gut es passt.
-            text.isNotBlank() -> items(found, key = { it.id }) { GlidingRow(row, filters) { ExerciseRow(it, figure, onOpen) } }
+            text.isNotBlank() -> items(found, key = { it.id }) { GlidingRow(row, filters) { ExerciseRow(it, figure, chosen, onOpen) } }
             else -> found.groupBy { it.group }.forEach { (group, exercises) ->
                 item(key = group) { GlidingRow(row, filters) { GroupTitle(stringResource(group.label)) } }
-                items(exercises, key = { it.id }) { GlidingRow(row, filters) { ExerciseRow(it, figure, onOpen) } }
+                items(exercises, key = { it.id }) { GlidingRow(row, filters) { ExerciseRow(it, figure, chosen, onOpen) } }
             }
         }
     }
@@ -156,15 +178,27 @@ private fun Transition<Filter?>.Options(filter: Filter, content: @Composable () 
 private val ThumbSize = 72.dp
 
 @Composable
-private fun ExerciseRow(exercise: Exercise, figure: Figure, onOpen: (Exercise) -> Unit) {
+private fun ExerciseRow(exercise: Exercise, figure: Figure, chosen: Collection<String>?, onOpen: (Exercise) -> Unit) {
     // Bei Ausdauer und Dehnen sagt das mehr als das Gerät.
     val kind = when (exercise.movement) {
         Movement.CARDIO, Movement.STRETCH -> exercise.movement.label
         else -> exercise.gear.label
     }
     val theme = AppTheme.current
+    val haptics = LocalHapticFeedback.current
+    val isChosen = chosen != null && exercise.id in chosen
+    val heat by animateFloatAsState(if (isChosen) 1f else 0f, Motion.quick())
+    val glow = glow()
+    val tap = if (chosen == null) {
+        Modifier.clickable(role = Role.Button) { onOpen(exercise) }
+    } else {
+        Modifier.toggleable(isChosen, role = Role.Checkbox) {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            onOpen(exercise)
+        }
+    }
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(exercise) }.heightIn(min = 84.dp).padding(vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().then(tap).drawBehind { drawRect(glow, alpha = heat) }.heightIn(min = 84.dp).padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -173,7 +207,13 @@ private fun ExerciseRow(exercise: Exercise, figure: Figure, onOpen: (Exercise) -
             Text(exercise.name(isGerman()), style = theme.type.section, color = theme.colors.onBackground)
             SmallText(stringResource(R.string.exercise_summary, mainMuscles(exercise), stringResource(kind)))
         }
-        Icon(painterResource(R.drawable.ic_forward), contentDescription = null, tint = theme.colors.accent)
+        if (chosen == null) {
+            Icon(painterResource(R.drawable.ic_forward), contentDescription = null, tint = theme.colors.accent)
+        } else {
+            AnimatedContent(isChosen, Modifier.padding(end = 12.dp), transitionSpec = { crossfade() }) {
+                Icon(painterResource(if (it) R.drawable.ic_check else R.drawable.ic_add), contentDescription = null, tint = theme.colors.onBackground)
+            }
+        }
     }
 }
 

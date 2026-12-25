@@ -129,15 +129,16 @@ interface GymDao {
 }
 
 @Database(
-    entities = [SavedProfile::class, OwnExercise::class, Gym::class, GymDevice::class],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    entities = [SavedProfile::class, OwnExercise::class, Gym::class, GymDevice::class, PlanRow::class, WorkoutRow::class, PlannedExerciseRow::class],
+    version = 4,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 @TypeConverters(EnumSets::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun profileDao(): ProfileDao
     abstract fun ownExerciseDao(): OwnExerciseDao
     abstract fun gymDao(): GymDao
+    abstract fun planDao(): PlanDao
 }
 
 /** Speichert Mehrfachauswahlen als Namen mit Komma dazwischen. */

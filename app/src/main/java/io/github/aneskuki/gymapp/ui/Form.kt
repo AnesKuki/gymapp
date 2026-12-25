@@ -143,7 +143,7 @@ fun CoverPage(
         CoverBackground(scene, coverHeight) { titleHeight - scroll.value + bounce.offset() }
         Column(Modifier.fillMaxSize().imePadding()) {
             Column(Modifier.weight(1f).statusBarsPadding().bouncyScroll(scroll, bounce).padding(bottom = 24.dp)) {
-                CoverTitle(title, onBack, coverHeight) { titleHeight = it }
+                CoverTitle(title, onBack, scene, coverHeight) { titleHeight = it }
                 Column(Modifier.padding(horizontal = PageMargin), content = content)
             }
             footer()
@@ -180,7 +180,7 @@ fun ListPage(title: String, onBack: () -> Unit, scene: Scene, buttons: @Composab
                 contentPadding = PaddingValues(bottom = 24.dp),
                 overscrollEffect = null,
             ) {
-                item { Column(bounce.row) { CoverTitle(title, onBack, CoverHeight) { titleHeight = it } } }
+                item { Column(bounce.row) { CoverTitle(title, onBack, scene, CoverHeight) { titleHeight = it } } }
                 content(bounce.row.padding(horizontal = PageMargin))
             }
             AnimatedVisibility(!isTyping, enter = expandVertically(Motion.quick()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.quick()) + fadeOut(Motion.quick())) {
@@ -210,7 +210,7 @@ private fun PageHeader(title: String, onBack: (() -> Unit)?, position: String) {
 }
 
 @Composable
-private fun BottomBar(buttons: @Composable ColumnScope.() -> Unit) {
+fun BottomBar(buttons: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.padding(horizontal = PageMargin, vertical = 8.dp), content = buttons)
     SystemBarStrip()
 }
@@ -232,12 +232,21 @@ fun SecondButton(label: String, onClick: () -> Unit) {
     BottomButton(label, onClick, background = Color.Transparent, content = AppTheme.current.colors.onBackground)
 }
 
+/** Mit Rahmen, für etwas Neues mitten auf der Seite. */
+@Composable
+fun OutlineButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val theme = AppTheme.current
+    BottomButton(label, onClick, background = theme.colors.background, content = theme.colors.onBackground, modifier) {
+        border(1.dp, theme.colors.onBackground, theme.shapes.control)
+    }
+}
+
 /** Fragt nach und löscht erst beim zweiten Tipp. */
 @Composable
-fun DeleteButton(onDelete: () -> Unit) {
+fun DeleteButton(label: String = stringResource(R.string.delete), sureLabel: String = stringResource(R.string.delete_sure), onDelete: () -> Unit) {
     var isSure by rememberSaveable { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
-    SecondButton(stringResource(if (isSure) R.string.delete_sure else R.string.delete)) {
+    SecondButton(if (isSure) sureLabel else label) {
         if (isSure) {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             onDelete()
@@ -247,13 +256,21 @@ fun DeleteButton(onDelete: () -> Unit) {
 }
 
 @Composable
-private fun BottomButton(label: String, onClick: () -> Unit, background: Color, content: Color) {
+private fun BottomButton(
+    label: String,
+    onClick: () -> Unit,
+    background: Color,
+    content: Color,
+    modifier: Modifier = Modifier,
+    frame: Modifier.() -> Modifier = { this },
+) {
     val theme = AppTheme.current
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
             .background(background, theme.shapes.control)
+            .frame()
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,

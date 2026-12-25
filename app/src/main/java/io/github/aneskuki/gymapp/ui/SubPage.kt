@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.onboarding.numberText
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import io.github.aneskuki.gymapp.ui.theme.Scene
 
@@ -101,13 +103,21 @@ fun GroupTitle(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier.padding(top = 32.dp, bottom = 8.dp).semantics { heading() }, LocalContentColor.current, style = AppTheme.current.type.large)
 }
 
-/** Kleine Beschriftung mit der Marke des Themes davor. */
+/** Steht die Marke um so viel weiter links, liegt sie mittig auf einer Messlinie. */
+val MarkerHalf = 4.dp
+
+/** Kleine Beschriftung mit der Marke des Themes davor. Mit [isOneLine] wird sie lieber kleiner, als umzubrechen. */
 @Composable
-fun MarkedLabel(text: String, modifier: Modifier = Modifier) {
+fun MarkedLabel(text: String, modifier: Modifier = Modifier, marker: Color = AppTheme.current.colors.accent, isOneLine: Boolean = false) {
     val theme = AppTheme.current
     Row(modifier, Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).background(theme.colors.accent, theme.shapes.marker))
-        Text(text, style = theme.type.label, color = LocalContentColor.current)
+        Box(Modifier.size(MarkerHalf * 2).background(marker, theme.shapes.marker))
+        BasicText(
+            text = text,
+            style = theme.type.label.copy(color = LocalContentColor.current),
+            maxLines = if (isOneLine) 1 else Int.MAX_VALUE,
+            autoSize = if (isOneLine) TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = theme.type.label.fontSize) else null,
+        )
     }
 }
 
@@ -120,9 +130,9 @@ fun Value(label: String, value: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Zeile, die eine andere Seite öffnet, auf Wunsch mit dem jetzigen Wert. */
+/** Zeile, die eine andere Seite öffnet, auf Wunsch mit dem jetzigen Wert oder der Anzahl dahinter. Die Anzahl zählt hoch, vorgelesen wird sofort der Endwert. */
 @Composable
-fun LinkRow(label: String, onClick: () -> Unit, value: String? = null, style: TextStyle = AppTheme.current.type.large) {
+fun LinkRow(label: String, onClick: () -> Unit, value: String? = null, count: Int? = null, style: TextStyle = AppTheme.current.type.large) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -136,6 +146,15 @@ fun LinkRow(label: String, onClick: () -> Unit, value: String? = null, style: Te
             Text(label, style = style, color = LocalContentColor.current, modifier = Modifier.weight(1f))
         } else {
             Value(label, value, Modifier.weight(1f))
+        }
+        if (count != null) {
+            val total = numberText(count)
+            Text(
+                text = numberText(countUp(count)),
+                modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(total) },
+                color = LocalContentColor.current,
+                style = style.copy(fontFeatureSettings = "tnum"),
+            )
         }
         Icon(painterResource(R.drawable.ic_forward), contentDescription = null, tint = AppTheme.current.colors.accent)
     }

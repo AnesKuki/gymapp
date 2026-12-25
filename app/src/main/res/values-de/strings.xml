@@ -6,7 +6,6 @@
     <string name="tab_progress">Verlauf</string>
 
     <string name="empty_today">Noch leer. Hier siehst du bald Training, Essen und Schlaf auf einen Blick.</string>
-    <string name="empty_training">Noch kein Plan. Hier startest du bald dein Training.</string>
     <string name="empty_food">Noch nichts eingetragen. Hier zählst du bald Kalorien und Protein.</string>
     <string name="empty_progress">Noch keine Einheiten. Hier siehst du bald, wie du dich steigerst.</string>
 
@@ -272,4 +271,52 @@
     <string name="device_crosstrainer">Crosstrainer</string>
     <string name="device_rowing_ergometer">Ruderergometer</string>
     <string name="device_stair_climber">Treppensteiger</string>
+
+    <string name="plans">Pläne</string>
+    <string name="plans_and_workouts">Pläne und Workouts</string>
+    <string name="plan_first">Mein Plan</string>
+    <string name="plan_next">Plan %1$d</string>
+    <string name="plan_new">Neuer Plan</string>
+    <string name="plan_none">Noch kein Plan</string>
+    <string name="plans_empty">Stell dir Trainingstage zusammen. Für zwischendurch gibt es einzelne Workouts.</string>
+    <string name="plan_empty">Noch keine Trainingstage. Füg den ersten hinzu.</string>
+    <string name="plan_active">Aktiv</string>
+    <string name="plan_use">Aktiver Plan</string>
+    <string name="plan_copy">Kopie anlegen</string>
+    <string name="plan_copy_name">%1$s Kopie</string>
+    <string name="day_add">Trainingstag hinzufügen</string>
+    <string name="day_next">Tag %1$d</string>
+    <string name="weekday">Wochentag</string>
+    <string name="weekday_none">Kein fester Tag</string>
+    <string name="workouts_own">Eigene Workouts</string>
+    <string name="workout_new">Neues Workout</string>
+    <string name="workout_next">Workout %1$d</string>
+    <string name="workout_empty">Noch leer. Such dir Übungen aus. Sätze, Wiederholungen und Pausen stellst du danach ein.</string>
+    <string name="exercise_add">Übung hinzufügen</string>
+    <string name="exercise_replace">Durch andere Übung ersetzen</string>
+    <string name="exercise_swap">Übung tauschen</string>
+    <string name="exercise_remove">Aus dem Workout entfernen</string>
+    <string name="remove_sure">Wirklich entfernen?</string>
+    <string name="exercise_deleted">Gelöschte Übung</string>
+    <string name="goal_summary">%1$d × %2$s, Pause %3$s</string>
+    <string name="sets">Sätze</string>
+    <string name="reps_min">Wiederholungen von</string>
+    <string name="reps_max">Wiederholungen bis</string>
+    <string name="rest">Pause</string>
+    <string name="less">%1$s: weniger</string>
+    <string name="more">%1$s: mehr</string>
+    <string name="move_up">Nach oben</string>
+    <string name="move_down">Nach unten</string>
+    <plurals name="days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <plurals name="exercise_count">
+        <item quantity="one">%d Übung</item>
+        <item quantity="other">%d Übungen</item>
+    </plurals>
+    <plurals name="exercises_add">
+        <item quantity="one">%d Übung hinzufügen</item>
+        <item quantity="other">%d Übungen hinzufügen</item>
+    </plurals>
 </resources>
