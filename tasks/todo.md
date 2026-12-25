@@ -78,7 +78,7 @@ Kalorien- und Proteinziel nach SPEC Abschnitt 4, Startwerte dabei gegen Quellen 
 - [x] Onboarding bis Zielwerte läuft
 - [x] Deutsche Übungsnamen stichprobenartig vom Nutzer geprüft
 
-### [ ] Aufgabe 7: Studios und Geräte
+### [x] Aufgabe 7: Studios und Geräte
 - [x] Zwei Studios mit eigenen Geräten und Gewichtsstufen sind anlegbar
 - [x] Sitzhöhe, Lehne und Polster sind pro Gerät speicherbar
 - [x] Eine Vorlage „typisches Studio“ spart das Eintippen
