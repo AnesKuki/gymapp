@@ -7,6 +7,9 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.aneskuki.gymapp.domain.exercise.Gear
 import io.github.aneskuki.gymapp.domain.exercise.Movement
+import io.github.aneskuki.gymapp.domain.gym.Device
+import io.github.aneskuki.gymapp.domain.gym.SeatSettings
+import io.github.aneskuki.gymapp.domain.gym.WeightSteps
 import io.github.aneskuki.gymapp.domain.profile.FocusArea
 import io.github.aneskuki.gymapp.domain.profile.Goal
 import kotlinx.coroutines.flow.first
@@ -64,6 +67,51 @@ class AppDatabaseTest {
         val own = OwnExercise("a", "Zugturm", FocusArea.BACK, Movement.PULL, Gear.MACHINE)
         database.ownExerciseDao().save(own)
         assertEquals(listOf(own), database.ownExerciseDao().all().first())
+        database.close()
+    }
+
+    @Test
+    fun `an update from version 2 keeps own exercises and adds gyms`() = runBlocking {
+        createOld("gyms.db", version = 2) { old ->
+            val exercise = ContentValues().apply {
+                put("id", "a")
+                put("name", "Zugturm")
+                put("area", "BACK")
+                put("movement", "PULL")
+                put("gear", "MACHINE")
+            }
+            old.insertOrThrow("own_exercise", null, exercise)
+        }
+
+        val database = Room.databaseBuilder(context, AppDatabase::class.java, "gyms.db").build()
+        assertEquals(listOf(OwnExercise("a", "Zugturm", FocusArea.BACK, Movement.PULL, Gear.MACHINE)), database.ownExerciseDao().all().first())
+        assertEquals(emptyList<GymWithDevices>(), database.gymDao().all().first())
+        database.close()
+    }
+
+    @Test
+    fun `each gym has its own devices, and only one is the default`() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        val dao = database.gymDao()
+        val north = Gym("n", "Nord", isDefault = true)
+        val west = Gym("w", "West", isDefault = true)
+        val press = GymDevice("n", Device.LEG_PRESS.name, weights = WeightSteps(5.0, 200.0, 5.0), seat = SeatSettings(seat = 4, pad = 3))
+        val bench = GymDevice("n", Device.BENCH.name)
+        dao.save(north, listOf(press, bench))
+        dao.save(west, listOf(press.copy(gymId = "w", weights = WeightSteps(10.0, 300.0, 10.0), seat = SeatSettings())))
+
+        // Umbenennen darf die Geräte nicht mitnehmen.
+        dao.save(north.copy(name = "Nordbad", isDefault = false), emptyList())
+        val (first, second) = dao.all().first()
+        assertEquals(west, first.gym)
+        assertEquals(WeightSteps(10.0, 300.0, 10.0), first.devices.single().weights)
+        assertEquals(Gym("n", "Nordbad", isDefault = false), second.gym)
+        assertEquals(setOf(press, bench), second.devices.toSet())
+
+        dao.delete(second.gym)
+        assertEquals(listOf(first), dao.all().first())
+        dao.save(north, emptyList())
+        assertEquals(emptyList<GymDevice>(), dao.all().first().single { it.gym.id == "n" }.devices)
         database.close()
     }
 }

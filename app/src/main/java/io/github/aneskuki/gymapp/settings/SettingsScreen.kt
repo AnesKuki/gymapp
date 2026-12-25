@@ -45,7 +45,7 @@ private enum class AppLanguage(val tag: String, @param:StringRes val label: Int)
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenProfile: () -> Unit, onOpenHealth: () -> Unit, onOpenClaudeExport: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenProfile: () -> Unit, onOpenGyms: () -> Unit, onOpenHealth: () -> Unit, onOpenClaudeExport: () -> Unit) {
     val theme = AppTheme.current
     SubPage(stringResource(R.string.settings), onBack) {
         Text(
@@ -57,6 +57,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenProfile: () -> Unit, onOpenHealth: 
         LanguageChoice()
         Column(Modifier.padding(top = 32.dp)) {
             LinkRow(stringResource(R.string.profile), onOpenProfile)
+            LinkRow(stringResource(R.string.gyms_and_devices), onOpenGyms)
             LinkRow(stringResource(R.string.health), onOpenHealth)
             LinkRow(stringResource(R.string.claude_export), onOpenClaudeExport)
         }

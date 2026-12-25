@@ -3,16 +3,23 @@ package io.github.aneskuki.gymapp.data
 import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
+import androidx.room.Delete
 import androidx.room.Embedded
 import androidx.room.Entity
+import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Relation
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.Upsert
 import io.github.aneskuki.gymapp.domain.exercise.Gear
 import io.github.aneskuki.gymapp.domain.exercise.Movement
+import io.github.aneskuki.gymapp.domain.gym.Device
+import io.github.aneskuki.gymapp.domain.gym.SeatSettings
+import io.github.aneskuki.gymapp.domain.gym.WeightSteps
 import io.github.aneskuki.gymapp.domain.profile.Complaint
 import io.github.aneskuki.gymapp.domain.profile.Equipment
 import io.github.aneskuki.gymapp.domain.profile.FocusArea
@@ -59,15 +66,78 @@ interface OwnExerciseDao {
     suspend fun delete(id: String)
 }
 
+/** Ein Studio oder das Training zu Hause. */
+@Entity(tableName = "gym")
+data class Gym(@PrimaryKey val id: String, val name: String, val isDefault: Boolean)
+
+/**
+ * Ein Gerät in einem Studio. Bei bekannten Geräten ist die [id] der Name aus [Device], bei eigenen zufällig.
+ * Gibt es ein Gerät nicht mehr, bleibt es mit [isThere] gleich `false` stehen und behält so seine Einstellungen.
+ */
+@Entity(
+    tableName = "gym_device",
+    primaryKeys = ["gymId", "id"],
+    foreignKeys = [ForeignKey(entity = Gym::class, parentColumns = ["id"], childColumns = ["gymId"], onDelete = ForeignKey.CASCADE)],
+)
+data class GymDevice(
+    val gymId: String,
+    val id: String,
+    /** Leer bei bekannten Geräten, die haben einen Namen je Sprache. */
+    val ownName: String = "",
+    val isThere: Boolean = true,
+    /** `null` bei Geräten ohne Gewichte. */
+    @Embedded val weights: WeightSteps? = null,
+    @Embedded val seat: SeatSettings = SeatSettings(),
+) {
+    /** `null` bei eigenen Geräten. */
+    val kind get() = Device.entries.find { it.name == id }
+}
+
+data class GymWithDevices(
+    @Embedded val gym: Gym,
+    @Relation(parentColumn = "id", entityColumn = "gymId") val devices: List<GymDevice>,
+)
+
+@Dao
+interface GymDao {
+    @Transaction
+    @Query("SELECT * FROM gym ORDER BY isDefault DESC, name COLLATE NOCASE")
+    fun all(): Flow<List<GymWithDevices>>
+
+    /** Höchstens ein Studio ist der Standard, deshalb verliert ihn das bisherige. */
+    @Transaction
+    suspend fun save(gym: Gym, devices: List<GymDevice>) {
+        if (gym.isDefault) clearDefault()
+        save(gym)
+        save(devices)
+    }
+
+    @Query("UPDATE gym SET isDefault = 0")
+    suspend fun clearDefault()
+
+    @Upsert
+    suspend fun save(gym: Gym)
+
+    @Upsert
+    suspend fun save(devices: List<GymDevice>)
+
+    @Delete
+    suspend fun delete(gym: Gym)
+
+    @Delete
+    suspend fun delete(device: GymDevice)
+}
+
 @Database(
-    entities = [SavedProfile::class, OwnExercise::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    entities = [SavedProfile::class, OwnExercise::class, Gym::class, GymDevice::class],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @TypeConverters(EnumSets::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun profileDao(): ProfileDao
     abstract fun ownExerciseDao(): OwnExerciseDao
+    abstract fun gymDao(): GymDao
 }
 
 /** Speichert Mehrfachauswahlen als Namen mit Komma dazwischen. */

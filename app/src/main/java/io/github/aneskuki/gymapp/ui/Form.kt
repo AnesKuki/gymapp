@@ -180,6 +180,20 @@ fun SecondButton(label: String, onClick: () -> Unit) {
     BottomButton(label, onClick, background = Color.Transparent, content = AppTheme.current.colors.onBackground)
 }
 
+/** Fragt nach und löscht erst beim zweiten Tipp. */
+@Composable
+fun DeleteButton(onDelete: () -> Unit) {
+    var isSure by rememberSaveable { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+    SecondButton(stringResource(if (isSure) R.string.delete_sure else R.string.delete)) {
+        if (isSure) {
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            onDelete()
+        }
+        isSure = true
+    }
+}
+
 @Composable
 private fun BottomButton(label: String, onClick: () -> Unit, background: Color, content: Color) {
     val theme = AppTheme.current
@@ -327,6 +341,33 @@ fun CheckRow(label: String, isChecked: Boolean, onChange: (Boolean) -> Unit) {
     MarkedRow(label, null, Modifier.toggleable(isChecked, role = Role.Checkbox) { tick(); onChange(it) }) {
         Marker(isChecked, theme.shapes.marker)
     }
+}
+
+/** Wie [CheckRow], aber mit [onOpen] hakt nur das Kästchen ab und der Rest der Zeile öffnet eine andere Seite. */
+@Composable
+fun CheckLinkRow(label: String, hint: String?, isChecked: Boolean, onChange: (Boolean) -> Unit, onOpen: (() -> Unit)?) {
+    val theme = AppTheme.current
+    val tick = rememberTick()
+    val toggle = Modifier.toggleable(isChecked, role = Role.Checkbox) { tick(); onChange(it) }
+    Row(
+        modifier = Modifier.fillMaxWidth().then(if (onOpen == null) toggle else Modifier.clickable(role = Role.Button, onClick = onOpen)).heightIn(min = 60.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(48.dp).then(if (onOpen == null) Modifier else toggle.semantics { contentDescription = label }),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Marker(isChecked, theme.shapes.marker)
+        }
+        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+            Text(label, style = theme.type.body, color = theme.colors.onBackground)
+            AnimatedContent(hint, transitionSpec = { crossfade() }) { if (it != null) SmallText(it) }
+        }
+        AnimatedVisibility(onOpen != null, enter = fadeIn(Motion.quick()), exit = fadeOut(Motion.quick())) {
+            Icon(painterResource(R.drawable.ic_forward), contentDescription = null, tint = theme.colors.onBackground)
+        }
+    }
+    HorizontalDivider(color = theme.colors.line)
 }
 
 @Composable

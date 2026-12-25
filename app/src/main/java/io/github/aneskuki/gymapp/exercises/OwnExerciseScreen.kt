@@ -15,12 +15,12 @@ import io.github.aneskuki.gymapp.domain.exercise.Gear
 import io.github.aneskuki.gymapp.domain.exercise.Movement
 import io.github.aneskuki.gymapp.domain.profile.FocusArea
 import io.github.aneskuki.gymapp.onboarding.label
+import io.github.aneskuki.gymapp.ui.DeleteButton
 import io.github.aneskuki.gymapp.ui.FormPage
 import io.github.aneskuki.gymapp.ui.MainButton
 import io.github.aneskuki.gymapp.ui.MissingChoice
 import io.github.aneskuki.gymapp.ui.NameField
 import io.github.aneskuki.gymapp.ui.OneOf
-import io.github.aneskuki.gymapp.ui.SecondButton
 import io.github.aneskuki.gymapp.ui.SectionTitle
 import io.github.aneskuki.gymapp.ui.rememberAnswers
 import java.util.UUID
@@ -35,7 +35,6 @@ fun OwnExerciseScreen(exercise: Exercise?, suggestedName: String, onSave: (OwnEx
     var area by rememberSaveable { mutableStateOf(exercise?.areas?.first()) }
     var movement by rememberSaveable { mutableStateOf(exercise?.movement) }
     var gear by rememberSaveable { mutableStateOf(exercise?.gear) }
-    var isSureToDelete by rememberSaveable { mutableStateOf(false) }
 
     val haptics = LocalHapticFeedback.current
     val answers = rememberAnswers(
@@ -58,13 +57,9 @@ fun OwnExerciseScreen(exercise: Exercise?, suggestedName: String, onSave: (OwnEx
                 }
             }
             if (exercise != null) {
-                SecondButton(stringResource(if (isSureToDelete) R.string.delete_sure else R.string.delete)) {
-                    if (isSureToDelete) {
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onDelete(id)
-                        onBack()
-                    }
-                    isSureToDelete = true
+                DeleteButton {
+                    onDelete(id)
+                    onBack()
                 }
             }
         },

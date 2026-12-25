@@ -79,12 +79,12 @@ Kalorien- und Proteinziel nach SPEC Abschnitt 4, Startwerte dabei gegen Quellen 
 - [x] Deutsche Übungsnamen stichprobenartig vom Nutzer geprüft
 
 ### [ ] Aufgabe 7: Studios und Geräte
-- [ ] Zwei Studios mit eigenen Geräten und Gewichtsstufen sind anlegbar
-- [ ] Sitzhöhe, Lehne und Polster sind pro Gerät speicherbar
-- [ ] Eine Vorlage „typisches Studio“ spart das Eintippen
+- [x] Zwei Studios mit eigenen Geräten und Gewichtsstufen sind anlegbar
+- [x] Sitzhöhe, Lehne und Polster sind pro Gerät speicherbar
+- [x] Eine Vorlage „typisches Studio“ spart das Eintippen
 - **Prüfen:** Studio aus Vorlage anlegen und ein Gerät entfernen
 - **Braucht:** 6 · **Umfang:** M
-- **Dateien:** `gyms/GymRepository.kt`, `gyms/GymEditScreen.kt`, `domain/gym/Equipment.kt`
+- **Dateien:** `gyms/GymScreen.kt`, `gyms/DeviceScreen.kt`, `domain/gym/Device.kt`
 
 ### [ ] Aufgabe 8: Pläne und eigene Workouts
 - [ ] Plan mit Tagen, Übungen, Sätzen, Wiederholungsbereich und Pause ist erstellbar

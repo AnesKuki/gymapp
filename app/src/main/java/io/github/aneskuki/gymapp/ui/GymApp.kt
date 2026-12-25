@@ -68,7 +68,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.aneskuki.gymapp.GymApplication
 import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.data.Gym
+import io.github.aneskuki.gymapp.data.GymDevice
+import io.github.aneskuki.gymapp.data.GymWithDevices
 import io.github.aneskuki.gymapp.domain.exercise.Exercise
+import io.github.aneskuki.gymapp.domain.gym.Device
 import io.github.aneskuki.gymapp.domain.profile.OnboardingStep
 import io.github.aneskuki.gymapp.domain.profile.Profile
 import io.github.aneskuki.gymapp.exchange.ClaudeExportScreen
@@ -77,6 +81,10 @@ import io.github.aneskuki.gymapp.exercises.ExerciseScreen
 import io.github.aneskuki.gymapp.exercises.ExercisesViewModel
 import io.github.aneskuki.gymapp.exercises.OwnExerciseScreen
 import io.github.aneskuki.gymapp.exercises.isGerman
+import io.github.aneskuki.gymapp.gyms.DeviceScreen
+import io.github.aneskuki.gymapp.gyms.GymListScreen
+import io.github.aneskuki.gymapp.gyms.GymScreen
+import io.github.aneskuki.gymapp.gyms.GymsViewModel
 import io.github.aneskuki.gymapp.health.HealthScreen
 import io.github.aneskuki.gymapp.onboarding.OnboardingScreen
 import io.github.aneskuki.gymapp.onboarding.ProfileEditScreen
@@ -87,6 +95,7 @@ import io.github.aneskuki.gymapp.settings.ProfileScreen
 import io.github.aneskuki.gymapp.settings.SettingsScreen
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import kotlinx.coroutines.launch
+import java.util.UUID
 import kotlin.math.sign
 
 private enum class Tab(val route: String, @param:StringRes val label: Int, @param:StringRes val emptyNote: Int) {
@@ -105,9 +114,13 @@ private const val CLAUDE_EXPORT_ROUTE = "claude_export"
 private const val EXERCISES_ROUTE = "exercises"
 private const val EXERCISE_ROUTE = "exercise/{id}"
 private const val OWN_EXERCISE_ROUTE = "own_exercise?id={id}&name={name}"
+private const val GYMS_ROUTE = "gyms"
+private const val GYM_ROUTE = "gym/{id}"
+private const val DEVICE_ROUTE = "gym/{id}/device/{device}"
 
 /** Hier stehen unten Knöpfe und manchmal die Tastatur, deshalb fehlen die Tabs. */
-private val RoutesWithoutTabs = setOf(PROFILE_EDIT_ROUTE, EXERCISES_ROUTE, EXERCISE_ROUTE, OWN_EXERCISE_ROUTE)
+private val RoutesWithoutTabs =
+    setOf(PROFILE_EDIT_ROUTE, EXERCISES_ROUTE, EXERCISE_ROUTE, OWN_EXERCISE_ROUTE, GYMS_ROUTE, GYM_ROUTE, DEVICE_ROUTE)
 
 /** Zeigt das Onboarding, bis es fertig ist, danach die App. */
 @Composable
@@ -156,6 +169,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
     val application = LocalContext.current.applicationContext as GymApplication
     val isGerman = isGerman()
     val exercises = viewModel(key = "exercises $isGerman") { ExercisesViewModel(application.exercises, isGerman) }
+    val gyms = viewModel { GymsViewModel(application.database.gymDao()) }
 
     // Eine Seite, die gerade wegschiebt, nimmt noch Tipper an. Blättern darf nur die aktuelle, sonst geht ein Doppeltipp zwei Seiten weit.
     fun NavBackStackEntry.isCurrent() = id == navController.currentBackStackEntry?.id
@@ -186,6 +200,8 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
                             if (tab == Tab.TRAINING) {
                                 val count = exercises.catalog.collectAsState().value?.size
                                 LinkRow(stringResource(R.string.exercises), { entry.open(EXERCISES_ROUTE) }, count?.let { numberText(it) })
+                                val gymCount = gyms.gyms.collectAsState().value?.size
+                                LinkRow(stringResource(R.string.gyms_and_devices), { entry.open(GYMS_ROUTE) }, gymCount?.let { numberText(it) })
                             }
                         }
                     }
@@ -195,6 +211,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
                 SettingsScreen(
                     onBack = { entry.goBack() },
                     onOpenProfile = { entry.open(PROFILE_ROUTE) },
+                    onOpenGyms = { entry.open(GYMS_ROUTE) },
                     onOpenHealth = { entry.open(HEALTH_ROUTE) },
                     onOpenClaudeExport = { entry.open(CLAUDE_EXPORT_ROUTE) },
                 )
@@ -235,10 +252,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
             }
             composable(OWN_EXERCISE_ROUTE, listOf(navArgument("id") { nullable = true }, navArgument("name") { defaultValue = "" })) { entry ->
                 val id = entry.arguments?.getString("id")
-                val saved = exercises.catalog.collectAsState().value?.get(id.orEmpty())
-                // Nach dem Löschen steht die Übung noch da, bis die Seite weg ist.
-                var shown by remember { mutableStateOf(saved) }
-                if (saved != null) shown = saved
+                val shown = rememberLast(exercises.catalog.collectAsState().value?.get(id.orEmpty()))
                 if (id == null || shown != null) {
                     OwnExerciseScreen(
                         exercise = shown,
@@ -248,6 +262,44 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
                         onBack = { entry.goBack() },
                     )
                 }
+            }
+            composable(GYMS_ROUTE) { entry ->
+                GymListScreen(
+                    gyms = gyms.gyms.collectAsState().value,
+                    onBack = { entry.goBack() },
+                    onOpen = { gym -> entry.open(GYM_ROUTE.replace("{id}", gym.id)) },
+                    onCreate = { entry.open(GYM_ROUTE.replace("{id}", UUID.randomUUID().toString())) },
+                )
+            }
+            composable(GYM_ROUTE) { entry ->
+                val id = checkNotNull(entry.arguments?.getString("id"))
+                val all = gyms.gyms.collectAsState().value ?: return@composable
+                val saved = rememberLast(all.find { it.gym.id == id })
+                val shown = saved ?: GymWithDevices(newGym(id, all.size), emptyList())
+                GymScreen(
+                    shown = shown,
+                    isNew = saved == null,
+                    onSave = gyms::save,
+                    onOpenDevice = { device -> entry.open(DEVICE_ROUTE.replace("{id}", id).replace("{device}", device.id)) },
+                    onCreateDevice = { entry.open(DEVICE_ROUTE.replace("{id}", id).replace("{device}", UUID.randomUUID().toString())) },
+                    onDelete = { gyms.delete(shown.gym) },
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(DEVICE_ROUTE) { entry ->
+                val gymId = checkNotNull(entry.arguments?.getString("id"))
+                val id = checkNotNull(entry.arguments?.getString("device"))
+                val all = gyms.gyms.collectAsState().value ?: return@composable
+                val gym = all.find { it.gym.id == gymId }
+                val saved = rememberLast(gym?.devices?.find { it.id == id })
+                val shownGym = gym?.gym ?: newGym(gymId, all.size)
+                DeviceScreen(
+                    device = saved ?: GymDevice(gymId, id, weights = Device.LAT_PULLDOWN.weights),
+                    gymName = shownGym.name,
+                    onSave = { gyms.save(shownGym, listOf(it)) },
+                    onDelete = saved?.takeIf { it.kind == null }?.let { { gyms.delete(it) } },
+                    onBack = { entry.goBack() },
+                )
             }
         }
         AnimatedVisibility(
@@ -270,6 +322,19 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit) {
         }
     }
 }
+
+/** Der letzte Wert, der da war. So bleibt Gelöschtes stehen, bis die Seite weg ist. */
+@Composable
+private fun <T : Any> rememberLast(value: T?): T? {
+    var last by remember { mutableStateOf(value) }
+    if (value != null) last = value
+    return last
+}
+
+/** Das erste Studio ist gleich der Standard. */
+@Composable
+private fun newGym(id: String, others: Int) =
+    Gym(id, if (others == 0) stringResource(R.string.gym_first) else stringResource(R.string.gym_next, others + 1), isDefault = others == 0)
 
 @Composable
 private fun TodayScreen(onOpenSettings: () -> Unit) {
