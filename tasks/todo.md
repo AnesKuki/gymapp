@@ -133,42 +133,42 @@ Ganzkörper bei 2-3 Tagen, Ober-/Unterkörper bei 4, Push/Pull/Beine gemischt be
 ### [ ] Checkpoint D
 - [ ] Ein echtes Training im Studio komplett mit der App aufgezeichnet
 
-### [ ] Aufgabe 13: Kalender
-- [ ] Monatsansicht zeigt Trainings, ein Tipp öffnet die Einheit
-- [ ] Einheiten pro Woche gegen das eigene Ziel stimmen, auch über den Monatswechsel
+### [x] Aufgabe 13: Kalender
+- [x] Monatsansicht zeigt Trainings, ein Tipp öffnet die Einheit
+- [x] Einheiten pro Woche gegen das eigene Ziel stimmen, auch über den Monatswechsel
 - **Prüfen:** Test für Wochen, die in zwei Monaten liegen
 - **Braucht:** 10 · **Umfang:** S
 - **Dateien:** `calendar/CalendarScreen.kt`
 
-### [ ] Aufgabe 14: Übungsverlauf und Rekorde
-- [ ] Graph für Gewicht, Volumen und 1RM pro Übung mit wählbarem Zeitraum
-- [ ] Neue Rekorde erscheinen nach dem Training
+### [x] Aufgabe 14: Übungsverlauf und Rekorde
+- [x] Graph für Gewicht, Volumen und 1RM pro Übung mit wählbarem Zeitraum
+- [x] Neue Rekorde erscheinen nach dem Training
 - **Prüfen:** Testdaten über 12 Wochen, Rekord per Hand nachrechnen
 - **Braucht:** 12 · **Umfang:** M
 - **Dateien:** `progress/ExerciseProgressScreen.kt`, `domain/progress/Records.kt`, `ui/charts/LineChart.kt`
 
-### [ ] Aufgabe 15: Steigerung und Plateau
-- [ ] Alle Regeln aus A13 und die Plateau-Regel aus A7 haben je einen Test für „greift“ und „greift nicht“
-- [ ] Beispiele stimmen: Bankdrücken 80 → 82,5 kg nach 12 Wiederholungen, Kurzhantel 10 → 12 kg erst nach etwa 16
-- [ ] Der Vorschlag bleibt auf den Stufen des Geräts und unter seinem Höchstgewicht
-- [ ] Vor dem ersten Satz steht der Vorschlag mit Grund, ohne Tipp ändert sich nichts
-- [ ] Die Startwerte sind gegen Quellen geprüft und in `docs/adr/` begründet
+### [x] Aufgabe 15: Steigerung und Plateau
+- [x] Alle Regeln aus A13 und die Plateau-Regel aus A7 haben je einen Test für „greift“ und „greift nicht“
+- [x] Beispiele stimmen: Bankdrücken 80 → 82,5 kg nach 12 Wiederholungen, Kurzhantel 10 → 12 kg erst nach etwa 16
+- [x] Der Vorschlag bleibt auf den Stufen des Geräts und unter seinem Höchstgewicht
+- [x] Vor dem ersten Satz steht der Vorschlag mit Grund, ohne Tipp ändert sich nichts
+- [x] Die Startwerte sind gegen Quellen geprüft und in `docs/adr/` begründet
 - **Prüfen:** `./gradlew :domain:test`, danach zwei gute Trainings nachstellen und den Vorschlag annehmen
 - **Braucht:** 12, für Plateau auch 14 · **Umfang:** M
 - **Dateien:** `domain/progress/ProgressionRules.kt`, `training/TrainingScreen.kt`
 
 ### [ ] Aufgabe 16: Backup und Wiederherstellung
-- [ ] Export enthält alle Nutzerdaten in einer Datei mit Versionsnummer
+- [x] Export enthält alle Nutzerdaten in einer Datei mit Versionsnummer
 - [ ] Export, Neuinstallation und Import ergeben denselben Stand
-- [ ] Eine beschädigte Datei ändert nichts am Bestand
+- [x] Eine beschädigte Datei ändert nichts am Bestand
 - **Prüfen:** Rundlauf-Test und einmal per Hand mit echter Neuinstallation
 - **Braucht:** 14 · **Umfang:** M
 - **Dateien:** `backup/BackupService.kt`, `backup/BackupScreen.kt`
 
 ### [ ] Aufgabe 17: GitHub-Release
-- [ ] Repo mit Lizenz, Quellenangaben (auch für Schriften und Bilder) und README in beiden Sprachen, ohne persönliche Daten in der Historie
+- [x] Repo mit Lizenz, Quellenangaben (auch für Schriften und Bilder) und README in beiden Sprachen, ohne persönliche Daten in der Historie
 - [ ] GitHub Actions baut bei jedem Tag eine signierte APK, der Schlüssel liegt nur in den Secrets und an zwei Sicherungsorten
-- [ ] Ein Update über eine ältere Version behält alle Daten
+- [x] Ein Update über eine ältere Version behält alle Daten
 - **Prüfen:** eine zweite Person installiert nur mit der README
 - **Braucht:** 16, Lizenz, App-Name, Entscheidung privat oder öffentlich · **Umfang:** M
 - **Dateien:** `.github/workflows/release.yml`, `README.md`, `README.en.md`, `LICENSE`, `NOTICE.md`
