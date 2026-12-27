@@ -7,6 +7,7 @@ Hintergrund in [plan.md](plan.md), Anforderungen (A1 bis A11) in [SPEC.md](../SP
 - Alle neuen Texte sind auf Deutsch und Englisch vorhanden.
 - Neue Seiten nutzen nur Farben, Schriften und Formen aus dem Theme, keine festen Werte.
 - Neue Seiten bewegen sich nach SPEC A12, mit den Bausteinen aus `ui/Motion.kt`.
+- Zurück, Knöpfe und kurze Wege halten sich an SPEC A14.
 - Der genannte Handtest klappt auf dem Testgerät.
 
 Umfang: S = 1-2 Dateien, M = 3-5 Dateien. Pfade beginnen in `app/src/main/…/` oder `domain/src/main/…/`.
@@ -127,7 +128,7 @@ Ganzkörper bei 2-3 Tagen, Ober-/Unterkörper bei 4, Push/Pull/Beine gemischt be
 - [ ] Geräteeinstellungen des gewählten Studios sind sichtbar
 - **Prüfen:** dasselbe Workout in zwei Studios starten
 - **Braucht:** 7, 10 · **Umfang:** M
-- **Dateien:** `domain/gym/ExerciseSubstitution.kt`, `domain/progress/HistoryKey.kt`, `training/StartScreen.kt`
+- **Dateien:** `domain/gym/ExerciseSubstitution.kt`, `domain/progress/HistoryKey.kt`, `training/StartScreen.kt`, `training/TrainingScreen.kt`, `data/TrainingDao.kt`
 
 ### [ ] Checkpoint D
 - [ ] Ein echtes Training im Studio komplett mit der App aufgezeichnet
@@ -147,11 +148,14 @@ Ganzkörper bei 2-3 Tagen, Ober-/Unterkörper bei 4, Push/Pull/Beine gemischt be
 - **Dateien:** `progress/ExerciseProgressScreen.kt`, `domain/progress/Records.kt`, `ui/charts/LineChart.kt`
 
 ### [ ] Aufgabe 15: Steigerung und Plateau
-- [ ] Beide Regeln aus A7 sind umgesetzt und getestet
-- [ ] Der Vorschlag nutzt die nächste Gewichtsstufe des Geräts
-- **Prüfen:** `./gradlew :domain:test`
-- **Braucht:** 14 · **Umfang:** S
-- **Dateien:** `domain/progress/ProgressionRules.kt`
+- [ ] Alle Regeln aus A13 und die Plateau-Regel aus A7 haben je einen Test für „greift“ und „greift nicht“
+- [ ] Beispiele stimmen: Bankdrücken 80 → 82,5 kg nach 12 Wiederholungen, Kurzhantel 10 → 12 kg erst nach etwa 16
+- [ ] Der Vorschlag bleibt auf den Stufen des Geräts und unter seinem Höchstgewicht
+- [ ] Vor dem ersten Satz steht der Vorschlag mit Grund, ohne Tipp ändert sich nichts
+- [ ] Die Startwerte sind gegen Quellen geprüft und in `docs/adr/` begründet
+- **Prüfen:** `./gradlew :domain:test`, danach zwei gute Trainings nachstellen und den Vorschlag annehmen
+- **Braucht:** 12, für Plateau auch 14 · **Umfang:** M
+- **Dateien:** `domain/progress/ProgressionRules.kt`, `training/TrainingScreen.kt`
 
 ### [ ] Aufgabe 16: Backup und Wiederherstellung
 - [ ] Export enthält alle Nutzerdaten in einer Datei mit Versionsnummer
@@ -198,6 +202,25 @@ Ganzkörper bei 2-3 Tagen, Ober-/Unterkörper bei 4, Push/Pull/Beine gemischt be
 - **Prüfen:** Frühstück speichern und am nächsten Tag eintragen
 - **Braucht:** 18 · **Umfang:** M
 - **Dateien:** `nutrition/MealEditScreen.kt`, `nutrition/FavoritesList.kt`
+
+### [ ] Aufgabe 36: Google-Schlüssel hinterlegen
+Freiwillig, nach A15. Vorher Modelle, Preise und Bedingungen aus `docs/adr/0005-google-schluessel.md` neu prüfen.
+- [ ] Schlüssel lässt sich am Ende des Onboardings und in den Einstellungen eingeben, ändern und löschen, das Onboarding geht auch ohne
+- [ ] Beim Speichern wird er geprüft. Falscher Schlüssel, fehlendes Internet und fehlende Abrechnung haben je eine eigene Meldung
+- [ ] Er liegt verschlüsselt im Android Keystore. Ein Test zeigt, dass er in Backup, Export und Protokoll nicht vorkommt
+- [ ] Unter 18 erscheint die Funktion nirgends
+- **Prüfen:** Schlüssel auf dem Handy eingeben, App neu starten, löschen. Der Schlüssel wird nie in den Chat oder ins Repo kopiert
+- **Braucht:** 4, 16 · **Umfang:** M
+- **Dateien:** `ai/KeyStore.kt`, `ai/GeminiClient.kt`, `ai/KeyScreen.kt`, `onboarding/OnboardingScreen.kt`
+
+### [ ] Aufgabe 37: Essensfoto direkt schätzen
+- [ ] Foto aufnehmen oder auswählen, nach der Antwort stehen Lebensmittel mit Menge und Nährwerten da
+- [ ] Jeder Wert ist änderbar, eingetragen wird erst nach Bestätigung und mit der Markierung „Schätzung“
+- [ ] Das Foto geht verkleinert und ohne Aufnahmeort an Google, sonst nur der Satz dazu
+- [ ] Tests für gute, kaputte und leere Antwort, falschen Schlüssel, erreichtes Limit und kein Internet. Jeder Fehler führt zur Handeingabe
+- **Prüfen:** zehn Teller schätzen, drei davon vorher abwiegen, Abweichung und Kosten pro Foto in ADR 0005 notieren
+- **Braucht:** 18, 20, 36 · **Umfang:** M
+- **Dateien:** `ai/GeminiClient.kt`, `nutrition/PhotoEstimateScreen.kt`, `domain/nutrition/FoodEstimate.kt`
 
 ### [ ] Checkpoint F: Version 0.2
 - [ ] Ein ganzer Tag Essen eingetragen
@@ -270,10 +293,11 @@ Zuerst mit einer Uhr prüfen, welche Werte wirklich ankommen. Samsungs Liste kan
 - **Dateien:** `exchange/SuggestionReviewScreen.kt`, `domain/exchange/SuggestionValidator.kt`
 
 ### [ ] Aufgabe 28: Essensfoto über die Claude-App
+Für alle ohne Google-Schlüssel. Korrigieren und Eintragen laufen über dieselbe Seite wie in Aufgabe 37.
 - [ ] Foto geht mit fertiger Anfrage an die Claude-App
 - [ ] Zurückgeholte Schätzung ist korrigierbar und wird als Schätzung markiert
 - **Prüfen:** drei Teller schätzen und eintragen
-- **Braucht:** 3, 20, 27 · **Umfang:** S
+- **Braucht:** 3, 20, 27, 37 · **Umfang:** S
 - **Dateien:** `nutrition/PhotoEstimateScreen.kt`
 
 ### [ ] Checkpoint H
@@ -331,6 +355,16 @@ Auswahl nach A11 mit Wärmebild und Raster.
 - **Prüfen:** Bildvergleichstests, danach alle vier Themes nacheinander auf dem Testgerät
 - **Braucht:** 32, angepasster Entwurf · **Umfang:** S
 - **Dateien:** `ui/theme/Glut.kt`
+
+### [ ] Aufgabe 35: Bedienung am Ende prüfen
+Einmal durch die ganze App nach A14, wenn alle Funktionen da sind.
+- [ ] Tipps sind gezählt für: Training starten, Satz eintragen, Essen eintragen, Bericht öffnen. Was sich sparen lässt, ist gespart
+- [ ] Ein Tipp auf das Kästchen des jetzigen Satzes trägt ihn ein, so wie „Satz geschafft“
+- [ ] Jede Seite hält sich an die Regeln für Zurück und Knöpfe aus A14
+- [ ] Jemand, der die App nicht kennt, startet und beendet ein Training ohne Hilfe
+- **Prüfen:** ein Training mit einer Hand, danach ein Freund ohne Erklärung
+- **Braucht:** 24, 30, 34 · **Umfang:** M
+- **Dateien:** je nach Fund
 
 ### [ ] Checkpoint I: Version 1.0
 - [ ] Abschlussprüfung aus [plan.md](plan.md) bestanden

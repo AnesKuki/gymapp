@@ -23,6 +23,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 | Studios | Maschinen haben pro Studio einen eigenen Verlauf, freie Gewichte und Körpergewicht einen gemeinsamen |
 | Plan, Berichte, Tipps | Feste, nachvollziehbare Regeln, die offline laufen |
 | Claude | Kein API-Schlüssel. Markdown-Export für die Claude-App, Vorschläge kommen per Import zurück |
+| Google-Schlüssel | Freiwillig und pro Nutzer, für KI-Funktionen in der App (A15). Ohne Schlüssel fehlt nur die direkte Fotoschätzung |
 | Design | Vier wählbare Themes: Wärmebild (Standard), Raster, Lichtform, Glut. Gleicher Aufbau, anderer Look. Details in A11 |
 
 ## 3. Anforderungen
@@ -31,6 +32,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 - Fragt ab: Ziel (Muskelaufbau, Abnehmen, Kraft, Fitness), Geschlecht (männlich, weiblich, divers/keine Angabe), Geburtsjahr, Größe, Gewicht, Zielgewicht, Trainingserfahrung, Trainingstage pro Woche, Dauer pro Einheit, Trainingsort und Geräte, Schwerpunkte, Beschwerden, Schlafziel.
 - Alle Angaben sind später änderbar.
 - Sobald es mehr als ein Theme gibt, beginnt das Onboarding mit der Theme-Auswahl (A11).
+- Am Ende lässt sich ein Google-Schlüssel für KI-Funktionen hinterlegen (A15). Der Schritt ist freiwillig und mit einem Tipp übersprungen.
 - Ergebnis: Kalorienziel, Proteinziel und ein Planvorschlag.
 
 ### A2 Große Menschen
@@ -59,6 +61,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 ### A6 Ernährung
 - Tagesansicht mit Kalorien, Protein, Kohlenhydraten und Fett gegen das Ziel.
 - Eintragen per Suche, Barcode, eigenes Lebensmittel, Favorit oder gespeicherte Mahlzeit.
+- Mit hinterlegtem Google-Schlüssel auch per Foto (A15), sonst über die Claude-App (A8).
 
 ### A7 Berichte
 - Woche, Monat und Quartal, jeweils mit Vergleich zum Zeitraum davor.
@@ -69,7 +72,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 |---|---|
 | Mehr Protein | Schnitt unter 90 % des Ziels bei mindestens 4 eingetragenen Tagen |
 | Mehr Schlaf | Schnitt mehr als 30 min unter dem Ziel oder 3 Nächte unter 6 h |
-| Gewicht erhöhen | 2 Einheiten hintereinander alle Sätze am oberen Ende des Wiederholungsbereichs: nächste Gewichtsstufe des Geräts |
+| Gewicht erhöhen | Regeln aus A13. Im Bericht steht, welche Übung bereit ist |
 | Plateau | 4 Wochen und mindestens 4 Einheiten ohne besseres 1RM: leichtere Woche oder anderer Wiederholungsbereich |
 | Kalorien anpassen | 14-Tage-Gewichtstrend liegt neben dem Ziel |
 | Öfter trainieren | Weniger Einheiten als geplant |
@@ -111,6 +114,56 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 - Große Momente (Ergebnis, Rekord) dürfen auffallen. Was man ständig tut, zum Beispiel Sätze eintragen, bewegt sich nur kurz und hält nie auf.
 - Kurven und Zeiten stehen in `ui/Motion.kt`. Sind Animationen im Handy ausgeschaltet, ist alles sofort da.
 
+### A13 Gewicht steigern
+Die App sagt, wann mehr Gewicht dran ist und wie viel. Gerechnet wird in Prozent, denn 2,5 kg sind beim Bankdrücken wenig und an der Schulter viel. Alle Zahlen sind Startwerte und werden in Aufgabe 15 gegen Quellen geprüft.
+
+**Wann**
+- Zwei Trainings hintereinander alle Sätze am oberen Ende des Wiederholungsbereichs. Nach jeder Steigerung zählt das neu.
+- Mit dem neuen Gewicht muss man rechnerisch (Epley, Abschnitt 4) noch im Bereich landen. Ist der Sprung dafür zu groß, nennt die App zuerst das nötige Ziel, zum Beispiel „Schaff 16, dann nimm die 12er“. Über 12 Wiederholungen ist das nur ein Richtwert.
+- Deutlich zu leicht: Lagen alle Sätze mindestens 3 Wiederholungen über dem Bereich, kommt der Vorschlag schon nach einem Training. Das hilft vor allem bei den ersten Gewichten.
+- Belastet die Übung eine Beschwerde aus dem Profil, braucht es drei Trainings statt zwei.
+
+**Wie viel**
+- Höchstens etwa 5 % am Oberkörper und 10 % an den Beinen, immer auf eine Stufe des Geräts gerundet. Mehr nur, wenn es keine kleinere Stufe gibt.
+- Nie über das Höchstgewicht des Geräts. Dort fragt die App, ob das Gerät mehr kann, und schlägt sonst mehr Wiederholungen vor.
+- Ab etwa 15 % Sprung weist sie auf kleinere Stufen oder Zusatzscheiben hin.
+- Mit dem eigenen Körper gibt es erst mehr Wiederholungen, dann Zusatzgewicht oder eine schwerere Variante.
+- Keine feste Obergrenze in Kilo pro Person.
+
+**Wann weniger**
+- Zweimal hintereinander unter dem Bereich: zurück zum Gewicht davor.
+- Nach etwa drei Wochen Pause: keine Steigerung, sondern ein leichterer Einstieg.
+
+**Wie es aussieht**
+- Der Vorschlag steht vor dem ersten Satz und nennt seinen Grund. Ein Tipp nimmt ihn an, ohne Tipp bleibt das alte Gewicht. Abgelehnt kommt er erst nach dem nächsten guten Training wieder.
+- Vorher ist zu sehen, wie nah man dran ist, zum Beispiel „Noch ein gutes Training bis 82,5 kg“.
+- An einer Maschine in einem neuen Studio steht der Wert aus dem anderen Studio als Anhaltspunkt da, nicht als Vorschlag.
+
+### A14 Bedienung
+Im Training soll man trainieren, nicht tippen.
+- Von „Heute“ bis zum ersten Satz sind es höchstens drei Tipps. Ein Satz mit den vorgeschlagenen Werten ist ein Tipp.
+- Der Zurückknopf steht auf jeder Unterseite oben links und bleibt beim Scrollen dort. Ist der große Titel weg, steht er klein daneben.
+- Jeder Knopf hat eine feste Fläche und einen Rahmen, auch auf Bildern, und ist mindestens 48 dp groß. Nur Text ist kein Knopf. Umgekehrt lässt sich antippen, was wie ein Knopf aussieht.
+- Beenden und Abbrechen sind während des Trainings immer zu sehen. Geschaffte Sätze gehen dabei nie ohne Nachfrage verloren.
+- Was man im Training ständig braucht, liegt unten in Reichweite des Daumens.
+
+### A15 KI-Funktionen mit eigenem Google-Schlüssel
+Wer will, hinterlegt einen eigenen Schlüssel von Google (Gemini API). Damit schätzt die App Essensfotos direkt, ohne Umweg über eine andere App. Hintergrund und Regeln von Google stehen in `docs/adr/0005-google-schluessel.md`.
+
+**Schlüssel**
+- Eingeben im Onboarding oder jederzeit in den Einstellungen, dort auch ändern und löschen. Eine kurze Anleitung verlinkt die Seite bei Google.
+- Beim Speichern prüft die App ihn mit einer Anfrage und sagt klar, was nicht stimmt.
+- Er liegt verschlüsselt auf dem Handy. Er steht nie in Backup, Export, Protokollen oder Fehlermeldungen, und die App zeigt nur die letzten vier Zeichen.
+- Er geht nur an Google. In der App selbst und im Repo ist keiner enthalten.
+- Vorher steht da: Fotos gehen an Google, die Kosten trägt das eigene Google-Konto, und in der EU ist ein Projekt mit aktiver Abrechnung nötig.
+- Unter 18 fehlen Schritt und Einstellung, weil Google die Nutzung erst ab 18 erlaubt.
+
+**Essensfoto**
+- Foto aufnehmen oder auswählen, bei Bedarf ein Satz dazu, zum Beispiel „mit viel Öl“. Zurück kommen Lebensmittel mit Menge, Kalorien, Protein, Kohlenhydraten und Fett.
+- Alles ist änderbar und wird erst nach Bestätigung eingetragen, markiert als Schätzung.
+- Google bekommt nur das verkleinerte Foto ohne Aufnahmeort und den Satz dazu, keine Werte aus dem Profil.
+- Ohne Internet, bei falschem Schlüssel, erreichtem Limit oder unbrauchbarer Antwort sagt die App, was los ist, und bietet die Handeingabe an.
+
 ## 4. Berechnungen (Startwerte, Quellen für die Tagesziele in `docs/adr/0003-zielwerte.md`)
 
 - **Grundumsatz** nach Mifflin-St Jeor: `10 × kg + 6,25 × cm − 5 × Alter`, dazu `+5` (männlich) oder `−161` (weiblich). Bei divers/keine Angabe der Mittelwert `−78`. Liegt ein Grundumsatz aus der Körpermessung der Uhr vor, bietet die App ihn als Alternative an. Das Kalorienziel ändert sich erst nach Bestätigung.
@@ -126,11 +179,12 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 | [Health Connect](https://developer.android.com/health-and-fitness/health-connect/data-types) | Schritte, Schlaf, Gewicht, Körperfett, Grundumsatz, Puls, Blutsauerstoff, VO2max, Workouts ([Samsungs Zuordnung](https://developer.samsung.com/health/blog/en/accessing-samsung-health-data-through-health-connect)) | Rechte einzeln anfragen, Verlaufsrecht für Daten älter als 30 Tage |
 | [BLS 4.0](https://www.blsdb.de/) | 7.140 Lebensmittel ohne Barcode, deutsch und englisch | CC BY 4.0, Max Rubner-Institut nennen |
 | [Open Food Facts](https://openfoodfacts.github.io/openfoodfacts-server/api) | Produkte per Barcode | ODbL, Quelle nennen, eigener User-Agent, 15 Produktabfragen pro Minute und IP |
+| [Gemini API](https://aistudio.google.com/docs/terms) | Essensfotos schätzen, nur mit eigenem Schlüssel des Nutzers | Ab 18, in der EU nur mit aktiver Abrechnung, siehe `docs/adr/0005-google-schluessel.md` |
 | [free-exercise-db](https://github.com/yuhonas/free-exercise-db) | 892 Übungen, nur englisch, deutsche Namen von uns | Unlicense, Bilder sind nicht übernommen, ihre Herkunft wäre vorher zu prüfen |
 
 ## 6. Nicht in Version 1
 
-- Coach-Chat in der App, Fotoschätzung direkt in der App, KI-formulierter Berichtstext. Alle drei brauchen einen API-Schlüssel, weil Anthropic [fremden Apps keinen Login mit dem Claude-Abo erlaubt](https://code.claude.com/docs/en/legal-and-compliance). Vorgemerkt für später: Coach mit Claude Opus 5.6 (Aufwand mittel, umschaltbar auf hoch), Essensfotos mit Claude Haiku 5.5, Schlüssel pro Nutzer.
+- Coach-Chat in der App und KI-formulierter Berichtstext. Mit Claude bräuchten beide einen API-Schlüssel, weil Anthropic [fremden Apps keinen Login mit dem Claude-Abo erlaubt](https://code.claude.com/docs/en/legal-and-compliance). Vorgemerkt für später: Coach mit Claude Opus 5.6 (Aufwand mittel, umschaltbar auf hoch) und eigenem Schlüssel pro Nutzer, oder beides über den Google-Schlüssel aus A15.
 - RIR, Aufwärm- und Supersätze, Körpermaße, Fortschrittsfotos, Wasser.
 - Cloud-Sync, iPhone, Play Store.
 
@@ -149,6 +203,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 | Anzeigename der App, Arbeitstitel „Gym“ (jederzeit änderbar) | Aufgabe 17 |
 | Zugang für Freunde: Repo öffentlich machen oder APK direkt schicken, denn aus einem privaten Repo können sie nichts laden | Aufgabe 17 |
 | Lizenz, Vorschlag MIT | Aufgabe 17 |
+| Passt ein privat genutzter Google-Schlüssel zu Googles Bedingungen („nicht für Verbraucher“)? | Weitergabe von Aufgabe 37 an Freunde |
 | Entwürfe der übrigen Seiten im Wärmebild-Look (Tagebuch, Kalender, Bericht, Plan) | jeweils vor der Aufgabe, die die Seite baut |
 | Aufbau von Raster, Lichtform und Glut an Wärmebild angleichen | Aufgaben 32 bis 34 |
 | Glut stärker von Wärmebild absetzen, beide sind orange | Aufgabe 34 |

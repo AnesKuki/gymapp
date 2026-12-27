@@ -4,14 +4,14 @@ Anforderungen stehen in [SPEC.md](../SPEC.md), die abhakbaren Aufgaben in [todo.
 
 ## Überblick
 
-Native Android-App in 34 Aufgaben und sechs Phasen. Zuerst die Punkte, an denen das Projekt scheitern könnte, dann Training, Ernährung, Samsung-Daten mit Berichten, Claude-Anbindung und zuletzt Komfort und weitere Themes. Der Look Wärmebild ist von Anfang an dabei. Nach jeder Phase gibt es eine benutzbare App.
+Native Android-App in 37 Aufgaben und sechs Phasen. Zuerst die Punkte, an denen das Projekt scheitern könnte, dann Training, Ernährung, Samsung-Daten mit Berichten, Claude-Anbindung und zuletzt Komfort und weitere Themes. Der Look Wärmebild ist von Anfang an dabei. Nach jeder Phase gibt es eine benutzbare App.
 
 ## Architekturentscheidungen
 
 - **Zwei Module.** `:domain` ist reines Kotlin ohne Android (Zielwerte, Planvorschlag, Steigerung, Berichtsregeln) und dadurch in Sekunden testbar. `:app` enthält Compose, Datenbank, Health Connect und Kamera.
 - **Pakete nach Feature** in `:app`: `onboarding`, `exercises`, `gyms`, `plans`, `workout`, `calendar`, `progress`, `nutrition`, `health`, `reports`, `exchange`, `backup`, `widget`, `reminders`.
 - **Bausteine:** Room, DataStore, WorkManager, Health Connect Client, Google Code Scanner, OkHttp, kotlinx.serialization, Vico (Graphen), Glance (Widget). Abhängigkeiten werden per Konstruktor übergeben, ohne DI-Framework. Die Versionen stehen in `gradle/libs.versions.toml`. Sie sind so gewählt, dass Android Studio 2025.3.2 und SDK 36 reichen.
-- **Verlaufsschlüssel:** Maschinen über Übung + Studiogerät, freie Gewichte und Körpergewicht nur über Übung.
+- **Verlaufsschlüssel:** Maschinen und Kabelzüge über Übung + Studio (jedes Gerät gibt es dort einmal), freie Gewichte und Körpergewicht nur über Übung.
 - **Ein Austauschformat:** JSON mit Versionsnummer und Typ (`plan`, `targetChange`, `foodEstimate`) für geteilte Pläne und Claude-Vorschläge. Ein Parser, eine Alt-gegen-neu-Ansicht.
 - **Themes:** Ein `AppTheme` bündelt Farben, Schriften, Formen, Motiv, Fortschrittsbalken und Timer-Darstellung. Seiten greifen nur darauf zu und enthalten keine festen Farben oder Schriften. So kommt ein neues Theme dazu, ohne Seiten zu ändern. Die Wahl liegt im DataStore.
 - **Statische Daten** (Übungen, BLS) entstehen per Importskript und liegen als Assets im Repo. Nutzerdaten liegen getrennt davon.
@@ -38,10 +38,10 @@ Grundgerüst ─ Profil ─ Zielwerte ───────────── Er
 |---|---|---|
 | 0 Fundament und Risiken | 1-3 | Checkpoint A: Samsung-Daten kommen in einer APK ohne Store an |
 | 1 Training | 4-17 | Checkpoints B bis E: Version 0.1 mit Onboarding, Plan, Studios, Verlauf, Backup |
-| 2 Ernährung | 18-20 | Checkpoint F: Version 0.2 mit Suche, Barcode, Mahlzeiten |
+| 2 Ernährung | 18-20, 36, 37 | Checkpoint F: Version 0.2 mit Suche, Barcode, Mahlzeiten und Essensfoto |
 | 3 Samsung und Berichte | 21-24 | Checkpoint G: Version 0.3 mit Trends und Berichten |
 | 4 Claude und Teilen | 25-28 | Checkpoint H: Export, Vorschlag, Übernahme |
-| 5 Abrunden | 29-34 | Checkpoint I: Version 1.0 mit Widget, Erinnerungen und vier wählbaren Themes |
+| 5 Abrunden | 29-35 | Checkpoint I: Version 1.0 mit Widget, Erinnerungen und vier wählbaren Themes |
 
 **Parallel möglich:** Phase 2 neben den Aufgaben 10-15, Aufgabe 21 direkt nach 4, Aufgabe 26 nach 8, Aufgabe 31 jederzeit nach 6, die Aufgaben 32-34 jederzeit nach Checkpoint E. Nicht parallel: alles, was das Datenbankschema ändert.
 
@@ -57,6 +57,8 @@ Grundgerüst ─ Profil ─ Zielwerte ───────────── Er
 | Maschinell übersetzte Übungen sind falsch | Mittel | Stichproben an Checkpoint B und in Aufgabe 31 |
 | Google verlangt ab 2027 schrittweise [verifizierte Entwickler](https://developer.android.com/developer-verification), Termin für Deutschland offen | Mittel | Kostenloses Konto für begrenzte Verteilung (bis 50 Geräte), sobald es hier gilt |
 | Vier Themes vervielfachen den Prüfaufwand | Mittel | Gleicher Aufbau in allen Themes, Bildvergleichstests je Seite und Theme ab Aufgabe 32, ein Theme nach dem anderen |
+| Google ändert Modelle, Preise oder Bedingungen | Mittel | Modell steht an einer Stelle, Handeingabe und Claude-App bleiben als Weg, vor Aufgabe 36 neu prüfen |
+| Google-Schlüssel gerät in falsche Hände und verursacht Kosten | Mittel | Verschlüsselt speichern, nie in Backup, Export oder Protokoll, Hinweis auf ein Ausgabenlimit bei Google |
 | Claude-App nimmt geteilte Dateien nicht an | Niedrig | Aufgabe 3 klärt es früh, Ausweichweg über Speichern oder Kopieren |
 
 ## Abschlussprüfung
