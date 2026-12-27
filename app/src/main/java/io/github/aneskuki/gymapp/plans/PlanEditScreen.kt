@@ -22,10 +22,10 @@ import io.github.aneskuki.gymapp.ui.Ground
 import io.github.aneskuki.gymapp.ui.MainButton
 import io.github.aneskuki.gymapp.ui.NameField
 import io.github.aneskuki.gymapp.ui.Note
-import io.github.aneskuki.gymapp.ui.OutlineButton
 import io.github.aneskuki.gymapp.ui.PosterCard
 import io.github.aneskuki.gymapp.ui.PosterPage
 import io.github.aneskuki.gymapp.ui.PosterSkeleton
+import io.github.aneskuki.gymapp.ui.SecondButton
 import io.github.aneskuki.gymapp.ui.rememberFigure
 import io.github.aneskuki.gymapp.ui.riseIn
 import java.time.LocalDate
@@ -81,7 +81,7 @@ fun PlanEditScreen(
             }
         }
         if (plan.days.isEmpty()) Note(stringResource(R.string.plan_empty))
-        OutlineButton(stringResource(R.string.day_add), onAddDay, Modifier.padding(top = 24.dp))
+        SecondButton(stringResource(R.string.day_add), onAddDay, Modifier.padding(top = 24.dp))
         NameField(
             label = stringResource(R.string.exercise_name),
             text = name,
@@ -93,7 +93,7 @@ fun PlanEditScreen(
         CheckRow(stringResource(R.string.plan_use), plan.isActive) { isActive -> onChange { it.copy(isActive = isActive) } }
         if (!isNew) {
             val copyName = stringResource(R.string.plan_copy_name, shownName)
-            OutlineButton(stringResource(R.string.plan_copy), { onCopy(copyName) }, Modifier.padding(top = 24.dp))
+            SecondButton(stringResource(R.string.plan_copy), { onCopy(copyName) }, Modifier.padding(top = 24.dp))
             DeleteButton(onDelete = onDelete)
         }
     }

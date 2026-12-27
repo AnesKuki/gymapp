@@ -174,7 +174,8 @@ private fun DrawScope.drawFigure(image: ImageBitmap, isFront: Boolean, colors: A
     val imageSize = IntSize(width.roundToInt(), height.roundToInt())
     val spots = Spots.filter { it.isFront == isFront && heat(it.muscle) > 0f }
 
-    spots.forEach { drawSpot(it, area, 2.2f, ember, .5f * heat(it.muscle)) }
+    // Nur ein schmaler Schein. Größer oder kräftiger steht er an der Schulter als Fleck neben dem Körper.
+    spots.forEach { drawSpot(it, area, 1.6f, ember, .2f * heat(it.muscle)) }
     drawImage(
         image, dstOffset = position, dstSize = imageSize, filterQuality = FilterQuality.Medium,
         colorFilter = tones(lerp(light, dark, .62f), lerp(colors.background, light, .4f)),

@@ -65,7 +65,7 @@ class PlanSuggestionTest {
         scrollAndClick("Wirklich entfernen?")
         compose.waitFor { plans().single().days.first().exercises.size == before.days.first().exercises.size - 1 }
         compose.waitForText("Wochentag")
-        compose.onNodeWithContentDescription("Zurück").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Zurück").performClick()
 
         compose.waitForText("Plan übernehmen")
         compose.onNodeWithText("Plan übernehmen").performClick()

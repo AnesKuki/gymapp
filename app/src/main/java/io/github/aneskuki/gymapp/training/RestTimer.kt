@@ -10,16 +10,13 @@ import androidx.activity.result.contract.ActivityResultContracts.RequestPermissi
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,14 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -45,7 +38,8 @@ import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.domain.training.Training
 import io.github.aneskuki.gymapp.ui.IconAction
 import io.github.aneskuki.gymapp.ui.PageMargin
-import io.github.aneskuki.gymapp.ui.glow
+import io.github.aneskuki.gymapp.ui.SecondButton
+import io.github.aneskuki.gymapp.ui.SmallButton
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import java.time.Duration
 import java.time.Instant
@@ -70,47 +64,32 @@ fun restLeft(training: Training): Int {
 }
 
 /**
- * Die Pause über dem Namen der Übung. Groß genug, um sie vom Boden oder von der Bank aus zu lesen. Der glühende Streifen
- * kühlt mit der Zeit ab. In einem flachen [height] steht alles nebeneinander.
+ * Die Pause über dem Namen der Übung. Groß genug, um sie vom Boden oder von der Bank aus zu lesen. Der glühende Balken
+ * kühlt mit der Zeit ab. Oben bleibt Platz für die Knöpfe der Seite. In einem flachen [height] steht alles nebeneinander.
  */
 @Composable
 fun RestPanel(left: Int, total: Int, height: Dp, onLonger: () -> Unit, onSkip: () -> Unit) {
     val theme = AppTheme.current
-    val glow = glow()
     val heat by animateFloatAsState(if (total == 0) 0f else (left.toFloat() / total).coerceIn(0f, 1f), tween(1000, easing = LinearEasing))
     val longer = stringResource(R.string.rest_longer)
     val longerSpoken = stringResource(R.string.rest_longer_spoken)
     if (height < 200.dp) {
-        Row(Modifier.fillMaxWidth().padding(start = 56.dp, end = 8.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = PageMargin + 56.dp, end = PageMargin).height(48.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             theme.RestTimer(left, Modifier.weight(1f))
-            Strip(longer, onLonger, Modifier.semantics { contentDescription = longerSpoken })
+            SmallButton(longer, onLonger, Modifier.semantics { contentDescription = longerSpoken })
             IconAction(R.drawable.ic_clear, stringResource(R.string.rest_skip), onSkip)
         }
         return
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = PageMargin)) {
-        theme.RestTimer(left, Modifier.weight(1f).fillMaxWidth())
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .drawBehind {
-                    drawRect(theme.colors.line)
-                    // Der Verlauf bleibt stehen und wird nur weiter abgedeckt.
-                    drawRect(glow, size = Size(size.width * heat, size.height))
-                },
-        ) {
-            Strip(longer, onLonger, Modifier.weight(1f).semantics { contentDescription = longerSpoken })
-            Strip(stringResource(R.string.rest_skip), onSkip, Modifier.weight(1f))
+    Column(Modifier.fillMaxSize().padding(horizontal = PageMargin), Arrangement.spacedBy(8.dp)) {
+        // Unter den Knöpfen der Seite, oder zwischen ihnen, wenn die Uhr dort größer wird.
+        val room = if (height < 300.dp) Modifier.padding(start = 56.dp, end = 104.dp) else Modifier.padding(top = 56.dp)
+        theme.RestTimer(left, Modifier.weight(1f).fillMaxWidth().then(room))
+        theme.Progress(0f, heat, Modifier.fillMaxWidth().height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallButton(longer, onLonger, Modifier.weight(1f).semantics { contentDescription = longerSpoken })
+            SmallButton(stringResource(R.string.rest_skip), onSkip, Modifier.weight(1f))
         }
-    }
-}
-
-@Composable
-private fun Strip(label: String, onClick: () -> Unit, modifier: Modifier) {
-    val theme = AppTheme.current
-    Box(modifier.height(48.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp), Alignment.Center) {
-        Text(label, color = theme.colors.onBackground, overflow = TextOverflow.Ellipsis, maxLines = 1, style = theme.type.section)
     }
 }
 
@@ -141,16 +120,9 @@ fun isRestMuted(training: Training): Boolean {
 @Composable
 fun RestMutedNote() {
     val context = LocalContext.current
-    val theme = AppTheme.current
-    Text(
-        text = stringResource(R.string.rest_muted),
-        style = theme.type.body,
-        color = theme.colors.onBackground,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button) {
-                context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
-            }
-            .padding(horizontal = PageMargin, vertical = 16.dp),
+    SecondButton(
+        label = stringResource(R.string.rest_muted),
+        onClick = { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) },
+        modifier = Modifier.padding(horizontal = PageMargin, vertical = 8.dp),
     )
 }

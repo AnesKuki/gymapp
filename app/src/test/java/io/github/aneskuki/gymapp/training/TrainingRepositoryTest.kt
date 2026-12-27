@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.aneskuki.gymapp.data.AppDatabase
 import io.github.aneskuki.gymapp.domain.plan.SetGoal
+import io.github.aneskuki.gymapp.domain.progress.HistoryKey
 import io.github.aneskuki.gymapp.domain.training.DoneSet
 import io.github.aneskuki.gymapp.domain.training.TrainedExercise
 import io.github.aneskuki.gymapp.domain.training.Training
@@ -30,7 +31,9 @@ class TrainingRepositoryTest {
 
     private fun running() = runBlocking { repository.running.first() }
 
-    private fun lastSets(id: String) = runBlocking { repository.lastSets(id).first() }.map { it.weightKg to it.reps }
+    private fun lastSets(id: String) = lastSets(HistoryKey(id))
+
+    private fun lastSets(key: HistoryKey) = runBlocking { repository.lastSets(key).first() }.map { it.weightKg to it.reps }
 
     @After
     fun close() = database.close()
@@ -78,6 +81,22 @@ class TrainingRepositoryTest {
         runBlocking { repository.start(push.copy(id = "now", exercises = listOf(bench.copy(id = "x", sets = listOf(set(90.0, 5, 99)))))) }
         assertEquals(listOf(80.0 to 8, 80.0 to 7), lastSets("bench"))
         assertEquals("new", runBlocking { repository.latest.first() }?.id)
+    }
+
+    @Test
+    fun `a machine has its own last time in every gym`() {
+        listOf("a" to 100.0, "b" to 60.0, null to 40.0).forEachIndexed { day, (gymId, kg) ->
+            val at = start.plusSeconds(day * 90_000L)
+            runBlocking {
+                repository.start(push.copy(id = "$gymId", gymId = gymId, startedAt = at, exercises = listOf(bench.copy(id = "in $gymId", sets = listOf(DoneSet(kg, 8, at))))))
+                repository.end("$gymId", at.plusSeconds(600))
+            }
+        }
+        assertEquals(listOf(100.0 to 8), lastSets(HistoryKey("bench", isPerGym = true, "a")))
+        assertEquals(listOf(60.0 to 8), lastSets(HistoryKey("bench", isPerGym = true, "b")))
+        assertEquals("trained without a gym", listOf(40.0 to 8), lastSets(HistoryKey("bench", isPerGym = true, null)))
+        assertEquals(emptyList<Pair<Double, Int>>(), lastSets(HistoryKey("bench", isPerGym = true, "new")))
+        assertEquals("the newest of all", listOf(40.0 to 8), lastSets(HistoryKey("bench")))
     }
 
     @Test

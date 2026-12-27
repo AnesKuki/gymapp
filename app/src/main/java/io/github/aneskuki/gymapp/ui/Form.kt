@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -72,6 +71,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -112,9 +112,18 @@ fun FormPage(
     position: String = "",
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().then(AppTheme.current.pageBackground).imePadding()) {
-        Column(Modifier.weight(1f).statusBarsPadding().bouncyScroll(rememberScrollState(), rememberBounce()).padding(bottom = 24.dp)) {
-            PageHeader(title, onBack, position)
+    val theme = AppTheme.current
+    val scroll = rememberScrollState()
+    var titleHeight by remember { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize().then(theme.pageBackground).imePadding()) {
+        TopBar(title, onBack, { (titleHeight - scroll.value).toFloat() }) { Text(position, color = theme.colors.onBackground, style = theme.type.label) }
+        Column(Modifier.weight(1f).bouncyScroll(scroll, rememberBounce()).padding(bottom = 24.dp)) {
+            Text(
+                text = title,
+                style = theme.type.title,
+                color = theme.colors.onBackground,
+                modifier = Modifier.onSizeChanged { titleHeight = it.height }.padding(horizontal = PageMargin).semantics { heading() },
+            )
             Column(Modifier.padding(horizontal = PageMargin), content = content)
         }
         BottomBar(buttons)
@@ -144,11 +153,13 @@ fun CoverPage(
     val scroll = rememberScrollState()
     val bounce = rememberBounce()
     var titleHeight by remember { mutableIntStateOf(0) }
+    val titleEnd = { titleHeight - scroll.value + bounce.offset() }
     Box(Modifier.fillMaxSize()) {
-        CoverBackground(scene, coverHeight) { titleHeight - scroll.value + bounce.offset() }
+        CoverBackground(scene, coverHeight, titleEnd)
         Column(Modifier.fillMaxSize().imePadding()) {
-            Column(Modifier.weight(1f).statusBarsPadding().bouncyScroll(scroll, bounce).padding(bottom = 24.dp)) {
-                CoverTitle(title, onBack, scene, coverHeight) { titleHeight = it }
+            TopBar(title, onBack, titleEnd)
+            Column(Modifier.weight(1f).bouncyScroll(scroll, bounce).padding(bottom = 24.dp)) {
+                CoverTitle(title, scene, coverHeight) { titleHeight = it }
                 Column(Modifier.padding(horizontal = PageMargin), content = content)
             }
             footer()
@@ -174,18 +185,20 @@ fun ListPage(title: String, onBack: () -> Unit, scene: Scene, buttons: @Composab
     LaunchedEffect(isTyping) { if (isTyping && list.firstVisibleItemIndex == 0) list.animateScrollToItem(1) }
 
     var titleHeight by remember { mutableIntStateOf(0) }
+    // Der Titel ist die erste Zeile.
+    val titleEnd = { if (list.firstVisibleItemIndex == 0) titleHeight - list.firstVisibleItemScrollOffset + bounce.offset() else 0f }
     Box(Modifier.fillMaxSize()) {
-        // Der Titel ist die erste Zeile.
-        CoverBackground(scene, CoverHeight) { if (list.firstVisibleItemIndex == 0) titleHeight - list.firstVisibleItemScrollOffset + bounce.offset() else 0f }
+        CoverBackground(scene, CoverHeight, titleEnd)
         Column(Modifier.fillMaxSize().imePadding()) {
+            TopBar(title, onBack, titleEnd)
             LazyColumn(
                 // Zeilen, die beim Gleiten unten hinausrutschen, zeichnet die Liste sonst über die Knöpfe.
-                modifier = Modifier.weight(1f).fillMaxWidth().statusBarsPadding().clipToBounds().then(bounce.list),
+                modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds().then(bounce.list),
                 state = list,
                 contentPadding = PaddingValues(bottom = 24.dp),
                 overscrollEffect = null,
             ) {
-                item { Column(bounce.row) { CoverTitle(title, onBack, scene, CoverHeight) { titleHeight = it } } }
+                item { Column(bounce.row) { CoverTitle(title, scene, CoverHeight) { titleHeight = it } } }
                 content(bounce.row.padding(horizontal = PageMargin))
             }
             AnimatedVisibility(!isTyping, enter = expandVertically(Motion.quick()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.quick()) + fadeOut(Motion.quick())) {
@@ -194,24 +207,6 @@ fun ListPage(title: String, onBack: () -> Unit, scene: Scene, buttons: @Composab
             SystemBarStrip()
         }
     }
-}
-
-@Composable
-private fun PageHeader(title: String, onBack: (() -> Unit)?, position: String) {
-    val theme = AppTheme.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) {
-            IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack)
-        }
-        Box(Modifier.weight(1f))
-        Text(position, style = theme.type.label, color = theme.colors.onBackground, modifier = Modifier.padding(end = 16.dp))
-    }
-    Text(
-        text = title,
-        style = theme.type.title,
-        color = theme.colors.onBackground,
-        modifier = Modifier.padding(horizontal = PageMargin).semantics { heading() },
-    )
 }
 
 @Composable
@@ -228,22 +223,14 @@ private fun SystemBarStrip() {
 
 @Composable
 fun MainButton(label: String, onClick: () -> Unit) {
-    val colors = AppTheme.current.colors
-    BottomButton(label, onClick, background = colors.panel, content = colors.onPanel)
+    val theme = AppTheme.current
+    WideButton(label, onClick, theme.colors.onPanel, Modifier, Modifier.background(theme.colors.panel, theme.shapes.control))
 }
 
+/** Für alles neben dem [MainButton]. Den Abstand nach oben bringt er mit. */
 @Composable
 fun SecondButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    BottomButton(label, onClick, background = Color.Transparent, content = AppTheme.current.colors.onBackground, modifier)
-}
-
-/** Mit Rahmen, für etwas Neues mitten auf der Seite. */
-@Composable
-fun OutlineButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val theme = AppTheme.current
-    BottomButton(label, onClick, background = theme.colors.background, content = theme.colors.onBackground, modifier) {
-        border(1.dp, theme.colors.onBackground, theme.shapes.control)
-    }
+    WideButton(label, onClick, AppTheme.current.colors.onBackground, modifier.padding(top = 8.dp), Modifier.buttonFrame())
 }
 
 /** Fragt nach und löscht erst beim zweiten Tipp. */
@@ -264,26 +251,17 @@ fun DeleteButton(label: String = stringResource(R.string.delete), sureLabel: Str
 }
 
 @Composable
-private fun BottomButton(
-    label: String,
-    onClick: () -> Unit,
-    background: Color,
-    content: Color,
-    modifier: Modifier = Modifier,
-    frame: Modifier.() -> Modifier = { this },
-) {
-    val theme = AppTheme.current
+private fun WideButton(label: String, onClick: () -> Unit, color: Color, modifier: Modifier, frame: Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .background(background, theme.shapes.control)
-            .frame()
+            .then(frame)
             .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = theme.type.section, color = content, textAlign = TextAlign.Center)
+        Text(label, style = AppTheme.current.type.section, color = color, textAlign = TextAlign.Center)
     }
 }
 
@@ -466,7 +444,7 @@ fun HeatBar(range: ClosedFloatingPointRange<Float>, modifier: Modifier) {
 }
 
 @Composable
-private fun Marker(isOn: Boolean, shape: Shape) {
+fun Marker(isOn: Boolean, shape: Shape) {
     val colors = AppTheme.current.colors
     val fill = animateFloatAsState(if (isOn) 1f else 0f, Motion.springy())
     Box(Modifier.size(22.dp).border(1.5.dp, colors.onBackground, shape), contentAlignment = Alignment.Center) {
@@ -578,7 +556,7 @@ fun SearchField(label: String, text: String, onChange: (String) -> Unit) {
             enter = scaleIn(Motion.quick(), initialScale = .6f) + fadeIn(Motion.quick()),
             exit = scaleOut(Motion.quick(), targetScale = .6f) + fadeOut(Motion.quick()),
         ) {
-            IconAction(R.drawable.ic_clear, stringResource(R.string.clear_search), { onChange("") })
+            IconAction(R.drawable.ic_clear, stringResource(R.string.clear_search), { onChange("") }, isFramed = false)
         }
     }
 }
@@ -694,8 +672,7 @@ fun StepButton(sign: String, label: String, size: DpSize = DpSize(48.dp, 48.dp),
         modifier = Modifier
             .size(size)
             .clickable(role = Role.Button, onClick = onClick)
-            .background(theme.colors.background, theme.shapes.control)
-            .border(1.dp, theme.colors.onBackground, theme.shapes.control)
+            .buttonFrame()
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {

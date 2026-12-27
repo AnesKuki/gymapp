@@ -44,10 +44,10 @@ import io.github.aneskuki.gymapp.ui.MuscleThumb
 import io.github.aneskuki.gymapp.ui.NameField
 import io.github.aneskuki.gymapp.ui.Note
 import io.github.aneskuki.gymapp.ui.OneOf
-import io.github.aneskuki.gymapp.ui.OutlineButton
 import io.github.aneskuki.gymapp.ui.PageMargin
 import io.github.aneskuki.gymapp.ui.ReorderColumn
 import io.github.aneskuki.gymapp.ui.ReorderHandle
+import io.github.aneskuki.gymapp.ui.SecondButton
 import io.github.aneskuki.gymapp.ui.SectionTitle
 import io.github.aneskuki.gymapp.ui.SkeletonLine
 import io.github.aneskuki.gymapp.ui.glow
@@ -103,7 +103,7 @@ fun WorkoutEditScreen(
                 PlannedRow(planned, catalog, figure, handle) { onOpenExercise(planned) }
             }
         }
-        OutlineButton(stringResource(R.string.exercise_add), onAddExercise, Modifier.padding(top = 24.dp))
+        SecondButton(stringResource(R.string.exercise_add), onAddExercise, Modifier.padding(top = 24.dp))
         NameField(
             label = stringResource(R.string.exercise_name),
             text = name,

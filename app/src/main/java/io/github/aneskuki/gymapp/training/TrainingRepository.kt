@@ -6,6 +6,7 @@ import io.github.aneskuki.gymapp.data.TrainedExerciseWithSets
 import io.github.aneskuki.gymapp.data.TrainingDao
 import io.github.aneskuki.gymapp.data.TrainingRow
 import io.github.aneskuki.gymapp.data.TrainingWithExercises
+import io.github.aneskuki.gymapp.domain.progress.HistoryKey
 import io.github.aneskuki.gymapp.domain.training.DoneSet
 import io.github.aneskuki.gymapp.domain.training.TrainedExercise
 import io.github.aneskuki.gymapp.domain.training.Training
@@ -27,8 +28,7 @@ class TrainingRepository(private val dao: TrainingDao) {
 
     fun training(id: String) = dao.training(id).map { it?.toTraining() }
 
-    // shortcut: gilt über alle Studios hinweg. Getrennte Verläufe je Maschine kommen mit Aufgabe 12.
-    fun lastSets(exerciseId: String) = dao.lastSets(exerciseId).map { sets -> sets.map { it.toSet() } }
+    fun lastSets(key: HistoryKey) = dao.lastSets(key.exerciseId, key.isPerGym, key.gymId).map { sets -> sets.map { it.toSet() } }
 
     /** Läuft schon eins, geht das weiter und [new] fällt weg. */
     suspend fun start(new: Training) = writing.withLock { if (dao.running().first() == null) dao.save(new.toRows()) }

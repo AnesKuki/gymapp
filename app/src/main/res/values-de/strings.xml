@@ -234,6 +234,8 @@
     <string name="seat">Sitzhöhe</string>
     <string name="seat_back">Lehne</string>
     <string name="seat_pad">Polster</string>
+    <string name="seat_empty">Sitz und Polster merken</string>
+    <string name="seat_change">Einstellung ändern</string>
     <string name="not_set">Nicht eingestellt</string>
     <string name="setting_less">%1$s niedriger</string>
     <string name="setting_more">%1$s höher</string>
@@ -339,6 +341,15 @@
     <string name="training_running">Training läuft</string>
     <string name="training_start">Training starten</string>
     <string name="training_where">Wo trainierst du?</string>
+    <!-- Wenn im gewählten Studio Geräte fehlen -->
+    <plurals name="devices_missing">
+        <item quantity="one">%d Gerät fehlt hier</item>
+        <item quantity="other">%d Geräte fehlen hier</item>
+    </plurals>
+    <string name="replace_title">Ersatz für heute</string>
+    <string name="replace_missing">In %2$s fehlt: %1$s.</string>
+    <string name="replace_spoken">%1$s statt %2$s. %3$s</string>
+    <string name="replace_none">Etwas Ähnliches geht dort nicht. Du kannst im Training tauschen oder auslassen.</string>
     <string name="training_other">Anderes Workout wählen</string>
     <string name="training_which">Was trainierst du?</string>
     <string name="training_free">Freies Training</string>
@@ -347,7 +358,12 @@
     <string name="training_all">Alle Übungen</string>
     <string name="training_next">Weiter: %1$s</string>
     <string name="training_end">Training beenden</string>
-    <string name="training_discard">Training verwerfen</string>
+    <string name="training_leave">Beenden</string>
+    <string name="training_leave_title">Training beenden?</string>
+    <string name="training_save">Speichern und beenden</string>
+    <string name="training_discard">Ohne Speichern abbrechen</string>
+    <string name="training_cancel">Training abbrechen</string>
+    <string name="training_discard_sure">Wirklich abbrechen?</string>
     <string name="set">Satz</string>
     <string name="set_row">Satz %1$d: %2$s</string>
     <string name="set_value">%1$s × %2$d</string>
@@ -367,6 +383,7 @@
     <string name="bodyweight">Eigengewicht</string>
     <string name="last_time">Zuletzt %1$s</string>
     <string name="first_time">Zum ersten Mal</string>
+    <string name="first_time_here">Hier zum ersten Mal</string>
     <string name="first_time_note">Nimm ein Gewicht, mit dem du %1$s saubere Wiederholungen schaffst.</string>
     <string name="skip">Heute auslassen</string>
     <string name="skipped">Ausgelassen</string>

@@ -7,6 +7,7 @@ import io.github.aneskuki.gymapp.domain.exercise.Exercise
 import io.github.aneskuki.gymapp.domain.exercise.ExerciseCatalog
 import io.github.aneskuki.gymapp.domain.exercise.Gear
 import io.github.aneskuki.gymapp.domain.exercise.Movement
+import io.github.aneskuki.gymapp.domain.gym.devices
 import io.github.aneskuki.gymapp.domain.profile.FocusArea
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -59,6 +60,12 @@ class ExerciseRepositoryTest {
             "Kabelzug Trizeps" to "Trizepsdrücken am Kabel",
             "Heimtrainer" to "Fahrradergometer",
         ).forEach { (typed, expected) -> assertEquals(typed, expected, catalog.find(typed).firstOrNull()?.german) }
+    }
+
+    @Test
+    fun `for usual exercises the app knows the device, so it can tell when it is missing`() {
+        val unknown = load().filter { it.group == Exercise.Group.COMMON && it.devices == null }.map { it.id }
+        assertEquals(setOf("Ab_Roller", "Bicycling", "Rope_Jumping"), unknown.toSet())
     }
 
     @Test

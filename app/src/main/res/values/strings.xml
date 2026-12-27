@@ -239,6 +239,8 @@
     <string name="seat">Seat height</string>
     <string name="seat_back">Backrest</string>
     <string name="seat_pad">Pad</string>
+    <string name="seat_empty">Remember seat and pads</string>
+    <string name="seat_change">Change settings</string>
     <string name="not_set">Not set</string>
     <string name="setting_less">%1$s lower</string>
     <string name="setting_more">%1$s higher</string>
@@ -344,6 +346,15 @@
     <string name="training_running">Workout in progress</string>
     <string name="training_start">Start workout</string>
     <string name="training_where">Where are you training?</string>
+    <!-- Wenn im gewählten Studio Geräte fehlen -->
+    <plurals name="devices_missing">
+        <item quantity="one">%d device missing here</item>
+        <item quantity="other">%d devices missing here</item>
+    </plurals>
+    <string name="replace_title">Swaps for today</string>
+    <string name="replace_missing">Missing at %2$s: %1$s.</string>
+    <string name="replace_spoken">%1$s instead of %2$s. %3$s</string>
+    <string name="replace_none">Nothing similar works there. You can swap or skip it while training.</string>
     <string name="training_other">Choose another workout</string>
     <string name="training_which">What are you training?</string>
     <string name="training_free">Free workout</string>
@@ -352,7 +363,12 @@
     <string name="training_all">All exercises</string>
     <string name="training_next">Next: %1$s</string>
     <string name="training_end">Finish workout</string>
-    <string name="training_discard">Discard workout</string>
+    <string name="training_leave">End</string>
+    <string name="training_leave_title">End workout?</string>
+    <string name="training_save">Save and end</string>
+    <string name="training_discard">Quit without saving</string>
+    <string name="training_cancel">Cancel workout</string>
+    <string name="training_discard_sure">Really quit?</string>
     <string name="set">Set</string>
     <string name="set_row">Set %1$d: %2$s</string>
     <string name="set_value">%1$s × %2$d</string>
@@ -372,6 +388,7 @@
     <string name="bodyweight">Bodyweight</string>
     <string name="last_time">Last time %1$s</string>
     <string name="first_time">First time</string>
+    <string name="first_time_here">First time here</string>
     <string name="first_time_note">Pick a weight you can lift for %1$s clean reps.</string>
     <string name="skip">Skip today</string>
     <string name="skipped">Skipped</string>

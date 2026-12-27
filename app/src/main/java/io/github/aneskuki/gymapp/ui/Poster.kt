@@ -3,6 +3,7 @@ package io.github.aneskuki.gymapp.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,20 +20,24 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import io.github.aneskuki.gymapp.ui.theme.Body
 import io.github.aneskuki.gymapp.ui.theme.Guides
@@ -113,15 +118,21 @@ fun PosterSkeleton() = SkeletonLine(0.dp, 280.dp, Modifier.fullWidth())
 @Composable
 fun PosterPage(title: String, onBack: () -> Unit, facts: List<String>, buttons: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val theme = AppTheme.current
+    val scroll = rememberScrollState()
+    var titleHeight by remember { mutableIntStateOf(0) }
+    val titleEnd = { (titleHeight - scroll.value).toFloat() }
     Column(Modifier.fillMaxSize().then(theme.pageBackground).imePadding()) {
-        Column(Modifier.weight(1f).statusBarsPadding().bouncyScroll(rememberScrollState(), rememberBounce()).padding(bottom = 24.dp)) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.padding(8.dp))
+        Box {
+            TopBar(title, onBack, titleEnd)
+            // Sie machen dem kleinen Titel Platz.
+            BoxWithConstraints(Modifier.statusBarsPadding().fillMaxWidth().graphicsLayer { alpha = 1 - goneShare(titleEnd()) }) {
                 facts.zip(Guides).forEach { (fact, guide) ->
-                    MarkedLabel(fact, Modifier.padding(start = maxWidth * guide - MarkerHalf).heightIn(min = 64.dp))
+                    MarkedLabel(fact, Modifier.padding(start = maxWidth * guide - MarkerHalf).heightIn(min = BarHeight))
                 }
             }
-            BoxWithConstraints(Modifier.padding(start = PageMargin, end = PageMargin, bottom = 28.dp).fillMaxWidth()) {
+        }
+        Column(Modifier.weight(1f).bouncyScroll(scroll, rememberBounce()).padding(bottom = 24.dp)) {
+            BoxWithConstraints(Modifier.onSizeChanged { titleHeight = it.height }.padding(start = PageMargin, end = PageMargin, bottom = 28.dp).fillMaxWidth()) {
                 Text(
                     text = title,
                     style = theme.type.title.copy(fontSize = posterSize(title, constraints.maxWidth, largest = 64.dp, wrapped = 50.dp), hyphens = Hyphens.None),

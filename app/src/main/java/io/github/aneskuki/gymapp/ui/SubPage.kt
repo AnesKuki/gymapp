@@ -2,6 +2,7 @@ package io.github.aneskuki.gymapp.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,9 +11,11 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
@@ -23,9 +26,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -33,6 +40,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
@@ -45,13 +54,72 @@ import io.github.aneskuki.gymapp.ui.theme.Scene
 @Composable
 fun SubPage(title: String, onBack: () -> Unit, scene: Scene, content: @Composable ColumnScope.() -> Unit) = CoverPage(title, onBack, scene, content = content)
 
-/** Ein Symbol zum Antippen. */
+/** Feste Fläche mit Rahmen. Daran ist ein Knopf auf jedem Hintergrund zu erkennen. */
 @Composable
-fun IconAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.size(48.dp).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
+fun Modifier.buttonFrame(): Modifier {
+    val theme = AppTheme.current
+    return background(theme.colors.background, theme.shapes.control).border(1.dp, theme.colors.onBackground, theme.shapes.control)
+}
+
+/** Ein Symbol zum Antippen. Ohne Rahmen nur dort, wo schon einer ist, zum Beispiel im Suchfeld. */
+@Composable
+fun IconAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, isFramed: Boolean = true) {
+    Box(
+        modifier.size(48.dp).clickable(role = Role.Button, onClick = onClick).then(if (isFramed) Modifier.buttonFrame() else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
         Icon(painterResource(icon), description, tint = AppTheme.current.colors.onBackground)
     }
 }
+
+/** Kleiner Knopf mit Text, so hoch wie [IconAction]. Wird es eng, schrumpft die Schrift. */
+@Composable
+fun SmallButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val theme = AppTheme.current
+    Box(modifier.height(48.dp).clickable(role = Role.Button, onClick = onClick).buttonFrame().padding(horizontal = 14.dp), Alignment.Center) {
+        BasicText(
+            text = label,
+            style = theme.type.section.copy(color = theme.colors.onBackground),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = theme.type.section.fontSize),
+        )
+    }
+}
+
+val BarHeight = 64.dp
+
+/**
+ * Oben auf jeder Unterseite, der Inhalt scrollt darunter durch. So bleibt der Zurückknopf immer an seinem Platz.
+ * [titleEnd] ist die Unterkante des großen Titels, gemessen ab der Leiste. Verschwindet er, steht er klein neben dem Knopf.
+ */
+@Composable
+fun TopBar(title: String, onBack: (() -> Unit)?, titleEnd: () -> Float, trailing: @Composable () -> Unit = {}) {
+    val theme = AppTheme.current
+    Row(
+        modifier = Modifier
+            .statusBarsPadding()
+            .fillMaxWidth()
+            .height(BarHeight)
+            .drawBehind { drawLine(theme.colors.line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx(), alpha = goneShare(titleEnd())) }
+            .padding(horizontal = PageMargin),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (onBack != null) IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack)
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f).graphicsLayer { alpha = goneShare(titleEnd()) }.clearAndSetSemantics { },
+            color = theme.colors.onBackground,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            style = theme.type.section,
+        )
+        trailing()
+    }
+}
+
+/** Wie weit der große Titel schon weg ist, von 0 bis 1. */
+fun Density.goneShare(titleEnd: Float) = (1 - titleEnd / 48.dp.toPx()).coerceIn(0f, 1f)
 
 @Composable
 fun Note(text: String) {

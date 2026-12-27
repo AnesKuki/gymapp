@@ -54,7 +54,7 @@ class PlansTest {
     private fun rename(name: String) =
         compose.onNode(hasSetTextAction() and hasContentDescription("Name")).performScrollTo().performTextReplacement(name)
 
-    private fun back() = compose.onNodeWithContentDescription("Zurück").performScrollTo().performClick()
+    private fun back() = compose.onNodeWithContentDescription("Zurück").performClick()
 
     private fun waitForHeading(text: String) = compose.waitFor { compose.onAllNodes(isHeading() and hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 

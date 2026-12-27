@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.aneskuki.gymapp.domain.plan.newId
+import io.github.aneskuki.gymapp.domain.progress.HistoryKey
 import io.github.aneskuki.gymapp.domain.training.TrainedExercise
 import io.github.aneskuki.gymapp.domain.training.Training
 import java.time.Instant
@@ -30,7 +31,7 @@ class TrainingViewModel(private val repository: TrainingRepository, restAlarm: R
 
     fun training(id: String) = repository.training(id)
 
-    fun lastSets(exerciseId: String) = repository.lastSets(exerciseId)
+    fun lastSets(key: HistoryKey) = repository.lastSets(key)
 
     fun start(training: Training) {
         shownId = null

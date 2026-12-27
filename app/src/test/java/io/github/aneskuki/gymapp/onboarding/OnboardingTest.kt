@@ -38,6 +38,7 @@ import io.github.aneskuki.gymapp.waitForText
 import io.github.aneskuki.gymapp.waitUntilSaved
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -208,6 +209,8 @@ class OnboardingTest {
             ViewCompat.dispatchApplyWindowInsets(compose.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0), insets)
         }
 
-        assertEquals(50f, compose.onNode(hasScrollAction()).fetchSemanticsNode().boundsInRoot.top)
+        val content = compose.onNode(hasScrollAction()).fetchSemanticsNode().boundsInRoot.top
+        val back = compose.onNodeWithText("1 von 6").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("$back $content", back >= 50f && content >= back)
     }
 }

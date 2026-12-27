@@ -74,18 +74,18 @@ interface TrainingDao {
     @Query("SELECT * FROM training WHERE id = :id")
     fun training(id: String): Flow<TrainingWithExercises?>
 
-    /** Die Sätze aus dem letzten fertigen Training, in dem die Übung vorkam. */
+    /** Die Sätze aus dem letzten fertigen Training, in dem die Übung vorkam. Mit [isPerGym] nur aus dem Studio [gymId], auch wenn das `null` ist. */
     @Query(
         """
         SELECT done_set.* FROM done_set JOIN trained_exercise ON trained_exercise.id = trainedId
         WHERE exerciseId = :exerciseId AND trainingId = (
             SELECT training.id FROM training JOIN trained_exercise ON trainingId = training.id JOIN done_set ON trainedId = trained_exercise.id
-            WHERE exerciseId = :exerciseId AND endedAt IS NOT NULL ORDER BY startedAt DESC LIMIT 1
+            WHERE exerciseId = :exerciseId AND endedAt IS NOT NULL AND (NOT :isPerGym OR gymId IS :gymId) ORDER BY startedAt DESC LIMIT 1
         )
         ORDER BY doneAt
         """,
     )
-    fun lastSets(exerciseId: String): Flow<List<DoneSetRow>>
+    fun lastSets(exerciseId: String, isPerGym: Boolean, gymId: String?): Flow<List<DoneSetRow>>
 
     /** Übungen und Sätze, die in [new] fehlen, verschwinden. */
     @Transaction

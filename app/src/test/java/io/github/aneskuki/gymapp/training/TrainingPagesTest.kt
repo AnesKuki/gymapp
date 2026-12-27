@@ -3,6 +3,8 @@ package io.github.aneskuki.gymapp.training
 import android.app.AlarmManager
 import android.app.NotificationManager
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasClickAction
@@ -26,6 +28,10 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.aneskuki.gymapp.FinishedOnboarding
 import io.github.aneskuki.gymapp.GymApplication
 import io.github.aneskuki.gymapp.MainActivity
+import io.github.aneskuki.gymapp.data.Gym
+import io.github.aneskuki.gymapp.data.GymDevice
+import io.github.aneskuki.gymapp.domain.gym.Device
+import io.github.aneskuki.gymapp.domain.gym.SeatSettings
 import io.github.aneskuki.gymapp.domain.plan.Plan
 import io.github.aneskuki.gymapp.domain.plan.PlannedExercise
 import io.github.aneskuki.gymapp.domain.plan.SetGoal
@@ -232,6 +238,72 @@ class TrainingPagesTest {
         compose.waitFor { names() == listOf("Dumbbell_Bench_Press", "Triceps_Pushdown", "Leg_Press") }
     }
 
+    /** Studio Nord hat alles, in Studio West fehlt die Brustpresse und die Beinpresse ist eine andere. */
+    private fun saveGyms() = runBlocking {
+        fun devices(gymId: String, vararg kinds: Device) = kinds.map { GymDevice(gymId, it.name, weights = it.weights) }
+        app.database.gymDao().save(Gym("north", "Studio Nord", isDefault = true), devices("north", Device.LEG_PRESS, Device.CHEST_PRESS, Device.BARBELL, Device.BENCH))
+        app.database.gymDao().save(Gym("west", "Studio West", isDefault = false), devices("west", Device.LEG_PRESS, Device.BARBELL, Device.BENCH).map { if (it.kind == Device.LEG_PRESS) it.copy(seat = SeatSettings(7, 3)) else it })
+        val planned = listOf("Leg_Press", "Machine_Bench_Press", "Barbell_Squat").mapIndexed { place, id -> PlannedExercise("g$place", id, goal) }
+        app.plans.change(Plan("plan", "Mein Plan")) { it.copy(days = listOf(day.copy(exercises = planned))) }
+        val sets = listOf(DoneSet(120.0, 8, lastWeek))
+        val done = planned.map { TrainedExercise("old ${it.id}", it.exerciseId, goal, sets = sets) }
+        app.trainings.start(Training("old", "Drücken", "day", "north", lastWeek, exercises = done))
+        app.trainings.end("old", lastWeek.plusSeconds(400))
+    }
+
+    @Test
+    fun `the same workout in another gym has other machines, but the same barbell`() {
+        saveGyms()
+        openApp()
+        compose.waitForText("Drücken")
+        click("Drücken")
+        compose.waitForText("Training starten")
+        compose.onNodeWithText("Ersatz für heute").assertDoesNotExist()
+        compose.onNodeWithText("Studio West").performScrollTo().performClick()
+        compose.waitForText("1 Gerät fehlt hier")
+        compose.onNodeWithText("Ersatz für heute").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Bankdrücken statt Brustpresse. In Studio West fehlt: Brustpresse.").performScrollTo().assertIsOn()
+        click("Training starten")
+        compose.waitForText("Satz geschafft")
+        assertEquals("west", running()!!.gymId)
+        assertEquals(listOf("Leg_Press", "Barbell_Bench_Press_-_Medium_Grip", "Barbell_Squat"), names())
+        assertEquals(listOf("g0", "g1", "g2"), running()!!.exercises.map { it.plannedId })
+
+        // Die Beinpresse ist hier eine andere, ihre Einstellung steht da und lässt sich ändern.
+        compose.waitForText("Hier zum ersten Mal")
+        compose.onNode(hasText("Sitzhöhe") and hasText("7") and hasText("3")).performClick()
+        compose.waitForText("Deine Einstellung")
+        compose.onNodeWithContentDescription("Sitzhöhe höher").performScrollTo().performClick()
+        click("Speichern")
+        compose.waitFor { compose.onAllNodes(hasText("Sitzhöhe") and hasText("8")).fetchSemanticsNodes().isNotEmpty() }
+
+        // Die Langhantel wiegt überall gleich.
+        click("Alle Übungen")
+        compose.waitForText("Kniebeuge")
+        click("Kniebeuge")
+        compose.waitForText("Zuletzt 120 kg")
+
+        // Beim Tauschen steht nur zur Wahl, was hier geht.
+        click("Übung tauschen")
+        compose.waitForText("Beinpresse")
+        compose.onNodeWithText("Kniebeuge mit Kurzhanteln").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a replacement can be refused`() {
+        saveGyms()
+        openApp()
+        compose.waitForText("Drücken")
+        click("Drücken")
+        compose.waitForText("Training starten")
+        compose.onNodeWithText("Studio West").performScrollTo().performClick()
+        compose.waitForText("Ersatz für heute")
+        compose.onNodeWithContentDescription("statt Brustpresse", substring = true).performScrollTo().performClick().assertIsOff()
+        click("Training starten")
+        compose.waitForText("Satz geschafft")
+        assertEquals(listOf("Leg_Press", "Machine_Bench_Press", "Barbell_Squat"), names())
+    }
+
     @Test
     fun `after the app was killed, training goes on where it stopped`() {
         val sets = listOf(DoneSet(50.0, 10, Instant.now()))
@@ -282,10 +354,57 @@ class TrainingPagesTest {
         click("Training starten")
         compose.waitForText("Noch keine Übung. Such dir die erste aus.")
 
-        compose.onNodeWithText("Training verwerfen").performScrollTo().performClick()
-        compose.waitForText("Wirklich verwerfen?")
-        click("Wirklich verwerfen?")
+        click("Training abbrechen")
+        compose.waitForText("Wirklich abbrechen?")
+        click("Wirklich abbrechen?")
         compose.waitFor { running() == null }
         compose.waitForText("Heute dran")
+    }
+
+    @Test
+    fun `a workout can be stopped from the page itself, with its sets or without`() {
+        startTraining()
+        compose.waitForText("Zum ersten Mal")
+        // Ohne einen Satz gibt es nichts zu speichern.
+        click("Beenden")
+        compose.waitForText("Training beenden?")
+        compose.onNodeWithText("Speichern und beenden").assertDoesNotExist()
+        click("Doch weiter trainieren")
+        compose.waitForText("Satz geschafft")
+        click("Satz geschafft")
+        waitForDone("Satz 1: 20 kg × 10")
+
+        // Der erste Tipp fragt nur, „Zurück“ schließt die Frage.
+        click("Beenden")
+        compose.waitForText("Ohne Speichern abbrechen")
+        click("Ohne Speichern abbrechen")
+        compose.waitForText("Wirklich abbrechen?")
+        assertEquals(1, sets(0).size)
+        compose.onNodeWithContentDescription("Zurück").performClick()
+        compose.waitForText("Übung tauschen")
+        assertEquals(1, sets(0).size)
+
+        click("Beenden")
+        compose.waitForText("Speichern und beenden")
+        click("Speichern und beenden")
+        compose.waitForText("Geschafft")
+        compose.waitFor { running() == null }
+        assertEquals(1, runBlocking { app.trainings.latest.first() }!!.setCount)
+    }
+
+    @Test
+    fun `a workout can be thrown away from the page itself`() {
+        startTraining()
+        click("Satz geschafft")
+        waitForDone("Satz 1: 20 kg × 10")
+        click("Beenden")
+        compose.waitForText("Ohne Speichern abbrechen")
+        click("Ohne Speichern abbrechen")
+        compose.waitForText("Wirklich abbrechen?")
+        click("Wirklich abbrechen?")
+        compose.waitFor { running() == null }
+        compose.waitForText("Heute dran")
+        assertEquals(null, runBlocking { app.trainings.latest.first() })
+        compose.waitFor { alarms.nextAlarmClock == null }
     }
 }

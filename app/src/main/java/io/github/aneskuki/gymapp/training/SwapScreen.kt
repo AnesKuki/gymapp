@@ -12,6 +12,8 @@ import androidx.compose.ui.res.stringResource
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.domain.exercise.Exercise
 import io.github.aneskuki.gymapp.domain.exercise.ExerciseCatalog
+import io.github.aneskuki.gymapp.domain.gym.Device
+import io.github.aneskuki.gymapp.domain.gym.missingFrom
 import io.github.aneskuki.gymapp.exercises.ExerciseRow
 import io.github.aneskuki.gymapp.ui.CheckRow
 import io.github.aneskuki.gymapp.ui.FormPage
@@ -27,6 +29,8 @@ import io.github.aneskuki.gymapp.ui.riseIn
 fun SwapScreen(
     exerciseId: String,
     catalog: ExerciseCatalog,
+    /** Was es im Studio gibt. `null`, wenn die App es nicht weiß. */
+    devices: Set<Device>?,
     /** Nur Übungen aus einem Workout stehen auch in einem Plan. */
     canChangePlan: Boolean,
     onPick: (Exercise, Boolean) -> Unit,
@@ -36,7 +40,7 @@ fun SwapScreen(
 ) {
     var isForPlan by rememberSaveable { mutableStateOf(false) }
     val figure = rememberFigure()
-    val similar = remember(catalog, exerciseId) { catalog.alternatives(exerciseId) }
+    val similar = remember(catalog, exerciseId, devices) { catalog.alternatives(exerciseId) { devices == null || it.missingFrom(devices).isEmpty() } }
     FormPage(
         title = stringResource(R.string.exercise_swap),
         onBack = onBack,

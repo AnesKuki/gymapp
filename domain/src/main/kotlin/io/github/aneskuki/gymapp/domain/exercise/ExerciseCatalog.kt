@@ -19,11 +19,11 @@ class ExerciseCatalog(exercises: List<Exercise>, isGerman: Boolean) {
     operator fun get(id: String): Exercise? = entries.find { it.exercise.id == id }?.exercise
 
     /** Zuerst, was im Planvorschlag denselben Platz hat, danach ähnliche Übungen für denselben Hauptmuskel, eigene und gängige zuerst. */
-    fun alternatives(id: String): List<Exercise> {
+    fun alternatives(id: String, isPossible: (Exercise) -> Boolean = { true }): List<Exercise> {
         val old = get(id) ?: return emptyList()
         fun isSimilar(other: Exercise) = other.movement == old.movement &&
             if (old.muscles.isEmpty() || other.muscles.isEmpty()) other.areas.any { it in old.areas } else other.muscles.first() == old.muscles.first()
-        return (substitutesFor(id).mapNotNull(::get) + entries.map { it.exercise }.filter(::isSimilar)).distinct().filter { it.id != id }.take(8)
+        return (substitutesFor(id).mapNotNull(::get) + entries.map { it.exercise }.filter(::isSimilar)).distinct().filter { it.id != id && isPossible(it) }.take(8)
     }
 
     /**

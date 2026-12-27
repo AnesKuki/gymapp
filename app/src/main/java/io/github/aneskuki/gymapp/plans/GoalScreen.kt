@@ -23,8 +23,8 @@ import io.github.aneskuki.gymapp.exercises.isGerman
 import io.github.aneskuki.gymapp.ui.DeleteButton
 import io.github.aneskuki.gymapp.ui.FormPage
 import io.github.aneskuki.gymapp.ui.MainButton
-import io.github.aneskuki.gymapp.ui.OutlineButton
 import io.github.aneskuki.gymapp.ui.Rolling
+import io.github.aneskuki.gymapp.ui.SecondButton
 import io.github.aneskuki.gymapp.ui.Stepper
 import io.github.aneskuki.gymapp.ui.posterSize
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
@@ -52,7 +52,7 @@ fun GoalScreen(
         Step(R.string.reps_min, "${goal.minReps}") { change -> onChange { it.withMinReps(it.minReps + change) } }
         Step(R.string.reps_max, "${goal.maxReps}") { change -> onChange { it.withMaxReps(it.maxReps + change) } }
         Step(R.string.rest, formatClock(goal.restSeconds)) { change -> onChange { it.withRest(it.restSeconds + change * SetGoal.REST_STEP) } }
-        OutlineButton(stringResource(R.string.exercise_replace), onReplace, Modifier.padding(top = 32.dp))
+        SecondButton(stringResource(R.string.exercise_replace), onReplace, Modifier.padding(top = 32.dp))
         DeleteButton(stringResource(R.string.exercise_remove), stringResource(R.string.remove_sure), onRemove)
     }
 }

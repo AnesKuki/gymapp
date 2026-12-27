@@ -127,6 +127,7 @@ import io.github.aneskuki.gymapp.training.TrainingViewModel
 import io.github.aneskuki.gymapp.training.WorkoutPickScreen
 import io.github.aneskuki.gymapp.training.durationText
 import io.github.aneskuki.gymapp.training.restLeft
+import io.github.aneskuki.gymapp.ui.PageMargin
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import io.github.aneskuki.gymapp.ui.theme.Photo
 import java.time.Instant
@@ -507,13 +508,14 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
                 val name = workout?.name ?: stringResource(R.string.training_free)
                 StartScreen(
                     workout = workout,
-                    catalog = exercises.catalog.collectAsState().value,
+                    catalog = exercises.catalog.collectAsState().value ?: return@composable,
                     gyms = allGyms,
                     gymId = gymId,
+                    complaints = profile.complaints,
                     onSelectGym = { chosenGym = it },
-                    onStart = {
+                    onStart = { fitting ->
                         if (entry.isCurrent()) {
-                            trainings.start(Training.of(workout, name, gymId, Instant.now()))
+                            trainings.start(Training.of(fitting, name, gymId, Instant.now()))
                             entry.openAbove(Tab.TODAY.route, TRAINING_ROUTE)
                         }
                     },
@@ -541,6 +543,11 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
                     trainings.end(training)
                     entry.openAbove(Tab.TODAY.route, SUMMARY_ROUTE.replace("{id}", training.id))
                 }
+                fun discard() {
+                    if (!entry.isCurrent()) return
+                    trainings.delete(training)
+                    entry.goBack()
+                }
                 if (shown == null) {
                     TrainingListScreen(
                         training = training,
@@ -549,10 +556,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
                         onOpen = {},
                         onAdd = { entry.open(TRAINING_PICK_ROUTE.substringBefore('?')) },
                         onEnd = ::end,
-                        onDiscard = {
-                            trainings.delete(training)
-                            entry.goBack()
-                        },
+                        onDiscard = ::discard,
                         onBack = { entry.goBack() },
                     )
                 } else {
@@ -563,8 +567,10 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
                         gym = gym,
                         trainings = trainings,
                         onEnd = ::end,
+                        onDiscard = ::discard,
                         onOpenList = { entry.open(TRAINING_LIST_ROUTE) },
                         onSwap = { entry.open(SWAP_ROUTE.replace("{id}", it.id)) },
+                        onOpenDevice = { entry.open(DEVICE_ROUTE.replace("{id}", it.gymId).replace("{device}", it.id)) },
                         onBack = { entry.goBack() },
                     )
                 }
@@ -603,6 +609,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
                 SwapScreen(
                     exerciseId = old.exerciseId,
                     catalog = catalog,
+                    devices = gyms.gyms.collectAsState().value?.find { it.gym.id == training.gymId }?.available,
                     canChangePlan = old.plannedId != null,
                     onPick = { exercise, isForPlan ->
                         if (entry.isCurrent()) {
@@ -841,7 +848,7 @@ private fun TabScreen(tab: Tab, onOpenSettings: () -> Unit, row: @Composable () 
 
 @Composable
 private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onClick, modifier.statusBarsPadding().padding(8.dp).lightBehind())
+    IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onClick, modifier.statusBarsPadding().padding(top = 8.dp, end = PageMargin))
 }
 
 private val MarkerSize = 8.dp

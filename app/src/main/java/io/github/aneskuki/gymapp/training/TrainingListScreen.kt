@@ -38,10 +38,10 @@ import io.github.aneskuki.gymapp.ui.MainButton
 import io.github.aneskuki.gymapp.ui.Motion
 import io.github.aneskuki.gymapp.ui.MuscleThumb
 import io.github.aneskuki.gymapp.ui.Note
-import io.github.aneskuki.gymapp.ui.OutlineButton
 import io.github.aneskuki.gymapp.ui.PageMargin
 import io.github.aneskuki.gymapp.ui.PosterPage
 import io.github.aneskuki.gymapp.ui.PosterSkeleton
+import io.github.aneskuki.gymapp.ui.SecondButton
 import io.github.aneskuki.gymapp.ui.fullWidth
 import io.github.aneskuki.gymapp.ui.glow
 import io.github.aneskuki.gymapp.ui.rememberFigure
@@ -65,7 +65,10 @@ fun TrainingListScreen(
         title = training.name,
         onBack = onBack,
         facts = listOfNotNull(durationText(training), gymName),
-        buttons = { if (training.setCount > 0) MainButton(stringResource(R.string.training_end), onEnd) else MainButton(stringResource(R.string.exercise_add), onAdd) },
+        buttons = {
+            if (training.setCount > 0) MainButton(stringResource(R.string.training_end), onEnd) else MainButton(stringResource(R.string.exercise_add), onAdd)
+            DiscardButton(training, onDiscard)
+        },
     ) {
         if (training.exercises.isEmpty()) Note(stringResource(R.string.training_empty))
         if (catalog == null) PosterSkeleton()
@@ -74,12 +77,14 @@ fun TrainingListScreen(
                 key(exercise.id) { TrainedRow(exercise, catalog, figure, Modifier.riseIn(order)) { onOpen(exercise) } }
             }
         }
-        Column(Modifier.padding(top = 24.dp)) {
-            if (training.setCount > 0) OutlineButton(stringResource(R.string.exercise_add), onAdd)
-            DeleteButton(stringResource(R.string.training_discard), stringResource(R.string.discard_sure), onDiscard)
-        }
+        if (training.setCount > 0) SecondButton(stringResource(R.string.exercise_add), onAdd, Modifier.padding(top = 16.dp))
     }
 }
+
+/** Beendet das Training, ohne etwas zu behalten. */
+@Composable
+fun DiscardButton(training: Training, onDiscard: () -> Unit) =
+    DeleteButton(stringResource(if (training.setCount > 0) R.string.training_discard else R.string.training_cancel), stringResource(R.string.training_discard_sure), onDiscard)
 
 @Composable
 private fun TrainedRow(exercise: TrainedExercise, catalog: ExerciseCatalog, figure: Figure, modifier: Modifier, onClick: () -> Unit) {

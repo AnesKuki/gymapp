@@ -18,7 +18,6 @@ import io.github.aneskuki.gymapp.ui.Ground
 import io.github.aneskuki.gymapp.ui.GroupTitle
 import io.github.aneskuki.gymapp.ui.MainButton
 import io.github.aneskuki.gymapp.ui.Note
-import io.github.aneskuki.gymapp.ui.OutlineButton
 import io.github.aneskuki.gymapp.ui.PosterCard
 import io.github.aneskuki.gymapp.ui.PosterSkeleton
 import io.github.aneskuki.gymapp.ui.SecondButton
@@ -73,7 +72,7 @@ fun PlanListScreen(
                 ) { if (plan.isDraft) onSuggest() else onOpenPlan(plan) }
             }
         }
-        if (plans.none { it.isDraft }) OutlineButton(stringResource(R.string.plan_suggest), onSuggest, Modifier.padding(top = 16.dp))
+        if (plans.none { it.isDraft }) SecondButton(stringResource(R.string.plan_suggest), onSuggest, Modifier.padding(top = 16.dp))
         if (workouts.isNotEmpty()) {
             GroupTitle(stringResource(R.string.workouts_own), Modifier.padding(bottom = 8.dp))
             val workoutGrounds = restingGrounds()

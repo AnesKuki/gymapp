@@ -32,7 +32,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -90,18 +92,23 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.data.GymDevice
 import io.github.aneskuki.gymapp.data.GymWithDevices
 import io.github.aneskuki.gymapp.domain.exercise.Exercise
 import io.github.aneskuki.gymapp.domain.exercise.ExerciseCatalog
 import io.github.aneskuki.gymapp.domain.exercise.Gear
 import io.github.aneskuki.gymapp.domain.gym.AnyMachine
 import io.github.aneskuki.gymapp.domain.gym.AnyWeight
+import io.github.aneskuki.gymapp.domain.gym.Device
+import io.github.aneskuki.gymapp.domain.gym.SeatSettings
 import io.github.aneskuki.gymapp.domain.gym.WeightSteps
 import io.github.aneskuki.gymapp.domain.gym.above
 import io.github.aneskuki.gymapp.domain.gym.below
 import io.github.aneskuki.gymapp.domain.gym.weightDevice
 import io.github.aneskuki.gymapp.domain.plan.devices
 import io.github.aneskuki.gymapp.domain.profile.parseKilograms
+import io.github.aneskuki.gymapp.domain.progress.HistoryKey
+import io.github.aneskuki.gymapp.domain.progress.historyKey
 import io.github.aneskuki.gymapp.domain.training.DoneSet
 import io.github.aneskuki.gymapp.domain.training.TrainedExercise
 import io.github.aneskuki.gymapp.domain.training.Training
@@ -117,6 +124,7 @@ import io.github.aneskuki.gymapp.ui.Motion
 import io.github.aneskuki.gymapp.ui.PageMargin
 import io.github.aneskuki.gymapp.ui.Rolling
 import io.github.aneskuki.gymapp.ui.SecondButton
+import io.github.aneskuki.gymapp.ui.SmallButton
 import io.github.aneskuki.gymapp.ui.StepButton
 import io.github.aneskuki.gymapp.ui.bouncyScroll
 import io.github.aneskuki.gymapp.ui.crossfade
@@ -141,6 +149,9 @@ interface SetActions {
 
     fun restLonger()
     fun endRest()
+
+    /** Sitz, Lehne und Polster an dem Gerät ändern, an dem man gerade sitzt. */
+    fun openDevice()
 }
 
 /** Das laufende Training. Die nächste Übung schiebt sich über die alte, jede hat ihren eigenen Stand. */
@@ -152,8 +163,10 @@ fun TrainingPage(
     gym: GymWithDevices?,
     trainings: TrainingViewModel,
     onEnd: () -> Unit,
+    onDiscard: () -> Unit,
     onOpenList: () -> Unit,
     onSwap: (TrainedExercise) -> Unit,
+    onOpenDevice: (GymDevice) -> Unit,
     onBack: () -> Unit,
 ) {
     // Ab jetzt bleibt diese Übung stehen, auch wenn ihr letzter Satz geschafft ist.
@@ -167,6 +180,9 @@ fun TrainingPage(
         },
     ) { id ->
         val exercise = rememberLast(training.exercises.find { it.id == id }) ?: return@AnimatedContent
+        val known = catalog[exercise.exerciseId]
+        val device = known?.weightDevice?.let { kind -> gym?.devices?.find { it.kind == kind && it.isThere } }
+        val history = known?.historyKey(training.gymId) ?: HistoryKey(exercise.exerciseId)
         val actions = object : SetActions {
             override fun add(weightKg: Double, reps: Int) {
                 val set = DoneSet(weightKg, reps, Instant.now())
@@ -184,6 +200,10 @@ fun TrainingPage(
 
             override fun endRest() = trainings.change(training) { it.copy(restEndsAt = null) }
 
+            override fun openDevice() {
+                device?.let(onOpenDevice)
+            }
+
             private fun changeSets(change: (List<DoneSet>) -> List<DoneSet>) =
                 trainings.change(training) { all -> all.changed(id) { it.copy(sets = change(it.sets)) } }
         }
@@ -191,12 +211,15 @@ fun TrainingPage(
             training = training,
             exercise = exercise,
             catalog = catalog,
-            lastSets = remember(exercise.exerciseId) { trainings.lastSets(exercise.exerciseId) }.collectAsState(null).value,
-            weights = catalog[exercise.exerciseId]?.weightsIn(gym),
+            lastSets = remember(history) { trainings.lastSets(history) }.collectAsState(null).value,
+            isPerGym = history.gymId != null,
+            weights = device?.weights ?: known?.usualWeights,
+            seat = device?.takeIf { it.hasSeat }?.seat,
             isMuted = isMuted,
             actions = actions,
             onOpen = { trainings.shownId = it.id },
             onEnd = onEnd,
+            onDiscard = onDiscard,
             onOpenList = onOpenList,
             onSwap = { onSwap(exercise) },
             onBack = onBack,
@@ -204,11 +227,11 @@ fun TrainingPage(
     }
 }
 
-/** Die Stufen des Geräts in diesem Studio, sonst die üblichen. `null`, wenn kein Gewicht dazugehört. */
-private fun Exercise.weightsIn(gym: GymWithDevices?): WeightSteps? {
-    val device = weightDevice ?: return AnyMachine.takeIf { gear == Gear.MACHINE }
-    return gym?.devices?.find { it.kind == device }?.weights ?: device.weights
-}
+/** Übliche Stufen, wenn das Studio keine eigenen hat. `null`, wenn kein Gewicht dazugehört. */
+private val Exercise.usualWeights: WeightSteps? get() = weightDevice?.weights ?: AnyMachine.takeIf { gear == Gear.MACHINE }
+
+/** Am Kabelzug und an der Multipresse gibt es meist nichts einzustellen. Wer es doch tut, sieht es trotzdem. */
+private val GymDevice.hasSeat get() = seat != SeatSettings() || (kind?.group == Device.Group.MACHINES && kind != Device.CABLE && kind != Device.SMITH_MACHINE)
 
 /**
  * Eine Übung im laufenden Training. Oben der Körper, in der Mitte die Sätze, und unten in Reichweite des Daumens die
@@ -221,17 +244,23 @@ fun TrainingScreen(
     catalog: ExerciseCatalog,
     /** Vom letzten Mal, `null`, solange sie laden. */
     lastSets: List<DoneSet>?,
+    /** Die Übung hat in jedem Studio einen eigenen Verlauf. */
+    isPerGym: Boolean,
     /** `null`, wenn die Übung kein bekanntes Gerät hat, zum Beispiel mit dem eigenen Körper. */
     weights: WeightSteps?,
+    /** `null`, wenn es an dem Gerät nichts einzustellen gibt. */
+    seat: SeatSettings?,
     /** Mitteilungen sind aus. */
     isMuted: Boolean,
     actions: SetActions,
     onOpen: (TrainedExercise) -> Unit,
     onEnd: () -> Unit,
+    onDiscard: () -> Unit,
     onOpenList: () -> Unit,
     onSwap: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val focus = LocalFocusManager.current
     val last = lastSets.orEmpty()
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     val edited = editing?.let { exercise.sets.getOrNull(it) }
@@ -241,16 +270,31 @@ fun TrainingScreen(
     var changedReps by rememberSaveable(exercise.sets.size, editing) { mutableStateOf<Int?>(null) }
     val kg = changedKg ?: start.first
     val reps = changedReps ?: start.second
-    val isAsking = edited != null || !exercise.isDone
+    // „Beenden“ fragt unten, wie. Bis dahin läuft das Training weiter.
+    var isLeaving by rememberSaveable { mutableStateOf(false) }
+    val isAsking = !isLeaving && (edited != null || !exercise.isDone)
+    // „Zurück“ schließt erst die Frage und das Ändern eines Satzes.
+    fun back() = if (isLeaving) isLeaving = false else if (edited != null) editing = null else onBack()
 
     BoxWithConstraints(Modifier.fillMaxSize().then(AppTheme.current.pageBackground).imePadding()) {
         // Das Bild nimmt, was Sätze und Knöpfe übrig lassen. Mit offener Tastatur oder auf kleinen Bildschirmen bleibt ihm wenig.
         val rows = maxOf(exercise.goal.sets, exercise.sets.size)
-        val controls = with(LocalDensity.current) { 200.dp + 180.sp.toDp() }
-        val headerHeight by animateDpAsState(if (maxHeight < 720.dp) 132.dp else (maxHeight - controls - 60.dp * rows).coerceIn(232.dp, 330.dp), Motion.page())
+        // Noch nichts eingestellt: Das ist nur vor dem ersten Satz eine Frage wert.
+        val hasSeatRow = seat != null && (seat != SeatSettings() || exercise.sets.isEmpty())
+        val hasNote = lastSets?.isEmpty() == true && exercise.sets.isEmpty() && weights != null
+        val bars = WindowInsets.systemBars
+        val controls = with(LocalDensity.current) { 196.dp + (if (hasNote) 200 else 120).sp.toDp() + (bars.getTop(this) + bars.getBottom(this)).toDp() }
+        val headerHeight by animateDpAsState(if (maxHeight < 720.dp) 140.dp else (maxHeight - controls - 60.dp * rows - if (hasSeatRow) SeatHeight else 0.dp).coerceIn(232.dp, 360.dp), Motion.page())
         Column(Modifier.fillMaxSize()) {
-            Header(training, exercise, catalog, last.takeIf { lastSets != null }, headerHeight, actions, onBack = { if (edited != null) editing = null else onBack() })
+            Header(training, exercise, catalog, last.takeIf { lastSets != null }, isPerGym, headerHeight, actions, ::back) {
+                focus.clearFocus()
+                editing = null
+                isLeaving = !isLeaving
+            }
             Column(Modifier.weight(1f).clipToBounds().bouncyScroll(rememberScrollState(), rememberBounce())) {
+                AnimatedVisibility(hasSeatRow, enter = expandVertically(Motion.quick()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.page()) + fadeOut(Motion.quick())) {
+                    SeatRow(rememberLast(seat) ?: SeatSettings(), actions::openDevice)
+                }
                 repeat(rows) { index ->
                     val done = exercise.sets.getOrNull(index)
                     val isCurrent = if (edited != null) index == editing else index == exercise.sets.size
@@ -263,7 +307,7 @@ fun TrainingScreen(
                         }
                     }
                 }
-                if (lastSets?.isEmpty() == true && exercise.sets.isEmpty() && weights != null) {
+                if (hasNote) {
                     Text(
                         text = stringResource(R.string.first_time_note, exercise.goal.reps),
                         modifier = Modifier.padding(horizontal = PageMargin, vertical = 16.dp),
@@ -296,70 +340,106 @@ fun TrainingScreen(
                     )
                 }
             }
-            Buttons(
-                exercise = exercise,
-                next = training.nextAfter(exercise.id),
-                catalog = catalog,
-                isEditing = edited != null,
-                isReady = lastSets != null,
-                onSave = {
-                    val index = editing
-                    if (edited != null && index != null) actions.change(index, kg, reps) else actions.add(kg, reps)
-                    editing = null
-                },
-                onDelete = {
-                    editing?.let(actions::delete)
-                    editing = null
-                },
-                onExtra = actions::addExtra,
-                onOpen = onOpen,
-                onEnd = onEnd,
-                onOpenList = onOpenList,
-                onSwap = onSwap,
-            )
+            BottomBar {
+                AnimatedVisibility(!isLeaving, enter = expandVertically(Motion.quick()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.quick()) + fadeOut(Motion.quick())) {
+                    Buttons(
+                        exercise = exercise,
+                        next = training.nextAfter(exercise.id),
+                        catalog = catalog,
+                        isEditing = edited != null,
+                        isReady = lastSets != null,
+                        onSave = {
+                            val index = editing
+                            if (edited != null && index != null) actions.change(index, kg, reps) else actions.add(kg, reps)
+                            editing = null
+                        },
+                        onDelete = {
+                            editing?.let(actions::delete)
+                            editing = null
+                        },
+                        onExtra = actions::addExtra,
+                        onOpen = onOpen,
+                        onEnd = onEnd,
+                        onOpenList = onOpenList,
+                        onSwap = onSwap,
+                    )
+                }
+                AnimatedVisibility(isLeaving, enter = expandVertically(Motion.quick()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.quick()) + fadeOut(Motion.quick())) {
+                    Column {
+                        Text(
+                            text = stringResource(R.string.training_leave_title),
+                            modifier = Modifier.padding(bottom = 12.dp).semantics { heading() },
+                            color = AppTheme.current.colors.onBackground,
+                            style = AppTheme.current.type.large,
+                        )
+                        if (training.setCount > 0) MainButton(stringResource(R.string.training_save), onEnd)
+                        DiscardButton(training, onDiscard)
+                        SecondButton(stringResource(R.string.training_continue), { isLeaving = false })
+                    }
+                }
+            }
         }
     }
-    // „Zurück“ beendet erst das Ändern eines Satzes.
-    BackHandler(edited != null) { editing = null }
+    BackHandler(isLeaving || edited != null) { back() }
 }
 
 /** Der Körper als Säule, der Name greift ins Bild. Links steht, was geplant ist, rechts, was zuletzt war. In der Pause steht dort die Restzeit. */
 @Composable
-private fun Header(training: Training, exercise: TrainedExercise, catalog: ExerciseCatalog, last: List<DoneSet>?, height: Dp, actions: SetActions, onBack: () -> Unit) {
+private fun Header(
+    training: Training,
+    exercise: TrainedExercise,
+    catalog: ExerciseCatalog,
+    last: List<DoneSet>?,
+    isPerGym: Boolean,
+    height: Dp,
+    actions: SetActions,
+    onBack: () -> Unit,
+    onLeave: () -> Unit,
+) {
     val theme = AppTheme.current
     val statusBar = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
     val rest = restLeft(training)
     BoxWithConstraints(Modifier.fillMaxWidth().height(statusBar + height)) {
         val (left, _, end) = Guides.map { maxWidth * it }
         val right = maxWidth * Guides[1]
+        val isTall = height > 200.dp
+        val buttonTop = if (isTall) 8.dp else 4.dp
+        val buttonEnd = Modifier.align(Alignment.TopEnd).padding(top = statusBar + buttonTop, end = PageMargin)
         AnimatedContent(rest > 0, transitionSpec = { crossfade() }) { isResting ->
             if (isResting) {
-                Box(Modifier.padding(top = statusBar).fillMaxWidth().height((height - NameHeight).coerceAtLeast(48.dp))) {
+                Box(Modifier.padding(top = statusBar + if (isTall) 0.dp else buttonTop).fillMaxWidth().height((height - NameHeight).coerceAtLeast(48.dp))) {
                     RestPanel(rest, training.restSeconds, height, actions::restLonger, actions::endRest)
                 }
                 return@AnimatedContent
             }
             Box(Modifier.fillMaxSize()) {
                 BodyPicture(catalog.bodyOf(exercise.exerciseId), height, Modifier.padding(start = left).size(right - left, statusBar + height - 40.dp))
-                if (height > 200.dp) {
-                    Column(Modifier.padding(start = PageMargin - MarkerHalf, top = statusBar + 64.dp).width(left - PageMargin), Arrangement.spacedBy(12.dp)) {
+                // Ist es flach, fehlt der Platz. Die Werte vom letzten Mal stehen dann nur unten bei den Sätzen.
+                if (isTall) {
+                    Column(Modifier.padding(start = PageMargin - MarkerHalf, top = statusBar + 72.dp).width(left - PageMargin), Arrangement.spacedBy(12.dp)) {
                         MarkedLabel(stringResource(R.string.position, training.exercises.indexOf(exercise) + 1, training.exercises.size), isOneLine = true)
                         MarkedLabel("${exercise.goal.sets} × ${exercise.goal.reps}", isOneLine = true)
                     }
-                }
-                Column(Modifier.padding(start = right - MarkerHalf, top = statusBar + 16.dp).width(end - right + 64.dp), Arrangement.spacedBy(12.dp)) {
-                    val best = last?.maxByOrNull { it.weightKg }
-                    when {
-                        best != null && best.weightKg > 0 -> MarkedLabel(stringResource(R.string.last_time, weightText(best.weightKg)), isOneLine = true)
-                        best != null -> MarkedLabel(stringResource(R.string.last_time, "${last.maxOf { it.reps }} ${stringResource(R.string.reps_short)}"), isOneLine = true)
-                        last != null -> MarkedLabel(stringResource(R.string.first_time), isOneLine = true)
+                    Column(Modifier.padding(start = right - MarkerHalf, top = statusBar + 72.dp).width(end - right + 64.dp), Arrangement.spacedBy(12.dp)) {
+                        val best = last?.maxByOrNull { it.weightKg }
+                        when {
+                            best != null && best.weightKg > 0 -> MarkedLabel(stringResource(R.string.last_time, weightText(best.weightKg)), isOneLine = true)
+                            best != null -> MarkedLabel(stringResource(R.string.last_time, "${last.maxOf { it.reps }} ${stringResource(R.string.reps_short)}"), isOneLine = true)
+                            last != null -> MarkedLabel(stringResource(if (isPerGym) R.string.first_time_here else R.string.first_time), isOneLine = true)
+                        }
+                        MarkedLabel(durationText(training), isOneLine = true)
                     }
-                    MarkedLabel(durationText(training), isOneLine = true)
                 }
             }
         }
+        if (isTall) {
+            SmallButton(stringResource(R.string.training_leave), onLeave, buttonEnd.widthIn(max = maxWidth - right - PageMargin - 8.dp))
+        } else if (rest == 0) {
+            // shortcut: In der flachen Pause steht hier „Pause beenden“, das Training endet dann über „Alle Übungen“. Stört das, braucht die Pause eine zweite Zeile.
+            IconAction(R.drawable.ic_clear, stringResource(R.string.training_leave), onLeave, buttonEnd)
+        }
         Box(Modifier.padding(top = statusBar).fillMaxSize()) {
-            IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.padding(start = 8.dp))
+            IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.padding(start = PageMargin, top = buttonTop))
             val name = catalog.nameOf(exercise.exerciseId)
             BoxWithConstraints(Modifier.align(Alignment.BottomStart).padding(start = PageMargin, end = PageMargin, bottom = 10.dp).fillMaxWidth()) {
                 Text(
@@ -377,6 +457,43 @@ private fun Header(training: Training, exercise: TrainedExercise, catalog: Exerc
 
 /** So viel Platz braucht der Name der Übung unten im Kopf höchstens. */
 private val NameHeight = 98.dp
+
+private val SeatHeight = 64.dp
+
+/** Wie man sich das Gerät einstellt, auf denselben Messlinien wie die Sätze. Ein Tipp führt zum Ändern. */
+@Composable
+private fun SeatRow(seat: SeatSettings, onOpen: () -> Unit) {
+    val theme = AppTheme.current
+    val colors = theme.colors
+    val values = listOfNotNull(
+        seat.seat?.let { stringResource(R.string.seat) to it },
+        seat.back?.let { stringResource(R.string.seat_back) to it },
+        seat.pad?.let { stringResource(R.string.seat_pad) to it },
+    )
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = stringResource(R.string.seat_change), role = Role.Button, onClick = onOpen)
+            .drawBehind { drawLine(colors.line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+            .heightIn(min = SeatHeight),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        val (left, right, end) = Guides.map { maxWidth * it }
+        val widths = listOf(left - PageMargin, right - left, end - right)
+        Row(Modifier.padding(start = PageMargin), verticalAlignment = Alignment.CenterVertically) {
+            values.forEachIndexed { place, (label, value) ->
+                Column(Modifier.width(widths[place]).padding(end = 6.dp)) {
+                    BasicText(label, style = theme.type.label.copy(color = colors.onBackground), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = theme.type.label.fontSize))
+                    Rolling(value) { Text("$it", color = colors.onBackground, maxLines = 1, style = theme.type.title.copy(fontSize = 28.sp, lineHeight = 1.1.em, fontFeatureSettings = "tnum")) }
+                }
+            }
+            if (values.isEmpty()) Text(stringResource(R.string.seat_empty), Modifier.width(end - PageMargin), colors.onBackground, style = theme.type.body)
+        }
+        Box(Modifier.padding(start = end).size(48.dp), contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.ic_forward), contentDescription = null, tint = colors.onBackground)
+        }
+    }
+}
 
 /** Ein Satz auf den Messlinien. Der jetzige glüht und ist größer, geschaffte haben ein glühendes Kästchen. Mit [onClick] lässt er sich ändern. */
 @Composable
@@ -544,7 +661,7 @@ private fun Buttons(
         action()
     }
 
-    BottomBar {
+    Column {
         when {
             isEditing -> {
                 MainButton(stringResource(R.string.save)) { change(onSave) }
@@ -561,7 +678,7 @@ private fun Buttons(
             }
         }
         if (!isEditing) {
-            Row {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondButton(stringResource(R.string.exercise_swap), onSwap, Modifier.weight(1f))
                 SecondButton(stringResource(R.string.training_all), onOpenList, Modifier.weight(1f))
             }

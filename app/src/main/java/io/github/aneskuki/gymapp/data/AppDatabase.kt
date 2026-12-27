@@ -97,7 +97,10 @@ data class GymDevice(
 data class GymWithDevices(
     @Embedded val gym: Gym,
     @Relation(parentColumn = "id", entityColumn = "gymId") val devices: List<GymDevice>,
-)
+) {
+    /** Die bekannten Geräte, die es hier gibt. `null`, solange noch keins angehakt ist, dann weiß die App nicht, was fehlt. */
+    val available get() = devices.filter { it.isThere }.mapNotNullTo(mutableSetOf()) { it.kind }.ifEmpty { null }
+}
 
 @Dao
 interface GymDao {

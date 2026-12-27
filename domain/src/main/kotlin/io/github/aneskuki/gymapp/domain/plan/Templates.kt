@@ -194,10 +194,13 @@ enum class DayKind(internal vararg val variants: List<Slot>) {
 private val HeavySquat get() = listOf(Slot.SQUAT, Slot.HAMSTRINGS, Slot.LEG_CURL, Slot.LEG_EXTENSION, Slot.CALVES, Slot.ABS, Slot.HIP_THRUST)
 private val HeavyHinge get() = listOf(Slot.HINGE, Slot.LUNGE, Slot.HIP_THRUST, Slot.LEG_CURL, Slot.CALVES, Slot.LEG_EXTENSION, Slot.ABS)
 
-private val DevicesOfExercises by lazy { Slot.entries.flatMap { it.options.toList() }.associate { it.exerciseId to it.needs } }
+private val OptionsById by lazy { Slot.entries.flatMap { it.options.toList() }.associateBy { it.exerciseId } }
 
-/** Die Geräte, die eine Übung aus den Vorlagen braucht. Leer bei allen anderen. */
-internal fun devicesOf(exerciseId: String): Set<Device> = DevicesOfExercises[exerciseId].orEmpty()
+/** Die Geräte, die eine Übung aus den Vorlagen braucht. `null` bei allen anderen. */
+internal fun devicesOf(exerciseId: String): Set<Device>? = OptionsById[exerciseId]?.needs
+
+/** Bei welchen Beschwerden eine Übung aus den Vorlagen oft stört. `null` bei allen anderen. */
+internal fun stressOf(exerciseId: String): Set<Complaint>? = OptionsById[exerciseId]?.stress
 
 /** Was im Planvorschlag denselben Platz einnehmen kann, in der Reihenfolge der Vorlage. */
 internal fun substitutesFor(exerciseId: String): List<String> =
