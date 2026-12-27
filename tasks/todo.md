@@ -122,10 +122,10 @@ Ganzkörper bei 2-3 Tagen, Ober-/Unterkörper bei 4, Push/Pull/Beine gemischt be
 - **Braucht:** 10 · **Umfang:** S
 - **Dateien:** `training/RestTimer.kt`, `training/RestAlarm.kt`
 
-### [ ] Aufgabe 12: Studiowechsel
-- [ ] Beinpresse in Studio A und B hat getrennte Verläufe, Bankdrücken einen gemeinsamen
-- [ ] Fehlt ein Gerät, kommt eine Alternative mit gleichem Bewegungsmuster
-- [ ] Geräteeinstellungen des gewählten Studios sind sichtbar
+### [x] Aufgabe 12: Studiowechsel
+- [x] Beinpresse in Studio A und B hat getrennte Verläufe, Bankdrücken einen gemeinsamen
+- [x] Fehlt ein Gerät, kommt eine Alternative mit gleichem Bewegungsmuster
+- [x] Geräteeinstellungen des gewählten Studios sind sichtbar
 - **Prüfen:** dasselbe Workout in zwei Studios starten
 - **Braucht:** 7, 10 · **Umfang:** M
 - **Dateien:** `domain/gym/ExerciseSubstitution.kt`, `domain/progress/HistoryKey.kt`, `training/StartScreen.kt`, `training/TrainingScreen.kt`, `data/TrainingDao.kt`
