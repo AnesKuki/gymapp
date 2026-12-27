@@ -1,8 +1,12 @@
 package io.github.aneskuki.gymapp.ui
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
@@ -55,7 +59,19 @@ class TopBarTest {
     fun `on a plain page`() = check { FormPage("Titel", { backs++ }, buttons = {}) { Rows() } }
 
     @Test
-    fun `on a page with a picture`() = check { SubPage("Titel", { backs++ }, Photo.GYMS) { Rows() } }
+    fun `on a page with a picture, which stays visible behind the bar`() {
+        lateinit var view: View
+        check {
+            view = LocalView.current
+            SubPage("Titel", { backs++ }, Photo.GYMS) { Rows() }
+        }
+        val besideTitle = compose.runOnIdle {
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bitmap))
+            bitmap.getColor(400, 60)
+        }
+        assertTrue("$besideTitle", besideTitle.red() > besideTitle.blue() + .2f)
+    }
 
     @Test
     fun `on a poster`() = check { PosterPage("Titel", { backs++ }, facts = listOf("0:01", "Studio Nord"), buttons = {}) { Rows() } }

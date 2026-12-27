@@ -90,10 +90,11 @@ val BarHeight = 64.dp
 
 /**
  * Oben auf jeder Unterseite, der Inhalt scrollt darunter durch. So bleibt der Zurückknopf immer an seinem Platz.
- * [titleEnd] ist die Unterkante des großen Titels, gemessen ab der Leiste. Verschwindet er, steht er klein neben dem Knopf.
+ * [titleEnd] ist die Unterkante des großen Titels, gemessen ab der Leiste. Verschwindet er, steht er klein neben dem Knopf,
+ * hell, wenn die Leiste auf einem Bild liegt ([isOnPicture]).
  */
 @Composable
-fun TopBar(title: String, onBack: (() -> Unit)?, titleEnd: () -> Float, trailing: @Composable () -> Unit = {}) {
+fun TopBar(title: String, onBack: (() -> Unit)?, titleEnd: () -> Float, isOnPicture: Boolean = false, trailing: @Composable () -> Unit = {}) {
     val theme = AppTheme.current
     Row(
         modifier = Modifier
@@ -109,7 +110,7 @@ fun TopBar(title: String, onBack: (() -> Unit)?, titleEnd: () -> Float, trailing
         Text(
             text = title,
             modifier = Modifier.weight(1f).graphicsLayer { alpha = goneShare(titleEnd()) }.clearAndSetSemantics { },
-            color = theme.colors.onBackground,
+            color = if (isOnPicture) theme.colors.onPanel else theme.colors.onBackground,
             overflow = TextOverflow.Ellipsis,
             maxLines = 1,
             style = theme.type.section,
@@ -189,12 +190,19 @@ fun MarkedLabel(text: String, modifier: Modifier = Modifier, marker: Color = App
     }
 }
 
-/** Ein Wert, groß unter seiner Beschriftung. */
+/** Ein Wert, groß unter seiner Beschriftung. Mit [isOneLine] wird beides lieber kleiner, als umzubrechen. */
 @Composable
 fun Value(label: String, value: String, modifier: Modifier = Modifier, isOneLine: Boolean = false) {
     Column(modifier) {
         MarkedLabel(label, isOneLine = isOneLine)
-        Text(value, style = AppTheme.current.type.large, color = LocalContentColor.current, modifier = Modifier.padding(top = 2.dp))
+        val style = AppTheme.current.type.large
+        BasicText(
+            text = value,
+            modifier = Modifier.padding(top = 2.dp),
+            style = style.copy(color = LocalContentColor.current),
+            maxLines = if (isOneLine) 1 else Int.MAX_VALUE,
+            autoSize = if (isOneLine) TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize) else null,
+        )
     }
 }
 

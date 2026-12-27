@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.domain.exercise.ExerciseCatalog
 import io.github.aneskuki.gymapp.domain.formatClock
+import io.github.aneskuki.gymapp.domain.training.DoneSet
 import io.github.aneskuki.gymapp.domain.training.Training
 import io.github.aneskuki.gymapp.exercises.body
 import io.github.aneskuki.gymapp.exercises.isGerman
@@ -56,6 +57,14 @@ fun durationText(training: Training): String {
 /** Gewicht mit Einheit, ohne Gewicht „Eigengewicht“. */
 @Composable
 fun weightText(kg: Double): String = if (kg == 0.0) stringResource(R.string.bodyweight) else stringResource(R.string.kilograms, kilogramsText(kg))
+
+/** Alle Sätze einer Übung. Solange das Gewicht gleich bleibt, steht es nur einmal da, zum Beispiel „80 kg × 8, 8, 7“. */
+@Composable
+fun setsText(sets: List<DoneSet>): String {
+    val groups = mutableListOf<Pair<Double, MutableList<Int>>>()
+    sets.forEach { if (groups.lastOrNull()?.first == it.weightKg) groups.last().second += it.reps else groups += it.weightKg to mutableListOf(it.reps) }
+    return groups.map { (kg, reps) -> "${weightText(kg)} × ${reps.joinToString()}" }.joinToString("\n")
+}
 
 @Composable
 fun ExerciseCatalog.nameOf(exerciseId: String): String = get(exerciseId)?.name(isGerman()) ?: stringResource(R.string.exercise_deleted)

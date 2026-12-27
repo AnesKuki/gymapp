@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.backup.BackupScreen
 import io.github.aneskuki.gymapp.domain.profile.Answer
 import io.github.aneskuki.gymapp.domain.profile.Complaint
 import io.github.aneskuki.gymapp.domain.profile.Equipment
@@ -40,7 +41,6 @@ import io.github.aneskuki.gymapp.health.HealthConnectReader
 import io.github.aneskuki.gymapp.ui.Answers
 import io.github.aneskuki.gymapp.ui.AnyOf
 import io.github.aneskuki.gymapp.ui.CheckRow
-import io.github.aneskuki.gymapp.ui.ErrorText
 import io.github.aneskuki.gymapp.ui.FormPage
 import io.github.aneskuki.gymapp.ui.MainButton
 import io.github.aneskuki.gymapp.ui.MissingChoice
@@ -67,20 +67,26 @@ private val OnboardingStep.title
         OnboardingStep.SLEEP -> R.string.step_sleep
     }
 
-/** Führt durch alle Schritte bis zu den Tageszielen. [onOpen] bekommt den nächsten Schritt oder `null`, wenn alles fertig ist. */
+/**
+ * Führt durch alle Schritte bis zu den Tageszielen. [onOpen] bekommt den nächsten Schritt oder `null`, wenn alles fertig ist.
+ * Wer schon ein Backup hat, kommt vom ersten Schritt aus direkt dorthin.
+ */
 @Composable
-fun OnboardingScreen(step: OnboardingStep, profile: Profile, onChange: (Profile) -> Unit, onOpen: (OnboardingStep?) -> Unit) {
+fun OnboardingScreen(step: OnboardingStep, profile: Profile, onChange: (Profile) -> Unit, onOpen: (OnboardingStep?) -> Unit, onRestored: () -> Unit) {
     val steps = OnboardingStep.entries
     val previous = steps.getOrNull(step.ordinal - 1)
     var showTargets by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = previous != null) { if (showTargets) showTargets = false else onOpen(previous) }
 
-    val page = if (showTargets) steps.size else step.ordinal
+    var isRestoring by rememberSaveable { mutableStateOf(false) }
+    val page = if (isRestoring) steps.size + 1 else if (showTargets) steps.size else step.ordinal
     AnimatedContent(page, transitionSpec = { pageChange(forward = targetState > initialState, zIndex = targetState.toFloat()) }) { shown ->
-        if (shown == steps.size) {
+        if (shown > steps.size) {
+            BackupScreen(canSave = false, onRestored = onRestored, onBack = { isRestoring = false })
+        } else if (shown == steps.size) {
             OnboardingTargetsScreen(profile, onBack = { showTargets = false }, onDone = { onOpen(null) })
         } else {
-            StepPage(steps[shown], profile, onChange, onOpen, onFinish = { showTargets = true })
+            StepPage(steps[shown], profile, onChange, onOpen, onFinish = { showTargets = true }, onRestore = { isRestoring = true })
         }
     }
 }
@@ -92,6 +98,7 @@ private fun StepPage(
     onChange: (Profile) -> Unit,
     onOpen: (OnboardingStep) -> Unit,
     onFinish: () -> Unit,
+    onRestore: () -> Unit,
 ) {
     val steps = OnboardingStep.entries
     val previous = steps.getOrNull(step.ordinal - 1)
@@ -105,6 +112,7 @@ private fun StepPage(
                 ConnectButtons(onDone = onFinish)
             } else {
                 MainButton(stringResource(R.string.next)) { answers.ifComplete { onOpen(steps[step.ordinal + 1]) } }
+                if (previous == null) SecondButton(stringResource(R.string.backup_restore), onRestore)
             }
         },
     ) {

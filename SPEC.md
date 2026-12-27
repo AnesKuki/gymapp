@@ -15,7 +15,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 | Thema | Entschieden |
 |---|---|
 | Plattform | Nur Android ab Version 9 (API 28), Kotlin und Jetpack Compose |
-| Verteilung | Signierte APK über GitHub Releases. Repo [AnesKuki/gymapp](https://github.com/AnesKuki/gymapp), zunächst privat |
+| Verteilung | Signierte APK über GitHub Releases im öffentlichen Repo [gym](https://github.com/AnesKuki/gym), nur mit Anleitung und APKs. Der Code bleibt im privaten Repo [gymapp](https://github.com/AnesKuki/gymapp), MIT-Lizenz. Ablauf: `docs/release.md` |
 | App-ID | `io.github.aneskuki.gymapp`, nach dem ersten Release nicht mehr änderbar |
 | Daten | Nur lokal, kein Login, kein Server, Backup als Datei |
 | Sprache | Deutsch und Englisch ab Version 1, auch bei Übungen und Lebensmitteln |
@@ -115,7 +115,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 - Kurven und Zeiten stehen in `ui/Motion.kt`. Sind Animationen im Handy ausgeschaltet, ist alles sofort da.
 
 ### A13 Gewicht steigern
-Die App sagt, wann mehr Gewicht dran ist und wie viel. Gerechnet wird in Prozent, denn 2,5 kg sind beim Bankdrücken wenig und an der Schulter viel. Alle Zahlen sind Startwerte und werden in Aufgabe 15 gegen Quellen geprüft.
+Die App sagt, wann mehr Gewicht dran ist und wie viel. Gerechnet wird in Prozent, denn 2,5 kg sind beim Bankdrücken wenig und an der Schulter viel. Alle Zahlen sind Startwerte, geprüft in `docs/adr/0006-gewicht-steigern.md`.
 
 **Wann**
 - Zwei Trainings hintereinander alle Sätze am oberen Ende des Wiederholungsbereichs. Nach jeder Steigerung zählt das neu.
@@ -131,8 +131,8 @@ Die App sagt, wann mehr Gewicht dran ist und wie viel. Gerechnet wird in Prozent
 - Keine feste Obergrenze in Kilo pro Person.
 
 **Wann weniger**
-- Zweimal hintereinander unter dem Bereich: zurück zum Gewicht davor.
-- Nach etwa drei Wochen Pause: keine Steigerung, sondern ein leichterer Einstieg.
+- Zweimal hintereinander die meisten Sätze unter dem Bereich: zurück zum Gewicht davor.
+- Nach etwa drei Wochen Pause: keine Steigerung, sondern ein etwa 10 % leichterer Einstieg.
 
 **Wie es aussieht**
 - Der Vorschlag steht vor dem ersten Satz und nennt seinen Grund. Ein Tipp nimmt ihn an, ohne Tipp bleibt das alte Gewicht. Abgelehnt kommt er erst nach dem nächsten guten Training wieder.
@@ -170,7 +170,7 @@ Wer will, hinterlegt einen eigenen Schlüssel von Google (Gemini API). Damit sch
 - **Aktivität** nach Trainingstagen: 2-3 Tage 1,45, 4 Tage 1,55, 5-6 Tage 1,65. Danach korrigiert der Gewichtstrend.
 - **Ziel:** Abnehmen −15 %, Muskelaufbau +10 %, Kraft +5 %, Fitness ±0.
 - **Protein:** Abnehmen 2,0 g/kg, Muskelaufbau und Kraft 1,8 g/kg, Fitness 1,4 g/kg. Bezug ist das Zielgewicht, falls es unter dem aktuellen Gewicht liegt.
-- **1RM** nach Epley: `Gewicht × (1 + Wiederholungen / 30)`, nur bis 12 Wiederholungen. In Aufgabe 14 gegen Quellen prüfen.
+- **1RM** nach Epley: `Gewicht × (1 + Wiederholungen / 30)`, nur bis 12 Wiederholungen. Geprüft in `docs/adr/0006-gewicht-steigern.md`.
 
 ## 5. Datenquellen
 
@@ -200,9 +200,6 @@ Wer will, hinterlegt einen eigenen Schlüssel von Google (Gemini API). Damit sch
 
 | Punkt | Nötig vor |
 |---|---|
-| Anzeigename der App, Arbeitstitel „Gym“ (jederzeit änderbar) | Aufgabe 17 |
-| Zugang für Freunde: Repo öffentlich machen oder APK direkt schicken, denn aus einem privaten Repo können sie nichts laden | Aufgabe 17 |
-| Lizenz, Vorschlag MIT | Aufgabe 17 |
 | Passt ein privat genutzter Google-Schlüssel zu Googles Bedingungen („nicht für Verbraucher“)? | Weitergabe von Aufgabe 37 an Freunde |
 | Entwürfe der übrigen Seiten im Wärmebild-Look (Tagebuch, Kalender, Bericht, Plan) | jeweils vor der Aufgabe, die die Seite baut |
 | Aufbau von Raster, Lichtform und Glut an Wärmebild angleichen | Aufgaben 32 bis 34 |

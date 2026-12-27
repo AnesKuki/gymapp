@@ -14,9 +14,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +31,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -72,9 +73,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.aneskuki.gymapp.GymApplication
 import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.backup.BackupScreen
+import io.github.aneskuki.gymapp.calendar.CalendarScreen
+import io.github.aneskuki.gymapp.calendar.DoneTrainingScreen
 import io.github.aneskuki.gymapp.data.Gym
 import io.github.aneskuki.gymapp.data.GymDevice
 import io.github.aneskuki.gymapp.data.GymWithDevices
+import io.github.aneskuki.gymapp.data.TrainedCount
 import io.github.aneskuki.gymapp.domain.exercise.Exercise
 import io.github.aneskuki.gymapp.domain.exercise.ExerciseCatalog
 import io.github.aneskuki.gymapp.domain.formatClock
@@ -88,6 +93,11 @@ import io.github.aneskuki.gymapp.domain.plan.newId
 import io.github.aneskuki.gymapp.domain.plan.suggestPlan
 import io.github.aneskuki.gymapp.domain.profile.OnboardingStep
 import io.github.aneskuki.gymapp.domain.profile.Profile
+import io.github.aneskuki.gymapp.domain.progress.HistoryKey
+import io.github.aneskuki.gymapp.domain.progress.Record
+import io.github.aneskuki.gymapp.domain.progress.historyKey
+import io.github.aneskuki.gymapp.domain.progress.metrics
+import io.github.aneskuki.gymapp.domain.progress.of
 import io.github.aneskuki.gymapp.domain.training.TrainedExercise
 import io.github.aneskuki.gymapp.domain.training.Training
 import io.github.aneskuki.gymapp.domain.training.nextWorkout
@@ -114,6 +124,10 @@ import io.github.aneskuki.gymapp.plans.PlanListScreen
 import io.github.aneskuki.gymapp.plans.PlansViewModel
 import io.github.aneskuki.gymapp.plans.WorkoutEditScreen
 import io.github.aneskuki.gymapp.plans.label
+import io.github.aneskuki.gymapp.progress.ExerciseProgressScreen
+import io.github.aneskuki.gymapp.progress.ProgressPanel
+import io.github.aneskuki.gymapp.progress.TrainedListScreen
+import io.github.aneskuki.gymapp.progress.label
 import io.github.aneskuki.gymapp.settings.ProfileScreen
 import io.github.aneskuki.gymapp.settings.SettingsScreen
 import io.github.aneskuki.gymapp.training.GlowRow
@@ -126,6 +140,7 @@ import io.github.aneskuki.gymapp.training.TrainingPage
 import io.github.aneskuki.gymapp.training.TrainingViewModel
 import io.github.aneskuki.gymapp.training.WorkoutPickScreen
 import io.github.aneskuki.gymapp.training.durationText
+import io.github.aneskuki.gymapp.training.nameOf
 import io.github.aneskuki.gymapp.training.restLeft
 import io.github.aneskuki.gymapp.ui.PageMargin
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
@@ -151,6 +166,7 @@ private const val PROFILE_EDIT_ROUTE = "profile_edit/{step}"
 private const val TARGETS_ROUTE = "targets"
 private const val HEALTH_ROUTE = "health"
 private const val CLAUDE_EXPORT_ROUTE = "claude_export"
+private const val BACKUP_ROUTE = "backup"
 private const val EXERCISES_ROUTE = "exercises"
 private const val EXERCISE_ROUTE = "exercise/{id}"
 private const val OWN_EXERCISE_ROUTE = "own_exercise?id={id}&name={name}"
@@ -180,11 +196,17 @@ private const val SWAP_ROUTE = "run/swap/{id}"
 private const val TRAINING_PICK_ROUTE = "run/pick?replace={replace}&plan={plan}"
 private const val SUMMARY_ROUTE = "summary/{id}"
 
+/** Ein fertiges Training aus dem Kalender. */
+private const val DONE_ROUTE = "done/{id}"
+private const val TRAINED_LIST_ROUTE = "trained"
+private const val EXERCISE_PROGRESS_ROUTE = "trained/{id}"
+
 /** Hier stehen unten Knöpfe und manchmal die Tastatur, deshalb fehlen die Tabs. */
 private val RoutesWithoutTabs = setOf(
     PROFILE_EDIT_ROUTE, EXERCISES_ROUTE, EXERCISE_ROUTE, OWN_EXERCISE_ROUTE, GYMS_ROUTE, GYM_ROUTE, DEVICE_ROUTE,
     PLANS_ROUTE, PLAN_ROUTE, WORKOUT_ROUTE, GOAL_ROUTE, PICK_ROUTE,
     SUGGESTION_ROUTE, START_ROUTE, START_PICK_ROUTE, TRAINING_ROUTE, TRAINING_LIST_ROUTE, SWAP_ROUTE, TRAINING_PICK_ROUTE, SUMMARY_ROUTE,
+    DONE_ROUTE, TRAINED_LIST_ROUTE, EXERCISE_PROGRESS_ROUTE, BACKUP_ROUTE,
 )
 
 private val WorkoutArguments = listOf("plan", "replace").map { navArgument(it) { nullable = true } }
@@ -212,8 +234,9 @@ fun GymApp() {
                     if (step == null) isNew = true
                     viewModel.open(step)
                 },
+                onRestored = viewModel::reload,
             )
-            else -> MainPages(saved.profile, viewModel::change, startRoute = if (isNew) SUGGESTION_ROUTE else Tab.TODAY.route)
+            else -> MainPages(saved.profile, viewModel::change, viewModel::reload, startRoute = if (isNew) SUGGESTION_ROUTE else Tab.TODAY.route)
         }
     }
 }
@@ -228,16 +251,12 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabDirection(): In
     return if (from < 0 || to < 0) null else (to - from).sign
 }
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(forward: Boolean) = tabDirection()?.let { direction ->
-    slideInHorizontally(Motion.page()) { it * direction / 8 } + fadeIn(Motion.quick())
-} ?: pageEnter(forward)
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(forward: Boolean) = tabDirection()?.let { tabEnter(it, forward) } ?: pageEnter(forward)
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(forward: Boolean) = tabDirection()?.let { direction ->
-    slideOutHorizontally(Motion.page()) { -it * direction / 8 } + fadeOut(Motion.quick())
-} ?: pageExit(forward)
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(forward: Boolean) = tabDirection()?.let { tabExit(it, forward) } ?: pageExit(forward)
 
 @Composable
-private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, startRoute: String) {
+private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRestored: () -> Unit, startRoute: String) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
 
@@ -248,6 +267,8 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
     val plans = viewModel { PlansViewModel(application.plans) }
     val trainings = viewModel { TrainingViewModel(application.trainings, RestAlarm(application)) }
     val running = trainings.running.collectAsState().value
+    // Schon hier geladen, sonst ist der Verlauf beim ersten Öffnen kurz leer.
+    val finished = trainings.finished.collectAsState().value
 
     // Läuft beim Öffnen der App noch ein Training, geht es genau dort weiter.
     var isOpened by rememberSaveable { mutableStateOf(false) }
@@ -270,6 +291,8 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
     fun NavBackStackEntry.openAbove(below: String, route: String) {
         if (isCurrent()) navController.navigate(route) { popUpTo(below) }
     }
+    fun NavBackStackEntry.openProgress(exerciseId: String) = open(EXERCISE_PROGRESS_ROUTE.replace("{id}", Uri.encode(exerciseId)))
+    fun NavBackStackEntry.openDone(trainingId: String) = open(DONE_ROUTE.replace("{id}", trainingId))
 
     Column(Modifier.fillMaxSize()) {
         NavHost(
@@ -284,6 +307,24 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
             Tab.entries.forEach { tab ->
                 composable(tab.route) { entry ->
                     val openSettings = { entry.open(SETTINGS_ROUTE) }
+                    if (tab == Tab.PROGRESS) {
+                        if (finished == null) return@composable
+                        if (finished.isNotEmpty()) {
+                            CalendarScreen(
+                                trainings = finished,
+                                goal = profile.trainingDays ?: 1,
+                                planned = plans.plans.collectAsState().value?.find { it.isActive }?.days.orEmpty().mapNotNullTo(mutableSetOf()) { it.weekday },
+                                onOpen = { entry.openDone(it.id) },
+                                onOpenSettings = openSettings,
+                            ) {
+                                val trained = trainings.trained.collectAsState().value ?: return@CalendarScreen
+                                val catalog = exercises.catalog.collectAsState().value ?: return@CalendarScreen
+                                LatestProgress(trained, catalog, trainings) { entry.openProgress(it) }
+                                LinkRow(stringResource(R.string.exercises), { entry.open(TRAINED_LIST_ROUTE) }, count = trained.size)
+                            }
+                            return@composable
+                        }
+                    }
                     val row: @Composable () -> Unit = {
                         if (running == null && (tab == Tab.TODAY || tab == Tab.TRAINING)) {
                             NextTrainingRow(
@@ -314,8 +355,10 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
                     onOpenGyms = { entry.open(GYMS_ROUTE) },
                     onOpenHealth = { entry.open(HEALTH_ROUTE) },
                     onOpenClaudeExport = { entry.open(CLAUDE_EXPORT_ROUTE) },
+                    onOpenBackup = { entry.open(BACKUP_ROUTE) },
                 )
             }
+            composable(BACKUP_ROUTE) { entry -> BackupScreen(canSave = true, onRestored = onRestored, onBack = { entry.goBack() }) }
             composable(PROFILE_ROUTE) { entry ->
                 ProfileScreen(
                     profile = profile,
@@ -348,7 +391,10 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
             }
             composable(EXERCISE_ROUTE) { entry ->
                 val id = checkNotNull(entry.arguments?.getString("id"))
-                exercises.catalog.collectAsState().value?.get(id)?.let { ExerciseScreen(it, onBack = { entry.goBack() }) }
+                exercises.catalog.collectAsState().value?.get(id)?.let { exercise ->
+                    val isTrained = trainings.trained.collectAsState().value?.any { it.exerciseId == id } == true
+                    ExerciseScreen(exercise, onOpenProgress = { entry.openProgress(id) }.takeIf { isTrained }, onBack = { entry.goBack() })
+                }
             }
             composable(OWN_EXERCISE_ROUTE, listOf(navArgument("id") { nullable = true }, navArgument("name") { defaultValue = "" })) { entry ->
                 val id = entry.arguments?.getString("id")
@@ -535,7 +581,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
             composable(TRAINING_ROUTE) { entry ->
                 val training = rememberLast(running) ?: return@composable
                 val catalog = exercises.catalog.collectAsState().value ?: return@composable
-                val gym = gyms.gyms.collectAsState().value?.find { it.gym.id == training.gymId }
+                val allGyms = gyms.gyms.collectAsState().value ?: return@composable
                 // Eine gerade getauschte Übung ist erst einen Moment später gespeichert, so lange bleibt die alte.
                 val shown = rememberLast(training.exercises.find { it.id == trainings.shownId }) ?: training.current() ?: training.exercises.lastOrNull()
                 fun end() {
@@ -552,7 +598,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
                     TrainingListScreen(
                         training = training,
                         catalog = catalog,
-                        gymName = gym?.gym?.name,
+                        gymName = allGyms.find { it.gym.id == training.gymId }?.gym?.name,
                         onOpen = {},
                         onAdd = { entry.open(TRAINING_PICK_ROUTE.substringBefore('?')) },
                         onEnd = ::end,
@@ -564,7 +610,8 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
                         training = training,
                         shown = shown,
                         catalog = catalog,
-                        gym = gym,
+                        gyms = allGyms,
+                        complaints = profile.complaints,
                         trainings = trainings,
                         onEnd = ::end,
                         onDiscard = ::discard,
@@ -661,8 +708,13 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
             composable(SUMMARY_ROUTE) { entry ->
                 val id = checkNotNull(entry.arguments?.getString("id"))
                 val training = rememberLast(remember(id) { trainings.training(id) }.collectAsState(null).value?.takeIf { it.endedAt != null }) ?: return@composable
+                val catalog = exercises.catalog.collectAsState().value ?: return@composable
+                val records by produceState<List<Record>?>(null, id, catalog) { value = trainings.records(training, catalog) }
                 SummaryScreen(
                     training = training,
+                    records = records ?: return@composable,
+                    catalog = catalog,
+                    onOpenExercise = { entry.openProgress(it) },
                     onNote = { note -> trainings.change(training) { it.copy(note = note) } },
                     onContinue = {
                         if (entry.isCurrent()) {
@@ -671,6 +723,46 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
                         }
                     },
                     onDone = { entry.goBack() },
+                )
+            }
+            composable(DONE_ROUTE) { entry ->
+                val id = checkNotNull(entry.arguments?.getString("id"))
+                val training = rememberLast(remember(id) { trainings.training(id) }.collectAsState(null).value) ?: return@composable
+                DoneTrainingScreen(
+                    training = training,
+                    catalog = exercises.catalog.collectAsState().value ?: return@composable,
+                    gymName = gyms.gyms.collectAsState().value?.find { it.gym.id == training.gymId }?.gym?.name,
+                    others = trainings.finished.collectAsState().value.orEmpty().filter { it.id != id && it.startedAt.day() == training.startedAt.day() },
+                    onOpen = { entry.openDone(it.id) },
+                    onOpenExercise = { entry.openProgress(it) },
+                    onNote = { note -> trainings.change(training) { it.copy(note = note) } },
+                    onDelete = {
+                        if (entry.isCurrent()) {
+                            trainings.delete(training)
+                            entry.goBack()
+                        }
+                    },
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(TRAINED_LIST_ROUTE) { entry ->
+                TrainedListScreen(
+                    trained = trainings.trained.collectAsState().value ?: return@composable,
+                    catalog = exercises.catalog.collectAsState().value ?: return@composable,
+                    onOpen = { entry.openProgress(it) },
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(EXERCISE_PROGRESS_ROUTE) { entry ->
+                val id = checkNotNull(entry.arguments?.getString("id"))
+                ExerciseProgressScreen(
+                    exerciseId = id,
+                    catalog = exercises.catalog.collectAsState().value ?: return@composable,
+                    // Wird das letzte Training gelöscht, bleibt die Seite stehen, bis sie zu ist.
+                    history = rememberLast(remember(id) { trainings.history(id) }.collectAsState(null).value?.ifEmpty { null }) ?: return@composable,
+                    gymNames = gyms.gyms.collectAsState().value.orEmpty().associate { it.gym.id to it.gym.name },
+                    onOpen = { entry.openDone(it.trainingId) },
+                    onBack = { entry.goBack() },
                 )
             }
             composable(GYMS_ROUTE) { entry ->
@@ -734,7 +826,8 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, star
                     currentRoute = currentRoute,
                     onSelect = { tab ->
                         // Erst wenn die Leiste steht, sonst schiebt sie sich beim Speichern unter den tippenden Finger.
-                        if (!transition.isRunning) {
+                        // Der offene Tab bleibt stehen, sonst lädt er bei jedem Tipp neu und wackelt.
+                        if (!transition.isRunning && tab.route != navController.currentDestination?.route) {
                             navController.navigate(tab.route) {
                                 popUpTo(Tab.TODAY.route)
                                 launchSingleTop = true
@@ -765,6 +858,22 @@ private fun PickPage(catalog: ExerciseCatalog?, isSwap: Boolean, onBack: () -> U
             MainButton(pluralStringResource(R.plurals.exercises_add, chosen.size, chosen.size)) { onPick(chosen) }
         }
     }
+}
+
+/** Die Kurve der Übung, die zuletzt dran war. Ein Tipp zeigt alles. */
+@Composable
+private fun LatestProgress(trained: List<TrainedCount>, catalog: ExerciseCatalog, trainings: TrainingViewModel, onOpen: (String) -> Unit) {
+    val latest = trained.firstOrNull() ?: return
+    val exercise = catalog[latest.exerciseId]
+    val history = remember(latest.exerciseId) { trainings.history(latest.exerciseId) }.collectAsState(null).value
+    // An Maschinen zählt nur das Studio, in dem man zuletzt war.
+    val sessions = history?.let { all -> all.of(exercise?.historyKey(all.lastOrNull()?.gymId) ?: HistoryKey(latest.exerciseId)) }
+    if (sessions.isNullOrEmpty()) return
+    Column(Modifier.fullWidth().clickable(role = Role.Button) { onOpen(latest.exerciseId) }.padding(horizontal = PageMargin)) {
+        val metric = sessions.metrics().first()
+        ProgressPanel(sessions, metric, stringResource(R.string.exercise_summary, catalog.nameOf(latest.exerciseId), stringResource(metric.label)), 150.dp)
+    }
+    HorizontalDivider(color = LocalContentColor.current.copy(alpha = .15f))
 }
 
 /** Was heute oder als Nächstes dran ist. Ohne aktiven Plan geht es zur Auswahl. */

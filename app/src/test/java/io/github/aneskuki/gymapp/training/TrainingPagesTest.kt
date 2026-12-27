@@ -342,6 +342,29 @@ class TrainingPagesTest {
     }
 
     @Test
+    fun `a suggestion changes nothing until it is taken, and a record shows up at the end`() {
+        val id = day.exercises[0].exerciseId
+        repeat(2) { week ->
+            val at = lastWeek.minus(Duration.ofDays(7L * (1 - week)))
+            save(Training("w$week", "Drücken", "day", null, at, exercises = listOf(TrainedExercise("w$week 1", id, goal, sets = List(2) { DoneSet(80.0, 10, at) }))))
+            runBlocking { app.trainings.end("w$week", at.plusSeconds(400)) }
+        }
+        startTraining()
+        compose.waitForText("82,5 kg nehmen")
+        waitForRow("Satz 1: 80 kg × 10")
+        click("82,5 kg nehmen")
+        compose.waitFor { compose.onAllNodes(hasContentDescription("Satz 1: 82,5 kg", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(emptyList<Pair<Double, Int>>(), sets(0))
+        click("Satz geschafft")
+        compose.waitFor { sets(0).map { it.first } == listOf(82.5) }
+
+        click("Beenden")
+        compose.waitForText("Speichern und beenden")
+        click("Speichern und beenden")
+        waitForRow("Neuer Rekord: Gewicht. Bankdrücken, 82,5 kg. Vorher 80 kg")
+    }
+
+    @Test
     fun `a free workout starts empty and can be thrown away`() {
         openApp()
         compose.waitForText("Drücken")

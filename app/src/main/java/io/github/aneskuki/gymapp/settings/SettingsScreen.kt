@@ -48,13 +48,14 @@ private enum class AppLanguage(val tag: String, @param:StringRes val label: Int)
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenProfile: () -> Unit, onOpenGyms: () -> Unit, onOpenHealth: () -> Unit, onOpenClaudeExport: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenProfile: () -> Unit, onOpenGyms: () -> Unit, onOpenHealth: () -> Unit, onOpenClaudeExport: () -> Unit, onOpenBackup: () -> Unit) {
     SubPage(stringResource(R.string.settings), onBack, Photo.SETTINGS) {
         Panel {
             LinkRow(stringResource(R.string.profile), onOpenProfile)
             LinkRow(stringResource(R.string.gyms_and_devices), onOpenGyms)
             LinkRow(stringResource(R.string.health), onOpenHealth)
             LinkRow(stringResource(R.string.claude_export), onOpenClaudeExport)
+            LinkRow(stringResource(R.string.backup), onOpenBackup)
         }
         MarkedLabel(stringResource(R.string.language), Modifier.padding(top = 24.dp, bottom = 4.dp))
         LanguageChoice()

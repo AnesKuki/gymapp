@@ -411,4 +411,92 @@
         <item quantity="one">%1$d von %2$d Satz</item>
         <item quantity="other">%1$d von %2$d Sätzen</item>
     </plurals>
+
+    <!-- Verlauf -->
+    <plurals name="trainings">
+        <item quantity="one">%d Training</item>
+        <item quantity="other">%d Trainings</item>
+    </plurals>
+    <string name="month_before">Monat davor</string>
+    <string name="month_after">Monat danach</string>
+    <!-- Kurz für „Woche“, über der Spalte mit Trainings pro Woche und Ziel -->
+    <string name="week">Wo.</string>
+    <string name="week_count">%1$d/%2$d</string>
+    <plurals name="week_trained">
+        <item quantity="one">Woche ab %1$s: %2$d von %3$d Training</item>
+        <item quantity="other">Woche ab %1$s: %2$d von %3$d Trainings</item>
+    </plurals>
+    <string name="day_trained">%1$s: %2$s</string>
+    <string name="same_day">Am selben Tag</string>
+    <string name="training_delete">Training löschen</string>
+    <string name="one_rep_max">1RM</string>
+    <string name="one_rep_max_hint">1RM ist das geschätzte Gewicht, das du genau einmal schaffst. Die App rechnet es aus Sätzen mit höchstens 12 Wiederholungen.</string>
+    <string name="volume">Volumen</string>
+    <string name="volume_hint">Volumen ist Gewicht mal Wiederholungen, über alle Sätze zusammen.</string>
+    <string name="chart_spoken">%1$s: %2$s am %3$s, zuletzt %4$s am %5$s</string>
+    <string name="period_months">3 Monate</string>
+    <string name="period_year">1 Jahr</string>
+    <string name="period_all">Alles</string>
+    <string name="period_empty">In dieser Zeit gab es kein Training mit dieser Übung.</string>
+    <string name="gym_none">Ohne Studio</string>
+    <string name="best_values">Bestwerte</string>
+    <string name="progress_show">Verlauf ansehen</string>
+    <plurals name="trained_summary">
+        <item quantity="one">%1$d Training, %2$s</item>
+        <item quantity="other">%1$d Trainings, zuletzt %2$s</item>
+    </plurals>
+    <string name="record_new">Neuer Rekord: %1$s</string>
+    <string name="record_before">Vorher %1$s</string>
+
+    <!-- Vorschlag vor dem ersten Satz -->
+    <plurals name="advice_increase">
+        <item quantity="one">Letztes Mal hatten alle Sätze mindestens %2$d Wdh. Das war zu leicht.</item>
+        <item quantity="other">%1$d Mal hintereinander alle Sätze mit %2$d Wdh. geschafft.</item>
+    </plurals>
+    <string name="advice_big_step">Der Sprung ist groß. Gibt es kleinere Stufen, nimm die.</string>
+    <string name="advice_take">%1$s nehmen</string>
+    <string name="advice_take_extra">%1$s extra nehmen</string>
+    <string name="advice_more_reps">Schaff erst in allen Sätzen %1$d Wdh., dann nimm %2$s.</string>
+    <plurals name="advice_soon">
+        <item quantity="one">Noch %1$d Training mit %2$d Wdh. in allen Sätzen, dann nimm %3$s.</item>
+        <item quantity="other">Noch %1$d Trainings mit %2$d Wdh. in allen Sätzen, dann nimm %3$s.</item>
+    </plurals>
+    <string name="advice_maximum">Du bist bereit für mehr, aber hier ist bei %1$s Schluss. Geht doch mehr?</string>
+    <string name="advice_change_weights">Gewichte ändern</string>
+    <string name="advice_decrease">Zweimal meist unter %1$d Wdh. Nimm etwas weniger.</string>
+    <plurals name="advice_ease_in">
+        <item quantity="one">Nach %1$d Woche Pause leichter einsteigen.</item>
+        <item quantity="other">Nach %1$d Wochen Pause leichter einsteigen.</item>
+    </plurals>
+    <string name="advice_elsewhere">In %1$s waren es zuletzt %2$s. Hier kann es sich anders anfühlen, taste dich heran.</string>
+    <!-- Wenn das Studio gelöscht ist, steht das im Vorschlag an Stelle des Namens -->
+    <string name="gym_other">einem anderen Studio</string>
+    <string name="plateau">Plateau</string>
+    <plurals name="advice_plateau">
+        <item quantity="one">Dein 1RM steigt seit %1$d Woche nicht mehr. Mach eine leichtere Woche oder ändere die Wiederholungen.</item>
+        <item quantity="other">Dein 1RM steigt seit %1$d Wochen nicht mehr. Mach eine leichtere Woche oder ändere die Wiederholungen.</item>
+    </plurals>
+
+    <string name="backup">Backup</string>
+    <string name="backup_intro">Profil, Studios, Pläne, eigene Übungen und alle Trainings in einer Datei. Damit zieht alles auf ein neues Handy um.</string>
+    <string name="backup_health_title">Enthält Gesundheitsdaten</string>
+    <string name="backup_health_text">Dazu gehören Größe, Gewicht und Beschwerden. Die Datei ist nicht verschlüsselt. Speicherst du sie in einer Cloud oder schickst sie weiter, verlassen diese Daten dein Handy.</string>
+    <string name="backup_save">Backup speichern</string>
+    <string name="backup_open">Backup öffnen</string>
+    <string name="backup_restore">Backup wiederherstellen</string>
+    <string name="backup_restore_intro">Öffne die Datei, die du auf dem alten Handy gespeichert hast. Danach ist alles wieder da.</string>
+    <string name="backup_from">Backup vom %1$s</string>
+    <string name="backup_trainings">Trainings</string>
+    <string name="backup_replace">Alles ersetzen</string>
+    <string name="backup_replace_sure">Wirklich alles ersetzen?</string>
+    <string name="backup_replace_note">Was jetzt in der App steht, ist danach weg. Es gilt nur noch das Backup.</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="backup_saved">Backup gespeichert.</string>
+    <string name="backup_restored">Alles aus dem Backup ist da.</string>
+    <string name="backup_unknown">Das ist kein Backup dieser App. Wähl eine andere Datei.</string>
+    <string name="backup_damaged">Diese Datei ist beschädigt. In der App hat sich nichts geändert.</string>
+    <string name="backup_too_new">Das Backup kommt aus einer neueren Version. Aktualisiere zuerst die App.</string>
+    <string name="backup_save_failed">Speichern hat nicht geklappt. Versuch es mit einem anderen Ort.</string>
+    <string name="backup_open_failed">Die Datei ließ sich nicht öffnen. Versuch es noch einmal.</string>
+    <string name="backup_restore_failed">Das hat nicht geklappt. In der App hat sich nichts geändert.</string>
 </resources>

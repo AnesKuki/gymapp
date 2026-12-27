@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.aneskuki.gymapp.data.AppDatabase
 import io.github.aneskuki.gymapp.domain.plan.SetGoal
 import io.github.aneskuki.gymapp.domain.progress.HistoryKey
+import io.github.aneskuki.gymapp.domain.progress.of
 import io.github.aneskuki.gymapp.domain.training.DoneSet
 import io.github.aneskuki.gymapp.domain.training.TrainedExercise
 import io.github.aneskuki.gymapp.domain.training.Training
@@ -33,7 +34,7 @@ class TrainingRepositoryTest {
 
     private fun lastSets(id: String) = lastSets(HistoryKey(id))
 
-    private fun lastSets(key: HistoryKey) = runBlocking { repository.lastSets(key).first() }.map { it.weightKg to it.reps }
+    private fun lastSets(key: HistoryKey) = runBlocking { repository.history(key.exerciseId).first() }.of(key).lastOrNull()?.sets.orEmpty().map { it.weightKg to it.reps }
 
     @After
     fun close() = database.close()

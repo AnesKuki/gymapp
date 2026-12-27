@@ -1,6 +1,8 @@
 package io.github.aneskuki.gymapp
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
@@ -70,6 +72,56 @@ class MainActivityTest {
             compose.onNodeWithTag(tab).assertIsSelected()
             assertHeading(heading)
         }
+    }
+
+    @Test
+    fun `tapping the open tab again moves nothing`() {
+        compose.mainClock.advanceTimeBy(3_000)
+        compose.mainClock.autoAdvance = false
+        val before = picture()
+        repeat(4) {
+            compose.onNodeWithTag("tab_today").performClick()
+            repeat(3) {
+                compose.mainClock.advanceTimeBy(48)
+                compose.waitForIdle()
+                assertTrue("frame $it", before.contentEquals(picture()))
+            }
+        }
+    }
+
+    // Blenden beide Seiten zugleich, scheint der helle Hintergrund durch.
+    @Test
+    fun `changing pages never flashes`() {
+        fun light() = picture().sumOf { (it shr 16 and 255) + (it shr 8 and 255) + (it and 255).toLong() }.toDouble()
+        fun check(name: String, tap: () -> Unit) {
+            compose.mainClock.advanceTimeBy(3_000)
+            compose.mainClock.autoAdvance = false
+            val before = light()
+            tap()
+            val between = List(8) {
+                compose.mainClock.advanceTimeBy(32)
+                compose.waitForIdle()
+                light()
+            }
+            compose.mainClock.autoAdvance = true
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(3_000)
+            assertTrue("$name: $before $between ${light()}", between.max() < maxOf(before, light()) * 1.02)
+        }
+        check("training") { compose.onNodeWithTag("tab_training").performClick() }
+        check("food") { compose.onNodeWithTag("tab_food").performClick() }
+        check("today") { compose.onNodeWithTag("tab_today").performClick() }
+        check("settings") { compose.onNodeWithContentDescription("Einstellungen").performClick() }
+        check("back to today") { compose.onNodeWithTag("tab_today").performClick() }
+    }
+
+    /** Alles über den Tabs, denn die leuchten beim Antippen auf. */
+    private fun picture(): IntArray = compose.runOnUiThread {
+        val view = compose.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        val height = view.height - 100
+        IntArray(view.width * height).also { bitmap.getPixels(it, 0, view.width, 0, 0, view.width, height) }
     }
 
     @Test

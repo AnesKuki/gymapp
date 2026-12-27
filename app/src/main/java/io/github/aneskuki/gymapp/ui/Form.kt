@@ -157,7 +157,7 @@ fun CoverPage(
     Box(Modifier.fillMaxSize()) {
         CoverBackground(scene, coverHeight, titleEnd)
         Column(Modifier.fillMaxSize().imePadding()) {
-            TopBar(title, onBack, titleEnd)
+            TopBar(title, onBack, titleEnd, isOnPicture = true)
             Column(Modifier.weight(1f).bouncyScroll(scroll, bounce).padding(bottom = 24.dp)) {
                 CoverTitle(title, scene, coverHeight) { titleHeight = it }
                 Column(Modifier.padding(horizontal = PageMargin), content = content)
@@ -190,7 +190,7 @@ fun ListPage(title: String, onBack: () -> Unit, scene: Scene, buttons: @Composab
     Box(Modifier.fillMaxSize()) {
         CoverBackground(scene, CoverHeight, titleEnd)
         Column(Modifier.fillMaxSize().imePadding()) {
-            TopBar(title, onBack, titleEnd)
+            TopBar(title, onBack, titleEnd, isOnPicture = true)
             LazyColumn(
                 // Zeilen, die beim Gleiten unten hinausrutschen, zeichnet die Liste sonst über die Knöpfe.
                 modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds().then(bounce.list),

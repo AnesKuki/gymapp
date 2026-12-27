@@ -68,6 +68,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -97,6 +98,7 @@ import io.github.aneskuki.gymapp.data.GymWithDevices
 import io.github.aneskuki.gymapp.domain.exercise.Exercise
 import io.github.aneskuki.gymapp.domain.exercise.ExerciseCatalog
 import io.github.aneskuki.gymapp.domain.exercise.Gear
+import io.github.aneskuki.gymapp.domain.exercise.Movement
 import io.github.aneskuki.gymapp.domain.gym.AnyMachine
 import io.github.aneskuki.gymapp.domain.gym.AnyWeight
 import io.github.aneskuki.gymapp.domain.gym.Device
@@ -105,10 +107,17 @@ import io.github.aneskuki.gymapp.domain.gym.WeightSteps
 import io.github.aneskuki.gymapp.domain.gym.above
 import io.github.aneskuki.gymapp.domain.gym.below
 import io.github.aneskuki.gymapp.domain.gym.weightDevice
+import io.github.aneskuki.gymapp.domain.plan.SetGoal
 import io.github.aneskuki.gymapp.domain.plan.devices
+import io.github.aneskuki.gymapp.domain.profile.Complaint
 import io.github.aneskuki.gymapp.domain.profile.parseKilograms
+import io.github.aneskuki.gymapp.domain.progress.Advice
 import io.github.aneskuki.gymapp.domain.progress.HistoryKey
+import io.github.aneskuki.gymapp.domain.progress.Target
+import io.github.aneskuki.gymapp.domain.progress.adviceFor
 import io.github.aneskuki.gymapp.domain.progress.historyKey
+import io.github.aneskuki.gymapp.domain.progress.of
+import io.github.aneskuki.gymapp.domain.progress.plateauWeeks
 import io.github.aneskuki.gymapp.domain.training.DoneSet
 import io.github.aneskuki.gymapp.domain.training.TrainedExercise
 import io.github.aneskuki.gymapp.domain.training.Training
@@ -154,13 +163,17 @@ interface SetActions {
     fun openDevice()
 }
 
+/** Ein Vorschlag und das Studio, von dem er spricht. */
+class ShownAdvice(val advice: Advice, val gymName: String?)
+
 /** Das laufende Training. Die nächste Übung schiebt sich über die alte, jede hat ihren eigenen Stand. */
 @Composable
 fun TrainingPage(
     training: Training,
     shown: TrainedExercise,
     catalog: ExerciseCatalog,
-    gym: GymWithDevices?,
+    gyms: List<GymWithDevices>,
+    complaints: Set<Complaint>,
     trainings: TrainingViewModel,
     onEnd: () -> Unit,
     onDiscard: () -> Unit,
@@ -172,6 +185,7 @@ fun TrainingPage(
     // Ab jetzt bleibt diese Übung stehen, auch wenn ihr letzter Satz geschafft ist.
     LaunchedEffect(shown.id) { if (trainings.shownId == null) trainings.shownId = shown.id }
     val isMuted = isRestMuted(training)
+    val gym = gyms.find { it.gym.id == training.gymId }
     AnimatedContent(
         targetState = shown.id,
         transitionSpec = {
@@ -182,7 +196,15 @@ fun TrainingPage(
         val exercise = rememberLast(training.exercises.find { it.id == id }) ?: return@AnimatedContent
         val known = catalog[exercise.exerciseId]
         val device = known?.weightDevice?.let { kind -> gym?.devices?.find { it.kind == kind && it.isThere } }
-        val history = known?.historyKey(training.gymId) ?: HistoryKey(exercise.exerciseId)
+        val key = known?.historyKey(training.gymId) ?: HistoryKey(exercise.exerciseId)
+        val history = remember(exercise.exerciseId) { trainings.history(exercise.exerciseId) }.collectAsState(null).value
+        val sessions = history?.of(key)
+        val advice = remember(known, exercise.goal, history, key, device, complaints) {
+            if (known == null || sessions == null || known.movement == Movement.CARDIO || known.movement == Movement.STRETCH) return@remember null
+            // Ohne Gerät im Studio ist das Höchstgewicht nur geraten.
+            val steps = device?.weights ?: (known.usualWeights ?: AnyWeight).copy(maxKg = Double.MAX_VALUE)
+            adviceFor(known, exercise.goal, sessions, history - sessions.toSet(), steps, complaints, training.startedAt) ?: sessions.plateauWeeks()?.let(Advice::Plateau)
+        }
         val actions = object : SetActions {
             override fun add(weightKg: Double, reps: Int) {
                 val set = DoneSet(weightKg, reps, Instant.now())
@@ -211,8 +233,9 @@ fun TrainingPage(
             training = training,
             exercise = exercise,
             catalog = catalog,
-            lastSets = remember(history) { trainings.lastSets(history) }.collectAsState(null).value,
-            isPerGym = history.gymId != null,
+            lastSets = sessions?.let { it.lastOrNull()?.sets.orEmpty() },
+            isPerGym = key.gymId != null,
+            advice = advice?.let { shownAdvice -> ShownAdvice(shownAdvice, gyms.find { it.gym.id == (shownAdvice as? Advice.Elsewhere)?.gymId }?.gym?.name) },
             weights = device?.weights ?: known?.usualWeights,
             seat = device?.takeIf { it.hasSeat }?.seat,
             isMuted = isMuted,
@@ -246,6 +269,8 @@ fun TrainingScreen(
     lastSets: List<DoneSet>?,
     /** Die Übung hat in jedem Studio einen eigenen Verlauf. */
     isPerGym: Boolean,
+    /** Steht nur vor dem ersten Satz da. */
+    advice: ShownAdvice?,
     /** `null`, wenn die Übung kein bekanntes Gerät hat, zum Beispiel mit dem eigenen Körper. */
     weights: WeightSteps?,
     /** `null`, wenn es an dem Gerät nichts einzustellen gibt. */
@@ -281,9 +306,11 @@ fun TrainingScreen(
         val rows = maxOf(exercise.goal.sets, exercise.sets.size)
         // Noch nichts eingestellt: Das ist nur vor dem ersten Satz eine Frage wert.
         val hasSeatRow = seat != null && (seat != SeatSettings() || exercise.sets.isEmpty())
-        val hasNote = lastSets?.isEmpty() == true && exercise.sets.isEmpty() && weights != null
+        // Ist der Vorschlag angenommen, steht das neue Gewicht schon im Satz.
+        val shownAdvice = advice?.takeIf { exercise.sets.isEmpty() && (it.advice.target == null || it.advice.target?.kg != kg) }
+        val hasNote = advice == null && lastSets?.isEmpty() == true && exercise.sets.isEmpty() && weights != null
         val bars = WindowInsets.systemBars
-        val controls = with(LocalDensity.current) { 196.dp + (if (hasNote) 200 else 120).sp.toDp() + (bars.getTop(this) + bars.getBottom(this)).toDp() }
+        val controls = with(LocalDensity.current) { 196.dp + (if (hasNote || shownAdvice != null) 200 else 120).sp.toDp() + (if (shownAdvice?.hasButton == true && fontScale > 1.3f) 56.dp else 0.dp) + (bars.getTop(this) + bars.getBottom(this)).toDp() }
         val headerHeight by animateDpAsState(if (maxHeight < 720.dp) 140.dp else (maxHeight - controls - 60.dp * rows - if (hasSeatRow) SeatHeight else 0.dp).coerceIn(232.dp, 360.dp), Motion.page())
         Column(Modifier.fillMaxSize()) {
             Header(training, exercise, catalog, last.takeIf { lastSets != null }, isPerGym, headerHeight, actions, ::back) {
@@ -294,6 +321,14 @@ fun TrainingScreen(
             Column(Modifier.weight(1f).clipToBounds().bouncyScroll(rememberScrollState(), rememberBounce())) {
                 AnimatedVisibility(hasSeatRow, enter = expandVertically(Motion.quick()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.page()) + fadeOut(Motion.quick())) {
                     SeatRow(rememberLast(seat) ?: SeatSettings(), actions::openDevice)
+                }
+                AnimatedVisibility(shownAdvice != null, enter = expandVertically(Motion.page()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.page()) + fadeOut(Motion.quick())) {
+                    rememberLast(shownAdvice)?.let { shown ->
+                        AdviceRow(shown, exercise.goal, actions::openDevice) {
+                            changedKg = it.kg
+                            changedReps = it.reps
+                        }
+                    }
                 }
                 repeat(rows) { index ->
                     val done = exercise.sets.getOrNull(index)
@@ -491,6 +526,57 @@ private fun SeatRow(seat: SeatSettings, onOpen: () -> Unit) {
         }
         Box(Modifier.padding(start = end).size(48.dp), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.ic_forward), contentDescription = null, tint = colors.onBackground)
+        }
+    }
+}
+
+private val ShownAdvice.hasButton get() = advice.target != null || advice is Advice.AtMaximum
+
+/** Was die App rät und warum. Erst der Knopf ändert etwas. */
+@Composable
+private fun AdviceRow(shown: ShownAdvice, goal: SetGoal, onOpenDevice: () -> Unit, onTake: (Target) -> Unit) {
+    val theme = AppTheme.current
+    val advice = shown.advice
+    val reason = when (advice) {
+        is Advice.Increase -> {
+            val reps = if (advice.trainings == 1) goal.maxReps + Advice.TooLightReps else goal.maxReps
+            pluralStringResource(R.plurals.advice_increase, advice.trainings, advice.trainings, reps)
+        }
+        is Advice.MoreReps -> stringResource(R.string.advice_more_reps, advice.reps, weightText(advice.nextKg))
+        is Advice.Soon -> pluralStringResource(R.plurals.advice_soon, advice.trainings, advice.trainings, goal.maxReps, weightText(advice.nextKg))
+        is Advice.AtMaximum -> stringResource(R.string.advice_maximum, weightText(advice.maxKg))
+        is Advice.Decrease -> stringResource(R.string.advice_decrease, goal.minReps)
+        is Advice.EaseIn -> pluralStringResource(R.plurals.advice_ease_in, advice.weeks, advice.weeks)
+        is Advice.Elsewhere -> stringResource(R.string.advice_elsewhere, shown.gymName ?: stringResource(R.string.gym_other), weightText(advice.kg))
+        is Advice.Plateau -> pluralStringResource(R.plurals.advice_plateau, advice.weeks, advice.weeks)
+    }
+    val isBigStep = (advice as? Advice.Increase)?.isBigStep == true || (advice as? Advice.MoreReps)?.isBigStep == true
+    val text = if (isBigStep) "$reason ${stringResource(R.string.advice_big_step)}" else reason
+    val haptics = LocalHapticFeedback.current
+    val button: @Composable () -> Unit = {
+        advice.target?.let { target ->
+            val label = if ((advice as? Advice.Increase)?.fromKg == 0.0) R.string.advice_take_extra else R.string.advice_take
+            SmallButton(stringResource(label, weightText(target.kg)), {
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                onTake(target)
+            })
+        }
+        if (advice is Advice.AtMaximum) SmallButton(stringResource(R.string.advice_change_weights), onOpenDevice)
+    }
+    val frame = Modifier
+        .fillMaxWidth()
+        .drawBehind { drawLine(theme.colors.line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+        .padding(horizontal = PageMargin, vertical = 12.dp)
+    // Mit großer Schrift bliebe neben dem Knopf kaum Platz für den Text.
+    if (LocalDensity.current.fontScale > 1.3f) {
+        Column(frame, Arrangement.spacedBy(10.dp)) {
+            MarkedLabel(text)
+            button()
+        }
+    } else {
+        Row(frame, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            MarkedLabel(text, Modifier.weight(1f))
+            button()
         }
     }
 }

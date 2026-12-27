@@ -1,16 +1,18 @@
 package io.github.aneskuki.gymapp.training
 
 import io.github.aneskuki.gymapp.data.DoneSetRow
+import io.github.aneskuki.gymapp.data.HistoryRow
 import io.github.aneskuki.gymapp.data.TrainedExerciseRow
 import io.github.aneskuki.gymapp.data.TrainedExerciseWithSets
 import io.github.aneskuki.gymapp.data.TrainingDao
 import io.github.aneskuki.gymapp.data.TrainingRow
 import io.github.aneskuki.gymapp.data.TrainingWithExercises
-import io.github.aneskuki.gymapp.domain.progress.HistoryKey
+import io.github.aneskuki.gymapp.domain.progress.Session
 import io.github.aneskuki.gymapp.domain.training.DoneSet
 import io.github.aneskuki.gymapp.domain.training.TrainedExercise
 import io.github.aneskuki.gymapp.domain.training.Training
 import java.time.Instant
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -28,7 +30,12 @@ class TrainingRepository(private val dao: TrainingDao) {
 
     fun training(id: String) = dao.training(id).map { it?.toTraining() }
 
-    fun lastSets(key: HistoryKey) = dao.lastSets(key.exerciseId, key.isPerGym, key.gymId).map { sets -> sets.map { it.toSet() } }
+    /** Der ganze Verlauf einer Übung in allen Studios, das neueste Training am Ende. */
+    fun history(exerciseId: String): Flow<List<Session>> = dao.history(exerciseId).map { rows -> rows.groupBy { it.trainingId }.values.map { it.toSession() } }
+
+    val finished = dao.finished()
+
+    val trained = dao.trained()
 
     /** Läuft schon eins, geht das weiter und [new] fällt weg. */
     suspend fun start(new: Training) = writing.withLock { if (dao.running().first() == null) dao.save(new.toRows()) }
@@ -55,6 +62,11 @@ private fun TrainingWithExercises.toTraining() = Training(
 private fun TrainedExerciseWithSets.toExercise() = TrainedExercise(
     exercise.id, exercise.exerciseId, exercise.goal, exercise.plannedId, sets.sortedBy { it.position }.map { it.toSet() }, exercise.isSkipped,
 )
+
+/** Stand die Übung zweimal im Training, zählen die geplanten Sätze zusammen. */
+private fun List<HistoryRow>.toSession() = first().let { first ->
+    Session(first.trainingId, first.gymId, first.startedAt, first.goal.copy(sets = distinctBy { it.set.trainedId }.sumOf { it.goal.sets }), map { it.set.toSet() })
+}
 
 private fun DoneSetRow.toSet() = DoneSet(weightKg, reps, doneAt)
 

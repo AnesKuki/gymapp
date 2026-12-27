@@ -12,16 +12,17 @@ import androidx.compose.ui.unit.dp
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.domain.exercise.Exercise
 import io.github.aneskuki.gymapp.ui.FormPage
+import io.github.aneskuki.gymapp.ui.MainButton
 import io.github.aneskuki.gymapp.ui.Value
 import io.github.aneskuki.gymapp.ui.riseIn
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 
-/** Eine mitgelieferte Übung. */
+/** Eine mitgelieferte Übung. Mit [onOpenProgress] gibt es schon einen Verlauf. */
 @Composable
-fun ExerciseScreen(exercise: Exercise, onBack: () -> Unit) {
+fun ExerciseScreen(exercise: Exercise, onOpenProgress: (() -> Unit)?, onBack: () -> Unit) {
     val isGerman = isGerman()
     val helpers = exercise.helpers.map { stringResource(it.label) }.joinToString()
-    FormPage(title = exercise.name(isGerman), onBack = onBack, scene = exercise.body(), buttons = {}, coverHeight = 420.dp) {
+    FormPage(title = exercise.name(isGerman), onBack = onBack, scene = exercise.body(), buttons = { if (onOpenProgress != null) MainButton(stringResource(R.string.progress_show), onOpenProgress) }, coverHeight = 420.dp) {
         Fact(0, stringResource(R.string.main_muscle), mainMuscles(exercise))
         if (helpers.isNotEmpty()) Fact(1, stringResource(R.string.helping_muscles), helpers)
         Fact(2, stringResource(R.string.gear), stringResource(exercise.gear.label))

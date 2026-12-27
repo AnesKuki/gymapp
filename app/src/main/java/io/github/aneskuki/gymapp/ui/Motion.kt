@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -19,6 +20,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.unveilIn
+import androidx.compose.animation.veilOut
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -69,12 +72,31 @@ object Motion {
     fun <T> springy(): FiniteAnimationSpec<T> = spring(dampingRatio = .55f, stiffness = Spring.StiffnessMediumLow)
 }
 
-/** Vorwärts schiebt sich die neue Seite von rechts über die alte, zurück gibt sie die alte wieder frei. Die untere verblasst, damit man die Kante sieht. */
+/**
+ * Vorwärts schiebt sich die neue Seite von rechts über die alte, zurück gibt sie die alte wieder frei. Die untere wird
+ * dunkler, damit man die Kante sieht. Verblassen darf sie nicht, sonst blitzt der helle Hintergrund durch.
+ */
 fun pageEnter(forward: Boolean): EnterTransition =
-    if (forward) slideInHorizontally(Motion.page()) { it } else slideInHorizontally(Motion.page()) { -it / 4 } + fadeIn(Motion.page(), initialAlpha = .2f)
+    if (forward) slideInHorizontally(Motion.page()) { it } else slideInHorizontally(Motion.page()) { -it / 4 } + lighten()
 
 fun pageExit(forward: Boolean): ExitTransition =
-    if (forward) slideOutHorizontally(Motion.page()) { -it / 4 } + fadeOut(Motion.page(), targetAlpha = .2f) else slideOutHorizontally(Motion.page()) { it }
+    if (forward) slideOutHorizontally(Motion.page()) { -it / 4 } + darken() else slideOutHorizontally(Motion.page()) { it }
+
+/**
+ * Wechsel zwischen Tabs, die nebeneinander liegen: [direction] ist 1 nach rechts und -1 nach links. Nur die obere Seite
+ * bewegt sich und blendet, die untere bleibt voll stehen. [forward] sagt, ob die neue oben liegt.
+ */
+fun tabEnter(direction: Int, forward: Boolean): EnterTransition =
+    if (forward) slideInHorizontally(Motion.page()) { it * direction / 8 } + fadeIn(Motion.quick()) else EnterTransition.None
+
+fun tabExit(direction: Int, forward: Boolean): ExitTransition =
+    if (forward) darken() else slideOutHorizontally(Motion.page()) { -it * direction / 8 } + fadeOut(Motion.quick())
+
+@OptIn(ExperimentalAnimationApi::class)
+private fun lighten() = unveilIn(Motion.page())
+
+@OptIn(ExperimentalAnimationApi::class)
+private fun darken() = veilOut(Motion.page())
 
 /** Seitenwechsel ohne Navigation. Die Seite mit dem höheren [zIndex] liegt oben. */
 fun pageChange(forward: Boolean, zIndex: Float) = ContentTransform(pageEnter(forward), pageExit(forward), zIndex, sizeTransform = null)

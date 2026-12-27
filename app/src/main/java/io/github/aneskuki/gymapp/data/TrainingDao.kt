@@ -59,6 +59,21 @@ data class TrainingWithExercises(
     @Relation(entity = TrainedExerciseRow::class, parentColumn = "id", entityColumn = "trainingId") val exercises: List<TrainedExerciseWithSets>,
 )
 
+/** Ein Satz aus einem fertigen Training, mit allem, was für den Verlauf der Übung zählt. */
+data class HistoryRow(
+    val trainingId: String,
+    val gymId: String?,
+    val startedAt: Instant,
+    @Embedded val goal: SetGoal,
+    @Embedded val set: DoneSetRow,
+)
+
+/** Ein fertiges Training in Kurzform. */
+data class FinishedRow(val id: String, val name: String, val startedAt: Instant, val setCount: Int)
+
+/** Wie oft und wann zuletzt eine Übung dran war. */
+data class TrainedCount(val exerciseId: String, val trainings: Int, val latestAt: Instant)
+
 @Dao
 interface TrainingDao {
     /** Höchstens eins, darauf achtet das Repository. */
@@ -74,18 +89,35 @@ interface TrainingDao {
     @Query("SELECT * FROM training WHERE id = :id")
     fun training(id: String): Flow<TrainingWithExercises?>
 
-    /** Die Sätze aus dem letzten fertigen Training, in dem die Übung vorkam. Mit [isPerGym] nur aus dem Studio [gymId], auch wenn das `null` ist. */
+    /** Alle Sätze einer Übung aus fertigen Trainings, die ältesten zuerst. */
     @Query(
         """
-        SELECT done_set.* FROM done_set JOIN trained_exercise ON trained_exercise.id = trainedId
-        WHERE exerciseId = :exerciseId AND trainingId = (
-            SELECT training.id FROM training JOIN trained_exercise ON trainingId = training.id JOIN done_set ON trainedId = trained_exercise.id
-            WHERE exerciseId = :exerciseId AND endedAt IS NOT NULL AND (NOT :isPerGym OR gymId IS :gymId) ORDER BY startedAt DESC LIMIT 1
-        )
-        ORDER BY doneAt
+        SELECT trainingId, gymId, startedAt, sets, minReps, maxReps, restSeconds, done_set.*
+        FROM done_set JOIN trained_exercise ON trained_exercise.id = trainedId JOIN training ON training.id = trainingId
+        WHERE exerciseId = :exerciseId AND endedAt IS NOT NULL ORDER BY startedAt, doneAt
         """,
     )
-    fun lastSets(exerciseId: String, isPerGym: Boolean, gymId: String?): Flow<List<DoneSetRow>>
+    fun history(exerciseId: String): Flow<List<HistoryRow>>
+
+    /** Alle fertigen Trainings, die ältesten zuerst. */
+    @Query(
+        """
+        SELECT training.id, name, startedAt, COUNT(trainedId) AS setCount
+        FROM training LEFT JOIN trained_exercise ON trainingId = training.id LEFT JOIN done_set ON trainedId = trained_exercise.id
+        WHERE endedAt IS NOT NULL GROUP BY training.id ORDER BY startedAt
+        """,
+    )
+    fun finished(): Flow<List<FinishedRow>>
+
+    /** Alle Übungen mit mindestens einem Satz in einem fertigen Training, die zuletzt trainierten zuerst. */
+    @Query(
+        """
+        SELECT exerciseId, COUNT(DISTINCT trainingId) AS trainings, MAX(startedAt) AS latestAt
+        FROM done_set JOIN trained_exercise ON trained_exercise.id = trainedId JOIN training ON training.id = trainingId
+        WHERE endedAt IS NOT NULL GROUP BY exerciseId ORDER BY latestAt DESC
+        """,
+    )
+    fun trained(): Flow<List<TrainedCount>>
 
     /** Übungen und Sätze, die in [new] fehlen, verschwinden. */
     @Transaction

@@ -124,8 +124,10 @@ object Waermebild : AppTheme {
             Photo.TODAY -> R.drawable.motif_waermebild
             Photo.TRAINING -> R.drawable.motif_training
             Photo.FOOD -> R.drawable.motif_food
-            Photo.PROGRESS, Photo.SETTINGS -> R.drawable.motif_progress
+            Photo.PROGRESS -> R.drawable.motif_progress
             Photo.GYMS -> R.drawable.motif_gyms
+            Photo.SETTINGS -> R.drawable.motif_settings
+            Photo.BACKUP -> R.drawable.motif_backup
             Photo.START -> R.drawable.motif_start
             Photo.DONE -> R.drawable.motif_done
         }
@@ -138,7 +140,8 @@ object Waermebild : AppTheme {
             Photo.FOOD -> .1f
             Photo.GYMS -> .1f
             Photo.SETTINGS -> .36f
-            Photo.START -> .15f
+            Photo.BACKUP -> .19f
+            Photo.START -> .06f
             Photo.DONE -> .06f
         }
 

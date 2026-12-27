@@ -65,10 +65,12 @@ fun CoverBackground(scene: Scene, height: Dp, titleEnd: () -> Float) {
     // Die Symbole der Statusleiste sind dunkel, das Bild ist es dort manchmal auch.
     val veil = theme.colors.background
     Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Brush.verticalGradient(listOf(veil.copy(alpha = .75f), veil.copy(alpha = 0f)))))
-    // Hinter der Leiste verschwindet das Bild, bevor der Titel darunter durchläuft.
+    // Das Bild bleibt hinter der Leiste stehen. Es wird nur dunkler, erst passend zum Schatten des
+    // großen Titels, dann für den kleinen hellen Titel in der Leiste.
+    val dark = theme.colors.heat.first()
     Box(
         Modifier.fillMaxWidth().statusBarsPadding().height(BarHeight).drawBehind {
-            drawRect(veil, Offset(0f, -statusBar.toFloat()), Size(size.width, statusBar + size.height), alpha = 1 - ((titleEnd() - 130.dp.toPx()) / 70.dp.toPx()).coerceIn(0f, 1f))
+            drawRect(Brush.verticalGradient(0f to dark.copy(alpha = 0f), .4f to dark.copy(alpha = .7f), 1f to dark.copy(alpha = .85f)), alpha = (1 - (titleEnd() - 48.dp.toPx()) / 100.dp.toPx()).coerceIn(0f, 1f))
         },
     )
     Box(

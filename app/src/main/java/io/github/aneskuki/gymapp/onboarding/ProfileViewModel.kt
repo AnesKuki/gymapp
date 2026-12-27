@@ -27,6 +27,11 @@ class ProfileViewModel(private val dao: ProfileDao) : ViewModel() {
         }
     }
 
+    /** Nach dem Wiederherstellen eines Backups steht in der Datenbank ein anderes Profil. */
+    fun reload() {
+        viewModelScope.launch { saved.value = dao.load() ?: SavedProfile() }
+    }
+
     fun change(profile: Profile) = saved.update { it?.copy(profile = profile) }
 
     /** Ohne [step] ist das Onboarding fertig. */

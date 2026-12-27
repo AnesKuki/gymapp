@@ -416,4 +416,92 @@
         <item quantity="one">%1$d of %2$d set</item>
         <item quantity="other">%1$d of %2$d sets</item>
     </plurals>
+
+    <!-- Progress -->
+    <plurals name="trainings">
+        <item quantity="one">%d workout</item>
+        <item quantity="other">%d workouts</item>
+    </plurals>
+    <string name="month_before">Previous month</string>
+    <string name="month_after">Next month</string>
+    <!-- Short for “week”, above the column with workouts per week and goal -->
+    <string name="week">Wk</string>
+    <string name="week_count">%1$d/%2$d</string>
+    <plurals name="week_trained">
+        <item quantity="one">Week of %1$s: %2$d of %3$d workout</item>
+        <item quantity="other">Week of %1$s: %2$d of %3$d workouts</item>
+    </plurals>
+    <string name="day_trained">%1$s: %2$s</string>
+    <string name="same_day">On the same day</string>
+    <string name="training_delete">Delete workout</string>
+    <string name="one_rep_max">1RM</string>
+    <string name="one_rep_max_hint">1RM is the estimated weight you can lift exactly once. The app works it out from sets of 12 reps or fewer.</string>
+    <string name="volume">Volume</string>
+    <string name="volume_hint">Volume is weight times reps, added up over all sets.</string>
+    <string name="chart_spoken">%1$s: %2$s on %3$s, most recently %4$s on %5$s</string>
+    <string name="period_months">3 months</string>
+    <string name="period_year">1 year</string>
+    <string name="period_all">All</string>
+    <string name="period_empty">There was no workout with this exercise in this period.</string>
+    <string name="gym_none">No gym</string>
+    <string name="best_values">Personal bests</string>
+    <string name="progress_show">Show progress</string>
+    <plurals name="trained_summary">
+        <item quantity="one">%1$d workout, %2$s</item>
+        <item quantity="other">%1$d workouts, last on %2$s</item>
+    </plurals>
+    <string name="record_new">New record: %1$s</string>
+    <string name="record_before">Before: %1$s</string>
+
+    <!-- Suggestion before the first set -->
+    <plurals name="advice_increase">
+        <item quantity="one">Last time every set had at least %2$d reps. That was too light.</item>
+        <item quantity="other">%1$d times in a row, every set had %2$d reps.</item>
+    </plurals>
+    <string name="advice_big_step">That is a big jump. If there are smaller steps, use those.</string>
+    <string name="advice_take">Take %1$s</string>
+    <string name="advice_take_extra">Add %1$s</string>
+    <string name="advice_more_reps">First get every set to %1$d, then take %2$s.</string>
+    <plurals name="advice_soon">
+        <item quantity="one">%1$d more workout with %2$d reps in every set, then take %3$s.</item>
+        <item quantity="other">%1$d more workouts with %2$d reps in every set, then take %3$s.</item>
+    </plurals>
+    <string name="advice_maximum">You are ready for more, but the limit here is %1$s. Does it go higher after all?</string>
+    <string name="advice_change_weights">Change weights</string>
+    <string name="advice_decrease">Twice, most sets stayed below %1$d. Take a bit less.</string>
+    <plurals name="advice_ease_in">
+        <item quantity="one">After a break of %1$d week, start lighter.</item>
+        <item quantity="other">After a break of %1$d weeks, start lighter.</item>
+    </plurals>
+    <string name="advice_elsewhere">At %1$s it was %2$s last time. It may feel different here, so ease into it.</string>
+    <!-- Stands in for the name in the suggestion if the gym was deleted -->
+    <string name="gym_other">another gym</string>
+    <string name="plateau">Plateau</string>
+    <plurals name="advice_plateau">
+        <item quantity="one">Your 1RM has not gone up for %1$d week. Take a lighter week or change your reps.</item>
+        <item quantity="other">Your 1RM has not gone up for %1$d weeks. Take a lighter week or change your reps.</item>
+    </plurals>
+
+    <string name="backup">Backup</string>
+    <string name="backup_intro">Your profile, gyms, plans, own exercises and all workouts in one file. Use it to move everything to a new phone.</string>
+    <string name="backup_health_title">Contains health data</string>
+    <string name="backup_health_text">This includes height, weight and complaints. The file is not encrypted. If you save it to a cloud or send it to someone, this data leaves your phone.</string>
+    <string name="backup_save">Save backup</string>
+    <string name="backup_open">Open backup</string>
+    <string name="backup_restore">Restore backup</string>
+    <string name="backup_restore_intro">Open the file you saved on your old phone. After that, everything is back.</string>
+    <string name="backup_from">Backup from %1$s</string>
+    <string name="backup_trainings">Workouts</string>
+    <string name="backup_replace">Replace everything</string>
+    <string name="backup_replace_sure">Really replace everything?</string>
+    <string name="backup_replace_note">What is in the app now will be gone. Only the backup counts after that.</string>
+    <string name="cancel">Cancel</string>
+    <string name="backup_saved">Backup saved.</string>
+    <string name="backup_restored">Everything from the backup is here.</string>
+    <string name="backup_unknown">This is not a backup of this app. Choose another file.</string>
+    <string name="backup_damaged">This file is damaged. Nothing has changed in the app.</string>
+    <string name="backup_too_new">This backup comes from a newer version. Update the app first.</string>
+    <string name="backup_save_failed">Saving did not work. Try another place.</string>
+    <string name="backup_open_failed">The file could not be opened. Try again.</string>
+    <string name="backup_restore_failed">That did not work. Nothing has changed in the app.</string>
 </resources>
