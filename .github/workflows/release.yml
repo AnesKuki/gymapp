@@ -1,0 +1,68 @@
+# Baut bei jedem Tag wie v0.1.0 eine signierte APK und stellt sie mit der Anleitung ins öffentliche Repo.
+# Einrichtung und Ablauf: docs/release.md
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  PUBLIC_REPO: AnesKuki/gym
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      # Fest auf einen Commit gesetzt, damit niemand den Inhalt hinter einer Version austauschen kann.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Tag und Version vergleichen
+        run: |
+          version=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Der Tag ist $TAG, in app/build.gradle.kts steht aber $version."
+            exit 1
+          fi
+
+      - name: Prüfen und bauen
+        run: ./gradlew --console=plain test lint assembleRelease
+
+      - name: Signieren
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          tools="$ANDROID_HOME/build-tools/$(sed -n 's/.*buildToolsVersion = "\(.*\)"/\1/p' app/build.gradle.kts)"
+          keystore="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$keystore"' EXIT
+          printf %s "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          "$tools/zipalign" -P 16 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD --out "$RUNNER_TEMP/gym-${TAG#v}.apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/gym-${TAG#v}.apk"
+
+      - name: Ins öffentliche Repo stellen
+        env:
+          GH_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+        run: |
+          gh auth setup-git
+          git clone --depth 1 "https://github.com/$PUBLIC_REPO.git" "$RUNNER_TEMP/public"
+          cp -r README.md README.en.md LICENSE NOTICE.md licenses "$RUNNER_TEMP/public/"
+          cd "$RUNNER_TEMP/public"
+          git add README.md README.en.md LICENSE NOTICE.md licenses
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Anleitung für $TAG"
+            git push
+          fi
+          gh release create "$TAG" "$RUNNER_TEMP/gym-${TAG#v}.apk" --repo "$PUBLIC_REPO" --title "Gym ${TAG#v}" \
+            --notes "Installieren: [Anleitung](https://github.com/$PUBLIC_REPO#installieren) · Install: [instructions](https://github.com/$PUBLIC_REPO/blob/main/README.en.md#install)"
