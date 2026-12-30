@@ -29,6 +29,7 @@ import io.github.aneskuki.gymapp.domain.profile.Goal
 import io.github.aneskuki.gymapp.domain.profile.Profile
 import io.github.aneskuki.gymapp.domain.targets.DailyTargets
 import io.github.aneskuki.gymapp.domain.targets.dailyTargets
+import io.github.aneskuki.gymapp.domain.targets.withFormulaRest
 import io.github.aneskuki.gymapp.domain.targets.withMeasuredRest
 import io.github.aneskuki.gymapp.ui.FormPage
 import io.github.aneskuki.gymapp.ui.MainButton
@@ -38,6 +39,7 @@ import io.github.aneskuki.gymapp.ui.SectionTitle
 import io.github.aneskuki.gymapp.ui.SmallText
 import io.github.aneskuki.gymapp.ui.SubPage
 import io.github.aneskuki.gymapp.ui.countUp
+import io.github.aneskuki.gymapp.ui.dayText
 import io.github.aneskuki.gymapp.ui.riseIn
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import io.github.aneskuki.gymapp.ui.theme.Photo
@@ -90,7 +92,8 @@ fun TargetsScreen(profile: Profile, measured: Measured, onChange: (Profile) -> U
                     })
                 }
             }
-            if (profile.measuredRestingKcal != null) SecondButton(stringResource(R.string.rest_by_formula), { onChange(profile.copy(measuredRestingKcal = null)) }, Modifier.padding(top = 12.dp))
+            if (profile.measuredRestingKcal != null) SecondButton(stringResource(R.string.rest_by_formula), { onChange(profile.withFormulaRest()) }, Modifier.padding(top = 12.dp))
+            if (profile.kcalCorrection != null) SecondButton(stringResource(R.string.kcal_correction_undo), { onChange(profile.copy(kcalCorrection = null, kcalCorrectedOn = null)) }, Modifier.padding(top = 12.dp))
         }
     }
 }
@@ -130,6 +133,14 @@ private fun TargetsContent(profile: Profile, suggestions: @Composable () -> Unit
         value = stringResource(R.string.activity_factor, numberText(targets.activityFactor)),
     )
     GoalRow(profile.goal, targets.goalPercent)
+    profile.kcalCorrection?.let { change ->
+        CalculationRow(
+            order = 3,
+            label = stringResource(R.string.kcal_correction),
+            hint = profile.kcalCorrectedOn?.let { stringResource(R.string.kcal_correction_since, dayText(it)) },
+            value = (if (change < 0) "−" else "+") + stringResource(R.string.kilocalories, numberText(change.absoluteValue)),
+        )
+    }
     ProteinRow(profile, targets)
 
     val theme = AppTheme.current

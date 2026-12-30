@@ -3,6 +3,7 @@ package io.github.aneskuki.gymapp.domain.targets
 import io.github.aneskuki.gymapp.domain.profile.Goal
 import io.github.aneskuki.gymapp.domain.profile.Profile
 import io.github.aneskuki.gymapp.domain.profile.Sex
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -103,6 +104,17 @@ class TargetCalculatorTest {
     @Test
     fun `the surplus stays for young people`() {
         assertEquals(10, targets(profile.copy(birthYear = year - 16)).goalPercent)
+    }
+
+    @Test
+    fun `a correction adds up, and a new resting energy starts it over`() {
+        val day = LocalDate.of(year, 6, 1)
+        val corrected = profile.withCorrectedKcal(100, day).withCorrectedKcal(-250, day.plusDays(14))
+        assertEquals(targets(profile).kcal - 150, targets(corrected).kcal)
+        assertEquals(day.plusDays(14), corrected.kcalCorrectedOn)
+        val measured = checkNotNull(corrected.withMeasuredRest(targets(profile).restingKcal + 100, year))
+        assertEquals(listOf(null, null), listOf(measured.kcalCorrection, measured.kcalCorrectedOn))
+        assertEquals("back to the formula", profile, measured.withCorrectedKcal(100, day).withFormulaRest())
     }
 
     @Test

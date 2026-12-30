@@ -293,19 +293,19 @@ Zuerst mit einer Uhr prüfen, welche Werte wirklich ankommen. Samsungs Liste kan
 - **Braucht:** 13, 14, 21 · **Umfang:** M
 - **Dateien:** `progress/TrendsScreen.kt`, `domain/health/WorkoutMatcher.kt`
 
-### [ ] Aufgabe 23: Berichtsregeln
-- [ ] Jede Regel aus A7 hat Tests für „greift“, „greift nicht“ und „zu wenig Daten“
-- [ ] Höchstens drei Tipps, nach Wichtigkeit sortiert, jeder mit seiner Zahl
+### [x] Aufgabe 23: Berichtsregeln
+- [x] Jede Regel aus A7 hat Tests für „greift“, „greift nicht“ und „zu wenig Daten“
+- [x] Höchstens drei Tipps, nach Wichtigkeit sortiert, jeder mit seiner Zahl
 - **Prüfen:** `./gradlew :domain:test`
 - **Braucht:** 15, 18, 21 · **Umfang:** M
 - **Dateien:** `domain/report/ReportBuilder.kt`, `domain/report/TipRules.kt`
 
-### [ ] Aufgabe 24: Berichtsansicht
-- [ ] Woche, Monat und Quartal mit Vergleich zum Zeitraum davor
-- [ ] Graphen und begründete Tipps, ältere Berichte bleiben abrufbar
+### [x] Aufgabe 24: Berichtsansicht
+- [x] Woche, Monat und Quartal mit Vergleich zum Zeitraum davor
+- [x] Graphen und begründete Tipps, ältere Berichte bleiben abrufbar
 - **Prüfen:** Zahlen eines Berichts per Hand mit den Rohdaten vergleichen
 - **Braucht:** 23 · **Umfang:** M
-- **Dateien:** `reports/ReportScreen.kt`, `reports/ReportListScreen.kt`
+- **Dateien:** `reports/ReportScreen.kt`, `reports/ReportFacts.kt`, `reports/ReportLabels.kt`
 
 ### [ ] Checkpoint G: Version 0.3
 - [ ] Erster echter Wochenbericht gelesen, Startwerte der Regeln justiert

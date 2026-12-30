@@ -31,7 +31,8 @@ fun dailyTargets(profile: Profile, currentYear: Int): DailyTargets {
     val goalPercent = if (profile.isAdult(currentYear)) goal.kcalPercent else goal.kcalPercent.coerceAtLeast(0)
     val proteinWeightKg = minOf(weightKg, requireNotNull(profile.targetWeightKg))
 
-    val kcal = (resting * activityFactor * (100 + goalPercent) / 100).roundToInt()
+    // Auch eine Anpassung nach unten endet beim Grundumsatz.
+    val kcal = ((resting * activityFactor * (100 + goalPercent) / 100).roundToInt() + (profile.kcalCorrection ?: 0)).coerceAtLeast(resting.roundToInt())
     val proteinGrams = (proteinWeightKg * goal.proteinPerKg).roundToInt()
     val fatGrams = (kcal * FAT_SHARE / 9).roundToInt()
 
@@ -54,10 +55,13 @@ fun dailyTargets(profile: Profile, currentYear: Int): DailyTargets {
  * von dem ab, womit die App schon rechnet, oder so weit von der Formel, dass sie nicht stimmen kann.
  */
 fun Profile.withMeasuredRest(kcal: Int, currentYear: Int): Profile? {
-    val formula = dailyTargets(copy(measuredRestingKcal = null), currentYear).restingKcal
+    val formula = dailyTargets(withFormulaRest(), currentYear).restingKcal
     val current = measuredRestingKcal ?: formula
-    return copy(measuredRestingKcal = kcal).takeIf { (kcal - current).absoluteValue >= 25 && kcal in (formula * .7).toInt()..(formula * 1.3).toInt() }
+    return withFormulaRest().copy(measuredRestingKcal = kcal).takeIf { (kcal - current).absoluteValue >= 25 && kcal in (formula * .7).toInt()..(formula * 1.3).toInt() }
 }
+
+/** Die App rechnet den Grundumsatz selbst. Mit einem anderen Grundumsatz beginnt auch die Anpassung nach dem Gewicht von vorne. */
+fun Profile.withFormulaRest() = copy(measuredRestingKcal = null, kcalCorrection = null, kcalCorrectedOn = null)
 
 /** Anteil der Kalorien, der aus Fett kommt. */
 private const val FAT_SHARE = .3

@@ -683,4 +683,81 @@
     <string name="sport_snowboarding">Snowboarden</string>
     <string name="sport_skating">Skaten</string>
     <string name="sport_other">Bewegung</string>
+    <string name="reports">Deine Berichte</string>
+    <string name="reports_spans">Woche, Monat, Quartal</string>
+    <string name="span_week">Woche</string>
+    <string name="span_month">Monat</string>
+    <string name="span_quarter">Quartal</string>
+    <string name="report_week">Woche %1$d</string>
+    <string name="report_quarter">%1$d. Quartal</string>
+    <string name="report_before">Bericht davor</string>
+    <string name="report_after">Bericht danach</string>
+    <string name="report_running">Läuft noch</string>
+    <plurals name="tips">
+        <item quantity="one">%1$d Tipp</item>
+        <item quantity="other">%1$d Tipps</item>
+    </plurals>
+    <string name="report_fine">Alles im Plan</string>
+    <string name="report_fine_note">Training, Essen und Schlaf passen zu deinen Zielen. Mach weiter so.</string>
+    <string name="report_too_little">Noch zu wenig Daten</string>
+    <string name="report_more_tips">Für mehr Tipps fehlt noch</string>
+    <string name="gap_progress">Steigerung</string>
+    <string name="gap_days">%1$s von %2$s Tagen seit deinem ersten Training</string>
+    <string name="gap_food">%1$s von %2$s Tagen eingetragen</string>
+    <string name="gap_nights">%1$s von %2$s Nächten gemessen</string>
+    <string name="gap_weights">%1$s von %2$s Messungen in zwei Wochen</string>
+    <string name="gap_same_exercise">%1$s von %2$s Trainings mit derselben Übung</string>
+    <string name="compared_week">Verglichen mit der Woche davor</string>
+    <string name="compared_month">Verglichen mit dem Monat davor</string>
+    <string name="compared_quarter">Verglichen mit dem Quartal davor</string>
+    <string name="report_trainings">Trainings</string>
+    <string name="report_before_value">Davor %1$s</string>
+    <string name="report_before_none">Davor keine Werte</string>
+    <string name="report_course">Verlauf</string>
+    <string name="unit_g">g</string>
+    <plurals name="weeks">
+        <item quantity="one">%1$d Woche</item>
+        <item quantity="other">%1$d Wochen</item>
+    </plurals>
+    <plurals name="nights">
+        <item quantity="one">%1$d Nacht</item>
+        <item quantity="other">%1$d Nächte</item>
+    </plurals>
+    <string name="tip_train">Öfter trainieren</string>
+    <plurals name="tip_train_text">
+        <item quantity="one">Geplant war %1$d Training. Passt das nicht mehr, ändere die Trainingstage im Profil.</item>
+        <item quantity="other">Geplant waren %1$d Trainings. Passt das nicht mehr, ändere die Trainingstage im Profil.</item>
+    </plurals>
+    <string name="tip_average">Dein Schnitt lag bei %1$s, dein Ziel sind %2$s.</string>
+    <string name="tip_protein">Mehr Protein</string>
+    <plurals name="tip_food_days">
+        <item quantity="one">Grundlage: %1$d eingetragener Tag.</item>
+        <item quantity="other">Grundlage: %1$d eingetragene Tage.</item>
+    </plurals>
+    <string name="tip_sleep">Mehr Schlaf</string>
+    <plurals name="tip_nights">
+        <item quantity="one">Grundlage: %1$d Nacht.</item>
+        <item quantity="other">Grundlage: %1$d Nächte.</item>
+    </plurals>
+    <plurals name="tip_nights_short">
+        <item quantity="one">Grundlage: %1$d Nacht, davon %2$d unter 6 h.</item>
+        <item quantity="other">Grundlage: %1$d Nächte, davon %2$d unter 6 h.</item>
+    </plurals>
+    <string name="tip_eat_more">Etwas mehr essen</string>
+    <string name="tip_eat_less">Etwas weniger essen</string>
+    <string name="tip_weight_trend">Dein Gewicht lag erst bei %1$s, eine Woche später bei %2$s.</string>
+    <string name="tip_eat_more_text">Für dein Ziel darf es am Tag so viel mehr sein.</string>
+    <string name="tip_eat_less_text">Für dein Ziel sollte es am Tag so viel weniger sein.</string>
+    <string name="tip_kcal_taken">Dein Kalorienziel ist angepasst.</string>
+    <string name="tip_weight">Gewicht erhöhen</string>
+    <string name="tip_more_weight">%1$s: Nimm %2$s statt %3$s kg.</string>
+    <string name="tip_extra_weight">%1$s: Nimm %2$s kg extra.</string>
+    <plurals name="tip_good_trainings">
+        <item quantity="one">Du hattest %1$d gutes Training damit.</item>
+        <item quantity="other">Du hattest %1$d gute Trainings hintereinander.</item>
+    </plurals>
+    <string name="tip_also_ready">Auch bereit: %1$s.</string>
+    <string name="kcal_correction">Nach dem Gewichtstrend</string>
+    <string name="kcal_correction_since">Angepasst am %1$s</string>
+    <string name="kcal_correction_undo">Anpassung zurücknehmen</string>
 </resources>

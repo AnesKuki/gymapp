@@ -15,6 +15,7 @@ import androidx.room.Upsert
 import io.github.aneskuki.gymapp.domain.food.MealTime
 import io.github.aneskuki.gymapp.domain.food.Nutrients
 import io.github.aneskuki.gymapp.domain.food.Serving
+import io.github.aneskuki.gymapp.domain.report.FoodDay
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -96,6 +97,10 @@ interface FoodDao {
     /** Jedes Lebensmittel einmal, so wie es zuletzt eingetragen wurde. Schätzungen gehören zu keinem Lebensmittel. */
     @Query("SELECT * FROM food_entry AS entry WHERE isEstimate = 0 AND NOT EXISTS (SELECT 1 FROM food_entry WHERE foodId = entry.foodId AND (addedAt > entry.addedAt OR (addedAt = entry.addedAt AND id > entry.id))) ORDER BY addedAt DESC LIMIT 20")
     fun latest(): Flow<List<FoodEntry>>
+
+    /** Kalorien und Protein je Tag, der älteste zuerst. */
+    @Query("SELECT day, SUM(kcal * grams) / 100 AS kcal, SUM(protein * grams) / 100 AS protein FROM food_entry GROUP BY day ORDER BY day")
+    fun days(): Flow<List<FoodDay>>
 
     @Query("SELECT * FROM food_entry")
     suspend fun all(): List<FoodEntry>

@@ -31,7 +31,10 @@ class TrainingRepository(private val dao: TrainingDao) {
     fun training(id: String) = dao.training(id).map { it?.toTraining() }
 
     /** Der ganze Verlauf einer Übung in allen Studios, das neueste Training am Ende. */
-    fun history(exerciseId: String): Flow<List<Session>> = dao.history(exerciseId).map { rows -> rows.groupBy { it.trainingId }.values.map { it.toSession() } }
+    fun history(exerciseId: String): Flow<List<Session>> = dao.history(exerciseId).map { it.toSessions() }
+
+    /** Der Verlauf aller Übungen, die es schon einmal gab. */
+    val histories = dao.histories().map { rows -> rows.groupBy { it.exerciseId }.mapValues { (_, sets) -> sets.toSessions() } }
 
     val finished = dao.finished()
 
@@ -62,6 +65,8 @@ private fun TrainingWithExercises.toTraining() = Training(
 private fun TrainedExerciseWithSets.toExercise() = TrainedExercise(
     exercise.id, exercise.exerciseId, exercise.goal, exercise.plannedId, sets.sortedBy { it.position }.map { it.toSet() }, exercise.isSkipped,
 )
+
+private fun List<HistoryRow>.toSessions() = groupBy { it.trainingId }.values.map { it.toSession() }
 
 /** Stand die Übung zweimal im Training, zählen die geplanten Sätze zusammen. */
 private fun List<HistoryRow>.toSession() = first().let { first ->

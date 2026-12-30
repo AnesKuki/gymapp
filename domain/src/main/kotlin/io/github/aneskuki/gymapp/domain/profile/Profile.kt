@@ -1,6 +1,7 @@
 package io.github.aneskuki.gymapp.domain.profile
 
 import java.io.Serializable
+import java.time.LocalDate
 
 enum class Goal { BUILD_MUSCLE, LOSE_WEIGHT, STRENGTH, FITNESS }
 
@@ -50,6 +51,9 @@ data class Profile(
     val sleepGoalMinutes: Int = 8 * 60,
     /** Der von der Uhr gemessene Grundumsatz, erst nach Bestätigung. Ohne ihn rechnet die App selbst. */
     val measuredRestingKcal: Int? = null,
+    /** So viel kommt nach dem Gewichtstrend auf das Kalorienziel drauf oder geht ab, auch das erst nach Bestätigung. */
+    val kcalCorrection: Int? = null,
+    val kcalCorrectedOn: LocalDate? = null,
 ) : Serializable {
     fun invalidAnswers(currentYear: Int): Set<Answer> = Answer.entries.filterNotTo(mutableSetOf()) { answer ->
         when (answer) {
@@ -74,6 +78,8 @@ data class Profile(
         val untouched = equipment == (place?.usualEquipment ?: emptySet<Equipment>())
         return copy(place = newPlace, equipment = if (untouched) newPlace.usualEquipment else equipment)
     }
+
+    fun withCorrectedKcal(change: Int, today: LocalDate) = copy(kcalCorrection = (kcalCorrection ?: 0) + change, kcalCorrectedOn = today)
 
     fun withMoreSleep() = copy(sleepGoalMinutes = (sleepGoalMinutes + SLEEP_STEP).coerceAtMost(SLEEP_MINUTES.last))
 

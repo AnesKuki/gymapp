@@ -43,6 +43,8 @@ class FoodViewModel(private val repository: FoodRepository, private val isGerman
     @OptIn(ExperimentalCoroutinesApi::class)
     val log = day.flatMapLatest { shown -> repository.on(shown).map { DayLog(shown, it) } }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    val days = repository.days.stateIn(viewModelScope, SharingStarted.Lazily, null)
+
     val meals = repository.meals.stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     /** Auch mit eigenen Lebensmitteln und Mahlzeiten. `null`, solange sie noch laden. Das beginnt erst, wenn sie gebraucht werden. */

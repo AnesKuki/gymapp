@@ -122,6 +122,8 @@ import io.github.aneskuki.gymapp.domain.progress.Record
 import io.github.aneskuki.gymapp.domain.progress.historyKey
 import io.github.aneskuki.gymapp.domain.progress.metrics
 import io.github.aneskuki.gymapp.domain.progress.of
+import io.github.aneskuki.gymapp.domain.report.Tip
+import io.github.aneskuki.gymapp.domain.report.Topic
 import io.github.aneskuki.gymapp.domain.targets.dailyTargets
 import io.github.aneskuki.gymapp.domain.training.TrainedExercise
 import io.github.aneskuki.gymapp.domain.training.Training
@@ -175,6 +177,8 @@ import io.github.aneskuki.gymapp.progress.TrendScreen
 import io.github.aneskuki.gymapp.progress.TrendsScreen
 import io.github.aneskuki.gymapp.progress.label
 import io.github.aneskuki.gymapp.progress.sevenDayAverage
+import io.github.aneskuki.gymapp.reports.ReportScreen
+import io.github.aneskuki.gymapp.reports.reportData
 import io.github.aneskuki.gymapp.settings.ProfileScreen
 import io.github.aneskuki.gymapp.settings.SettingsScreen
 import io.github.aneskuki.gymapp.training.GlowRow
@@ -215,6 +219,7 @@ private const val PROFILE_ROUTE = "profile"
 private const val PROFILE_EDIT_ROUTE = "profile_edit/{step}"
 private const val TARGETS_ROUTE = "targets"
 private const val HEALTH_ROUTE = "health"
+private const val REPORTS_ROUTE = "reports"
 private const val TRENDS_ROUTE = "trends"
 private const val TREND_ROUTE = "trends/{kind}"
 
@@ -437,6 +442,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                                 onOpenMoved = { entry.openWatchDay(it) },
                                 onOpenSettings = openSettings,
                             ) {
+                                GlowRow(stringResource(R.string.reports_spans), stringResource(R.string.reports), { entry.open(REPORTS_ROUTE) }, Modifier.fullWidth())
                                 val trained = trainings.trained.collectAsState().value ?: return@CalendarScreen
                                 val catalog = exercises.catalog.collectAsState().value ?: return@CalendarScreen
                                 LatestProgress(trained, catalog, trainings) { entry.openProgress(it) }
@@ -773,6 +779,36 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                     syncs = health.syncs.collectAsState().value,
                     permissions = health::permissions,
                     onSync = health::sync,
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(REPORTS_ROUTE) { entry ->
+                val catalog = exercises.catalog.collectAsState().value ?: return@composable
+                val food = foods.days.collectAsState().value ?: return@composable
+                val histories = trainings.histories.collectAsState().value ?: return@composable
+                val allGyms = gyms.gyms.collectAsState().value ?: return@composable
+                if (finished == null || healthValues == null) return@composable
+                ReportScreen(
+                    data = remember(profile, finished, food, healthValues, histories, catalog, allGyms) { reportData(profile, finished, food, healthValues, histories, catalog, allGyms) },
+                    catalog = catalog,
+                    onTakeKcal = { onProfileChange(profile.withCorrectedKcal(it, LocalDate.now())) },
+                    open = { tip ->
+                        when (tip) {
+                            is Tip.MoreSleep -> ({ entry.openTrend(HealthKind.SLEEP) })
+                            is Tip.ChangeKcal -> ({ entry.openTrend(HealthKind.WEIGHT) })
+                            is Tip.MoreWeight -> ({ entry.openProgress(tip.steps.first().exerciseId) })
+                            is Tip.Plateau -> ({ entry.openProgress(tip.exerciseId) })
+                            is Tip.MoreProtein, is Tip.TrainMore -> null
+                        }
+                    },
+                    onFill = { topic ->
+                        when (topic) {
+                            Topic.PROTEIN -> entry.openTab(Tab.FOOD)
+                            Topic.SLEEP -> entry.open(HEALTH_ROUTE)
+                            Topic.WEIGHT -> entry.openTrend(HealthKind.WEIGHT)
+                            Topic.TRAININGS, Topic.PROGRESS -> Unit
+                        }
+                    },
                     onBack = { entry.goBack() },
                 )
             }

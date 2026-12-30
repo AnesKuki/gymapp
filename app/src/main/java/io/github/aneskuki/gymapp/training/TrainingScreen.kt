@@ -183,15 +183,13 @@ fun TrainingPage(
     ) { id ->
         val exercise = rememberLast(training.exercises.find { it.id == id }) ?: return@AnimatedContent
         val known = catalog[exercise.exerciseId]
-        val device = known?.weightDevice?.let { kind -> gym?.devices?.find { it.kind == kind && it.isThere } }
+        val device = known?.let { gym?.deviceFor(it) }
         val key = known?.historyKey(training.gymId) ?: HistoryKey(exercise.exerciseId)
         val history = remember(exercise.exerciseId) { trainings.history(exercise.exerciseId) }.collectAsState(null).value
         val sessions = history?.of(key)
         val advice = remember(known, exercise.goal, history, key, device, complaints) {
             if (known == null || sessions == null || known.movement == Movement.CARDIO || known.movement == Movement.STRETCH) return@remember null
-            // Ohne Gerät im Studio ist das Höchstgewicht nur geraten.
-            val steps = device?.weights ?: (known.usualWeights ?: AnyWeight).copy(maxKg = Double.MAX_VALUE)
-            adviceFor(known, exercise.goal, sessions, history - sessions.toSet(), steps, complaints, training.startedAt) ?: sessions.plateauWeeks()?.let(Advice::Plateau)
+            adviceFor(known, exercise.goal, sessions, history - sessions.toSet(), known.stepsAt(device), complaints, training.startedAt) ?: sessions.plateauWeeks()?.let(Advice::Plateau)
         }
         val actions = object : SetActions {
             override fun add(weightKg: Double, reps: Int) {
@@ -240,6 +238,12 @@ fun TrainingPage(
 
 /** Übliche Stufen, wenn das Studio keine eigenen hat. `null`, wenn kein Gewicht dazugehört. */
 private val Exercise.usualWeights: WeightSteps? get() = weightDevice?.weights ?: AnyMachine.takeIf { gear == Gear.MACHINE }
+
+/** Das Gerät dieses Studios, an dem man das Gewicht einstellt. */
+fun GymWithDevices.deviceFor(exercise: Exercise): GymDevice? = exercise.weightDevice?.let { kind -> devices.find { it.kind == kind && it.isThere } }
+
+/** Diese Gewichte gibt es. Ohne Gerät im Studio ist das Höchstgewicht nur geraten. */
+fun Exercise.stepsAt(device: GymDevice?): WeightSteps = device?.weights ?: (usualWeights ?: AnyWeight).copy(maxKg = Double.MAX_VALUE)
 
 /** Am Kabelzug und an der Multipresse gibt es meist nichts einzustellen. Wer es doch tut, sieht es trotzdem. */
 private val GymDevice.hasSeat get() = seat != SeatSettings() || (kind?.group == Device.Group.MACHINES && kind != Device.CABLE && kind != Device.SMITH_MACHINE)

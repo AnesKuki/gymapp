@@ -221,7 +221,7 @@ class AppDatabaseTest {
 
         val database = Room.databaseBuilder(context, AppDatabase::class.java, "health.db").build()
         val profile = checkNotNull(database.profileDao().load()).profile
-        assertEquals(listOf(205, null), listOf(profile.heightCm, profile.measuredRestingKcal))
+        assertEquals(listOf(205, null, null), listOf(profile.heightCm, profile.measuredRestingKcal, profile.kcalCorrection))
         val weight = HealthValue(HealthKind.WEIGHT, LocalDate.of(2026, 3, 2), 80.4, Instant.ofEpochMilli(5), isManual = true)
         database.healthDao().saveValues(listOf(weight))
         assertEquals(listOf(weight), database.healthDao().values().first())

@@ -62,6 +62,7 @@ data class TrainingWithExercises(
 
 /** Ein Satz aus einem fertigen Training, mit allem, was für den Verlauf der Übung zählt. */
 data class HistoryRow(
+    val exerciseId: String,
     val trainingId: String,
     val gymId: String?,
     val startedAt: Instant,
@@ -93,12 +94,22 @@ interface TrainingDao {
     /** Alle Sätze einer Übung aus fertigen Trainings, die ältesten zuerst. */
     @Query(
         """
-        SELECT trainingId, gymId, startedAt, sets, minReps, maxReps, restSeconds, done_set.*
+        SELECT exerciseId, trainingId, gymId, startedAt, sets, minReps, maxReps, restSeconds, done_set.*
         FROM done_set JOIN trained_exercise ON trained_exercise.id = trainedId JOIN training ON training.id = trainingId
         WHERE exerciseId = :exerciseId AND endedAt IS NOT NULL ORDER BY startedAt, doneAt
         """,
     )
     fun history(exerciseId: String): Flow<List<HistoryRow>>
+
+    /** Dasselbe für alle Übungen. */
+    @Query(
+        """
+        SELECT exerciseId, trainingId, gymId, startedAt, sets, minReps, maxReps, restSeconds, done_set.*
+        FROM done_set JOIN trained_exercise ON trained_exercise.id = trainedId JOIN training ON training.id = trainingId
+        WHERE endedAt IS NOT NULL ORDER BY startedAt, doneAt
+        """,
+    )
+    fun histories(): Flow<List<HistoryRow>>
 
     /** Alle fertigen Trainings, die ältesten zuerst. */
     @Query(

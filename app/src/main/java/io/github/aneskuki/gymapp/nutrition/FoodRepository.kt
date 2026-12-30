@@ -23,6 +23,7 @@ class FoodRepository(private val assets: AssetManager, private val dao: FoodDao,
     val foods by lazy { parseFoods(assets.open("foods.tsv").bufferedReader().use { it.readLines() }) }
 
     val latest = dao.latest()
+    val days = dao.days()
     val ownFoods = dao.ownFoods()
     val favorites = dao.favorites().map { it.toSet() }
     val meals = dao.meals().map { meals -> meals.map { it.toMeal() } }

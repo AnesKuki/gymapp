@@ -12,11 +12,12 @@ Trainings-App für Android, auf Deutsch und Englisch. Ohne Konto, ohne Werbung, 
 - **Training aufzeichnen** mit den Werten vom letzten Mal und einem Pausentimer, der auch bei gesperrtem Bildschirm meldet
 - **Mehrere Studios** mit eigenen Geräten, Gewichtsstufen und Sitzeinstellungen
 - **Verlauf** mit Kalender, Graphen, Rekorden und Vorschlägen, wann mehr Gewicht passt
+- **Berichte** für Woche, Monat und Quartal, mit höchstens drei Tipps samt den Zahlen dahinter
 - **Essenstagebuch** mit 7.000 Lebensmitteln, Barcode-Scanner, eigenen Mahlzeiten und auf Wunsch Schätzungen vom Foto
 - **Samsung Health** für Schritte, Schlaf und Gewicht, mit einer Samsung-Uhr auch für Workouts, Puls und mehr
 - **Backup** als Datei, zum Beispiel für ein neues Handy
 
-Die App ist noch nicht fertig: Die Berichte folgen.
+Die App ist noch nicht fertig: Pläne teilen, ein Widget und Erinnerungen folgen.
 
 ## Installieren
 

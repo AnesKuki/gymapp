@@ -68,15 +68,17 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 - Woche, Monat und Quartal, jeweils mit Vergleich zum Zeitraum davor.
 - Höchstens drei Tipps. Jeder nennt die Zahl, auf der er beruht.
 - Reichen die Daten nicht, steht das im Bericht statt eines Tipps.
+- Greifen mehr als drei Regeln, zählt die Reihenfolge der Tabelle.
+- Essen und Schritte zählen erst, wenn der Tag vorbei ist.
 
 | Tipp | Regel (Startwert, wird an Checkpoint G justiert) |
 |---|---|
+| Öfter trainieren | Weniger Einheiten als geplant. Zählt ab dem ersten Training, frühestens nach 7 Tagen und erst, wenn der Zeitraum vorbei ist |
 | Mehr Protein | Schnitt unter 90 % des Ziels bei mindestens 4 eingetragenen Tagen |
-| Mehr Schlaf | Schnitt mehr als 30 min unter dem Ziel oder 3 Nächte unter 6 h |
+| Mehr Schlaf | Schnitt mehr als 30 min unter dem Ziel oder 3 Nächte je Woche unter 6 h, bei mindestens 4 Nächten |
+| Kalorien anpassen | Der Gewichtsschnitt der letzten 7 Tage gegen die 7 davor (je mindestens 2 Messungen) liegt neben dem Zieltempo. Ein Schritt ist höchstens 300 kcal, geändert wird erst nach Bestätigung, danach sind zwei Wochen Pause. Grenzen und Quellen stehen in ADR 0003 |
 | Gewicht erhöhen | Regeln aus A13. Im Bericht steht, welche Übung bereit ist |
 | Plateau | 4 Wochen und mindestens 4 Einheiten ohne besseres 1RM: leichtere Woche oder anderer Wiederholungsbereich |
-| Kalorien anpassen | 14-Tage-Gewichtstrend liegt neben dem Ziel |
-| Öfter trainieren | Weniger Einheiten als geplant |
 
 ### A8 Claude und Teilen
 - Export als Markdown mit wählbarem Zeitraum und wählbaren Kategorien, per Teilen-Menü oder als Datei.

@@ -28,6 +28,7 @@ class TrainingViewModel(private val repository: TrainingRepository, restAlarm: R
     val latest = repository.latest.stateIn(viewModelScope, SharingStarted.Lazily, null)
     val finished = repository.finished.stateIn(viewModelScope, SharingStarted.Lazily, null)
     val trained = repository.trained.stateIn(viewModelScope, SharingStarted.Lazily, null)
+    val histories = repository.histories.stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     /** Die Übung, die gerade auf dem Bildschirm steht. Nach einem Neustart sagt [Training.current], wo es weitergeht. */
     var shownId by mutableStateOf<String?>(null)
