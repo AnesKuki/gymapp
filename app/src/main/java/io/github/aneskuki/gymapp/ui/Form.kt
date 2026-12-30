@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -38,6 +39,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -86,17 +88,21 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.offset
+import androidx.compose.ui.unit.sp
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.onboarding.hint
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
@@ -628,6 +634,50 @@ private data class UnitSuffix(private val unit: String) : VisualTransformation {
         return TransformedText(text + AnnotatedString(" $unit"), keepBeforeUnit)
     }
 }
+
+/** Ein großer Wert zwischen Minus und Plus. Ein Tipp auf die Zahl öffnet die Tastatur. */
+@Composable
+fun Amount(label: String, unit: String, text: String, isDecimal: Boolean, onType: (String) -> Unit, onLess: () -> Unit, onMore: () -> Unit) {
+    val theme = AppTheme.current
+    val focus = LocalFocusManager.current
+    val haptics = LocalHapticFeedback.current
+    val interactions = remember { MutableInteractionSource() }
+    val isTyping by interactions.collectIsFocusedAsState()
+    var field by remember { mutableStateOf(TextFieldValue(text)) }
+    // Nur beim Tippen gilt das Feld, sonst der Wert von außen.
+    if (!isTyping && field.text != text) field = TextFieldValue(text)
+    LaunchedEffect(isTyping) { if (isTyping) field = field.copy(selection = TextRange(0, field.text.length)) }
+    fun step(change: () -> Unit) {
+        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        focus.clearFocus()
+        change()
+    }
+
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        StepButton("−", stringResource(R.string.less, label), StepSize) { step(onLess) }
+        Row(Modifier.weight(1f), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            BasicTextField(
+                value = field,
+                onValueChange = { typed ->
+                    val allowed = typed.text.filter { it.isDigit() || (isDecimal && it in ",.") }.take(if (isDecimal) 6 else 3)
+                    field = typed.copy(text = allowed)
+                    onType(allowed)
+                },
+                modifier = Modifier.width(IntrinsicSize.Min).alignByBaseline().semantics { contentDescription = label },
+                textStyle = theme.type.title.copy(fontSize = 44.sp, lineHeight = 1.1.em, color = theme.colors.onBackground, fontFeatureSettings = "tnum"),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = if (isDecimal) KeyboardType.Decimal else KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions { focus.clearFocus() },
+                interactionSource = interactions,
+                cursorBrush = SolidColor(theme.colors.accent),
+            )
+            Text(unit, Modifier.alignByBaseline(), theme.colors.onBackground, style = theme.type.section)
+        }
+        StepButton("+", stringResource(R.string.more, label), StepSize) { step(onMore) }
+    }
+}
+
+private val StepSize = DpSize(80.dp, 64.dp)
 
 /** Wert mit Minus und Plus daneben. */
 @Composable

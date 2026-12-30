@@ -26,6 +26,7 @@ import io.github.aneskuki.gymapp.domain.profile.FocusArea
 import io.github.aneskuki.gymapp.domain.profile.OnboardingStep
 import io.github.aneskuki.gymapp.domain.profile.Profile
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 /** Es gibt genau ein Profil. [openStep] ist `null`, sobald das Onboarding fertig ist. */
@@ -135,26 +136,33 @@ interface GymDao {
 @Database(
     entities = [
         SavedProfile::class, OwnExercise::class, Gym::class, GymDevice::class, PlanRow::class, WorkoutRow::class, PlannedExerciseRow::class,
-        TrainingRow::class, TrainedExerciseRow::class, DoneSetRow::class,
+        TrainingRow::class, TrainedExerciseRow::class, DoneSetRow::class, FoodEntry::class,
     ],
-    version = 6,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)],
+    version = 7,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7)],
 )
-@TypeConverters(EnumSets::class, Instants::class)
+@TypeConverters(EnumSets::class, Times::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun profileDao(): ProfileDao
     abstract fun ownExerciseDao(): OwnExerciseDao
     abstract fun gymDao(): GymDao
     abstract fun planDao(): PlanDao
     abstract fun trainingDao(): TrainingDao
+    abstract fun foodDao(): FoodDao
 }
 
-class Instants {
+class Times {
     @TypeConverter
     fun toMillis(value: Instant?) = value?.toEpochMilli()
 
     @TypeConverter
     fun toInstant(value: Long?) = value?.let(Instant::ofEpochMilli)
+
+    @TypeConverter
+    fun toEpochDay(value: LocalDate) = value.toEpochDay()
+
+    @TypeConverter
+    fun toDate(value: Long): LocalDate = LocalDate.ofEpochDay(value)
 }
 
 /** Speichert Mehrfachauswahlen als Namen mit Komma dazwischen. */

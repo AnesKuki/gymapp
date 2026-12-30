@@ -61,6 +61,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 ### A6 Ernährung
 - Tagesansicht mit Kalorien, Protein, Kohlenhydraten und Fett gegen das Ziel.
 - Eintragen per Suche, Barcode, eigenes Lebensmittel, Favorit oder gespeicherte Mahlzeit.
+- Eine Mahlzeit besteht aus mehreren Lebensmitteln mit Gewicht. Einmal zusammengestellt, ist sie danach mit einem Tipp als Ganzes eingetragen, auch als halbe oder doppelte Portion.
 - Mit hinterlegtem Google-Schlüssel auch per Foto (A15), sonst über die Claude-App (A8).
 
 ### A7 Berichte

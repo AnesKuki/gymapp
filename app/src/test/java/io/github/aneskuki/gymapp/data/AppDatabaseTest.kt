@@ -7,6 +7,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.aneskuki.gymapp.domain.exercise.Gear
 import io.github.aneskuki.gymapp.domain.exercise.Movement
+import io.github.aneskuki.gymapp.domain.food.MealTime
+import io.github.aneskuki.gymapp.domain.food.Nutrients
 import io.github.aneskuki.gymapp.domain.gym.Device
 import io.github.aneskuki.gymapp.domain.gym.SeatSettings
 import io.github.aneskuki.gymapp.domain.gym.WeightSteps
@@ -23,6 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.time.Instant
+import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
 class AppDatabaseTest {
@@ -148,6 +151,44 @@ class AppDatabaseTest {
 
         val database = Room.databaseBuilder(context, AppDatabase::class.java, "rests.db").build()
         assertEquals(TrainingRow("t", "Push", null, null, Instant.ofEpochMilli(5), endedAt = null, note = "", restEndsAt = null), database.trainingDao().running().first()?.training)
+        database.close()
+    }
+
+    @Test
+    fun `an update from version 6 keeps trainings and adds food`() = runBlocking {
+        createOld("food.db", version = 6) { old ->
+            val training = ContentValues().apply {
+                put("id", "t")
+                put("name", "Push")
+                put("startedAt", 5)
+                put("note", "")
+            }
+            old.insertOrThrow("training", null, training)
+        }
+
+        val database = Room.databaseBuilder(context, AppDatabase::class.java, "food.db").build()
+        assertEquals("Push", database.trainingDao().running().first()?.training?.name)
+        database.foodDao().save(entry("a"))
+        assertEquals(listOf(entry("a")), database.foodDao().all())
+        database.close()
+    }
+
+    private fun entry(id: String, day: Long = 0, foodId: String = "F503100", at: Long = 5) =
+        FoodEntry(id, LocalDate.of(2026, 3, 2).plusDays(day), MealTime.LUNCH, foodId, "Banane", Nutrients(79.0, 1.3, 15.9, .4), 120.0, 60.0, isPortions = true, Instant.ofEpochMilli(at))
+
+    @Test
+    fun `food belongs to its day, and the latest list has each food once`() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        val dao = database.foodDao()
+        val first = entry("a", at = 5)
+        val again = entry("b", day = 1, at = 9)
+        val other = entry("c", day = 1, foodId = "F110100", at = 7)
+        listOf(first, again, other).forEach { dao.save(it) }
+
+        assertEquals(listOf(first), dao.on(first.day).first())
+        assertEquals(listOf(other, again), dao.on(again.day).first())
+        assertEquals(listOf(again, other), dao.latest().first())
+        assertEquals(47.4, first.nutrients.kcal, .001)
         database.close()
     }
 

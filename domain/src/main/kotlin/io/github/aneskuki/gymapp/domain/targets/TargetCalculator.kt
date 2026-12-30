@@ -5,7 +5,7 @@ import io.github.aneskuki.gymapp.domain.profile.Profile
 import io.github.aneskuki.gymapp.domain.profile.Sex
 import kotlin.math.roundToInt
 
-/** Kalorien- und Proteinziel für einen Tag, samt den Zwischenwerten, aus denen es entsteht. */
+/** Kalorien- und Nährstoffziele für einen Tag, samt den Zwischenwerten, aus denen es entsteht. */
 data class DailyTargets(
     val restingKcal: Int,
     val activityFactor: Double,
@@ -14,6 +14,8 @@ data class DailyTargets(
     val proteinWeightKg: Double,
     val kcal: Int,
     val proteinGrams: Int,
+    val fatGrams: Int,
+    val carbGrams: Int,
 )
 
 /** Braucht ein vollständiges Profil. Woher die Werte stammen, steht in `docs/adr/0003-zielwerte.md`. */
@@ -28,16 +30,26 @@ fun dailyTargets(profile: Profile, currentYear: Int): DailyTargets {
     val goalPercent = if (age <= 18) goal.kcalPercent.coerceAtLeast(0) else goal.kcalPercent
     val proteinWeightKg = minOf(weightKg, requireNotNull(profile.targetWeightKg))
 
+    val kcal = (resting * activityFactor * (100 + goalPercent) / 100).roundToInt()
+    val proteinGrams = (proteinWeightKg * goal.proteinPerKg).roundToInt()
+    val fatGrams = (kcal * FAT_SHARE / 9).roundToInt()
+
     return DailyTargets(
         restingKcal = resting.roundToInt(),
         activityFactor = activityFactor,
         goalPercent = goalPercent,
         proteinPerKg = goal.proteinPerKg,
         proteinWeightKg = proteinWeightKg,
-        kcal = (resting * activityFactor * (100 + goalPercent) / 100).roundToInt(),
-        proteinGrams = (proteinWeightKg * goal.proteinPerKg).roundToInt(),
+        kcal = kcal,
+        proteinGrams = proteinGrams,
+        fatGrams = fatGrams,
+        // Was nach Protein und Fett übrig ist.
+        carbGrams = ((kcal - 4 * proteinGrams - 9 * fatGrams) / 4).coerceAtLeast(0),
     )
 }
+
+/** Anteil der Kalorien, der aus Fett kommt. */
+private const val FAT_SHARE = .3
 
 private val Sex.restingOffset
     get() = when (this) {

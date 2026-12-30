@@ -6,7 +6,6 @@
     <string name="tab_progress">Verlauf</string>
 
     <string name="empty_today">Noch leer. Hier siehst du bald Training, Essen und Schlaf auf einen Blick.</string>
-    <string name="empty_food">Noch nichts eingetragen. Hier zählst du bald Kalorien und Protein.</string>
     <string name="empty_progress">Noch keine Einheiten. Hier siehst du bald, wie du dich steigerst.</string>
 
     <string name="settings">Einstellungen</string>
@@ -478,7 +477,7 @@
     </plurals>
 
     <string name="backup">Backup</string>
-    <string name="backup_intro">Profil, Studios, Pläne, eigene Übungen und alle Trainings in einer Datei. Damit zieht alles auf ein neues Handy um.</string>
+    <string name="backup_intro">Profil, Studios, Pläne, eigene Übungen, alle Trainings und dein Essen in einer Datei. Damit zieht alles auf ein neues Handy um.</string>
     <string name="backup_health_title">Enthält Gesundheitsdaten</string>
     <string name="backup_health_text">Dazu gehören Größe, Gewicht und Beschwerden. Die Datei ist nicht verschlüsselt. Speicherst du sie in einer Cloud oder schickst sie weiter, verlassen diese Daten dein Handy.</string>
     <string name="backup_save">Backup speichern</string>
@@ -499,4 +498,38 @@
     <string name="backup_save_failed">Speichern hat nicht geklappt. Versuch es mit einem anderen Ort.</string>
     <string name="backup_open_failed">Die Datei ließ sich nicht öffnen. Versuch es noch einmal.</string>
     <string name="backup_restore_failed">Das hat nicht geklappt. In der App hat sich nichts geändert.</string>
+
+    <string name="yesterday">Gestern</string>
+    <string name="day_before">Tag davor</string>
+    <string name="day_after">Tag danach</string>
+    <string name="breakfast">Frühstück</string>
+    <string name="lunch">Mittag</string>
+    <string name="dinner">Abend</string>
+    <string name="snack">Snacks</string>
+    <string name="carbs">Kohlenhydrate</string>
+    <string name="fat">Fett</string>
+    <string name="kcal_left">kcal übrig</string>
+    <string name="kcal_over">kcal drüber</string>
+    <string name="amount_of_goal">%1$s von %2$s</string>
+    <string name="of_goal">von %1$s</string>
+    <string name="food_add_to">%1$s: eintragen</string>
+    <string name="food_add">Eintragen</string>
+    <string name="food_search">Lebensmittel suchen</string>
+    <string name="food_latest">Zuletzt</string>
+    <string name="food_common">Alltägliches</string>
+    <string name="food_loading">Lebensmittel laden</string>
+    <string name="food_none">Nichts gefunden. Versuch es mit einem kürzeren Wort.</string>
+    <string name="food_per_100">%1$s und %2$s Protein pro 100 g</string>
+    <string name="food_source">Nährwerte aus dem Bundeslebensmittelschlüssel 4.0 (Max Rubner-Institut, 2025), CC BY 4.0, gekürzt. Eine Portion ist nur eine grobe Annahme.</string>
+    <string name="amount">Menge</string>
+    <string name="unit_gram">g</string>
+    <string name="unit_kcal">kcal</string>
+    <string name="in_grams">Gramm</string>
+    <string name="portion_of">Portion (%1$s)</string>
+    <string name="meal">Mahlzeit</string>
+    <string name="error_amount">Gib eine Menge ein, höchstens 9.999 g.</string>
+    <plurals name="portions">
+        <item quantity="one">Portion</item>
+        <item quantity="other">Portionen</item>
+    </plurals>
 </resources>

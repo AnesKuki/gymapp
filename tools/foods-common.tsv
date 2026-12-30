@@ -1,0 +1,151 @@
+C133000	60	Haferflocken	Rolled oats	Oatmeal Porridge Hafer
+C512000	60	Müsli ohne Zucker	Muesli, no added sugar	
+C538000	60	Müsli, gesüßt	Muesli, sweetened	
+C515000	30	Cornflakes	Cornflakes	
+B511000	45	Brötchen	Bread roll	Semmel Schrippe Weck Weizenbrötchen
+B101000	50	Vollkornbrot	Wholegrain bread	
+B251000	50	Weizenmischbrot	Wheat and rye bread	Graubrot Mischbrot
+B271000	50	Roggenmischbrot	Rye and wheat bread	Graubrot Mischbrot
+B314000	25	Toastbrot	White toast bread	Toast Weißbrot
+B111200	25	Vollkorntoast	Wholemeal toast bread	Toastbrot
+B881100	50	Eiweißbrot	Protein bread	Proteinbrot
+B723000	85	Laugenbrezel	Pretzel	Breze Brezn Laugengebäck
+D771600	60	Croissant	Croissant	
+C532700	8	Reiswaffel	Rice cake	
+E401000	100	Nudeln, ungekocht	Pasta, uncooked	Spaghetti Penne Pasta roh
+E401032	220	Nudeln, gekocht	Pasta, cooked	Spaghetti Penne Pasta
+E500032	220	Vollkornnudeln, gekocht	Wholegrain pasta, cooked	Pasta Spaghetti
+C352000	60	Reis, ungekocht	Rice, uncooked	Basmati Jasmin roh weiß
+C352032	180	Reis, gekocht	Rice, cooked	Basmati Jasmin weiß
+C351032	180	Naturreis, gekocht	Brown rice, cooked	Vollkornreis
+C119232	180	Couscous, gekocht	Couscous, cooked	
+C119132	180	Bulgur, gekocht	Bulgur, cooked	
+C118032	180	Quinoa, gekocht	Quinoa, cooked	
+C214100	10	Weizenmehl	Wheat flour	Mehl 405
+K110132	200	Kartoffeln, gekocht	Potatoes, boiled	Salzkartoffeln
+K120164	200	Ofenkartoffel	Baked potato	Kartoffeln
+K130262	150	Pommes aus dem Ofen	Oven chips	Pommes frites French fries
+K130492	150	Pommes, frittiert	French fries	Pommes frites Chips
+K420162	200	Süßkartoffel, gebacken	Sweet potato, baked	
+E111100	55	Ei	Egg	Hühnerei Eier eggs
+E111132	55	Ei, gekocht	Egg, boiled	Hühnerei Eier eggs
+E111182	55	Spiegelei ohne Fett	Fried egg, no fat	Hühnerei Eier eggs
+E113100	35	Eiklar	Egg white	Eiweiß
+M111300	200	Vollmilch 3,5 %	Whole milk 3.5 %	Milch
+M111200	200	Milch 1,5 %	Low-fat milk 1.5 %	fettarm
+C660000	200	Haferdrink	Oat drink	Hafermilch oat milk
+H800000	200	Mandeldrink	Almond drink	Mandelmilch almond milk
+H841100	200	Sojadrink	Soya drink	Sojamilch soy milk
+M713100	250	Magerquark	Low-fat quark	Speisequark
+M710100	150	Skyr	Skyr	
+M141300	150	Naturjoghurt 3,5 %	Plain yoghurt 3.5 %	Joghurt yogurt
+H844000	150	Sojajoghurt	Soya yoghurt	yogurt
+M711100	100	Hüttenkäse	Cottage cheese	Körniger Frischkäse
+M820500	30	Frischkäse	Cream cheese	
+M402600	30	Gouda	Gouda	Käse cheese
+M304600	30	Emmentaler	Emmental	Käse cheese
+M032100	60	Mozzarella	Mozzarella	Käse cheese
+M012200	50	Feta	Feta	Schafskäse Käse cheese
+M306400	15	Parmesan	Parmesan	Käse cheese
+M602600	30	Camembert	Camembert	Käse cheese
+M173800	30	Schlagsahne	Whipping cream	Sahne
+Q611000	10	Butter	Butter	
+Q400000	10	Margarine	Margarine	
+Q120000	10	Olivenöl	Olive oil	Öl
+Q180000	10	Rapsöl	Rapeseed oil	Öl canola
+V416100	150	Hähnchenbrust, roh	Chicken breast, raw	Hühnchen Huhn
+V416182	130	Hähnchenbrust, gebraten ohne Fett	Chicken breast, fried without fat	Hühnchen Huhn
+V486100	150	Putenbrust, roh	Turkey breast, raw	Pute
+V486182	130	Putenbrust, gebraten ohne Fett	Turkey breast, fried without fat	Pute
+W561000	20	Putenbrust, Aufschnitt	Turkey breast, sliced	Pute Wurst
+U010100	125	Rinderhack, roh	Minced beef, raw	Hackfleisch ground beef
+U010182	110	Rinderhack, gebraten ohne Fett	Minced beef, fried without fat	Hackfleisch ground beef
+U050100	125	Hackfleisch gemischt, roh	Mixed mince, raw	Rind Schwein ground
+U131100	200	Rindersteak, roh	Beef steak, raw	Rind
+U131172	180	Rindersteak, gegrillt	Beef steak, grilled	Rind
+U541100	150	Schweineschnitzel natur, roh	Pork escalope, raw	Schwein
+Y231322	180	Wiener Schnitzel	Breaded escalope	paniert
+Y021312	120	Bratwurst, gebraten	Bratwurst, fried	
+W211200	60	Wiener Würstchen	Frankfurter sausage	Wurst
+W424000	30	Kochschinken	Cooked ham	Schinken
+W140000	20	Salami	Salami	Wurst
+W327000	20	Leberwurst	Liver sausage	
+W256100	100	Leberkäse	Leberkäse	Fleischkäse
+T410100	150	Lachs, roh	Salmon, raw	
+T410082	130	Lachs, gebraten ohne Fett	Salmon, fried without fat	
+T410600	50	Räucherlachs	Smoked salmon	Lachs
+T121902	130	Thunfisch im eigenen Saft	Tuna in water, drained	Dose
+T207100	150	Seelachs, roh	Pollock, raw	Köhler
+T753132	100	Garnelen, gekocht	Prawns, cooked	Shrimps
+H861000	125	Tofu	Tofu	
+H730132	150	Linsen, gekocht	Lentils, cooked	
+G770432	130	Kichererbsen, gekocht	Chickpeas, cooked	
+H742132	130	Kidneybohnen, gekocht	Kidney beans, cooked	
+H960000	40	Hummus	Hummus	
+F110100	150	Apfel	Apple	Äpfel
+F503100	120	Banane	Banana	
+F130100	150	Birne	Pear	
+F603100	150	Orange	Orange	Apfelsine
+F606100	60	Mandarine	Mandarin	Clementine
+F301100	125	Erdbeeren	Strawberries	
+F302100	125	Himbeeren	Raspberries	
+F304100	125	Heidelbeeren	Blueberries	Blaubeeren
+F310100	125	Weintrauben	Grapes	
+F514100	75	Kiwi	Kiwi	
+F516100	150	Mango	Mango	
+F501100	125	Ananas	Pineapple	
+F203100	125	Pfirsich	Peach	
+F535100	200	Wassermelone	Watermelon	
+F502100	100	Avocado	Avocado	
+F504400	10	Dattel, getrocknet	Date, dried	
+F840100	25	Rosinen	Raisins	
+G561100	80	Tomate	Tomato	
+G520100	100	Gurke	Cucumber	Salatgurke
+G543100	150	Paprika, rot	Red pepper	bell pepper
+G620100	80	Karotte	Carrot	Möhre
+G311132	150	Blumenkohl, gekocht	Cauliflower, boiled	
+G211100	50	Spinat, roh	Spinach, raw	
+G582100	150	Zucchini, roh	Courgette, raw	zucchini
+G103100	50	Eisbergsalat	Iceberg lettuce	
+G570902	50	Mais aus der Dose	Sweetcorn, tinned	Zuckermais
+K701100	100	Champignons, roh	Mushrooms, raw	Pilze
+H210100	25	Mandeln	Almonds	Nüsse nuts
+H120100	25	Walnüsse	Walnuts	Nuss Nüsse nuts
+H170100	25	Cashewkerne	Cashews	Nüsse nuts
+H110600	25	Erdnüsse, geröstet	Peanuts, roasted	Nüsse nuts
+H110800	20	Erdnussmus	Peanut butter, pure	Erdnussbutter
+H480100	15	Chiasamen	Chia seeds	
+H410100	15	Leinsamen	Linseed	flaxseed
+S120000	10	Honig	Honey	
+S111000	5	Zucker	Sugar	
+S145000	20	Nuss-Nougat-Creme	Chocolate hazelnut spread	Nutella Schokocreme
+S539900	20	Vollmilchschokolade	Milk chocolate	Schoko
+S560000	20	Zartbitterschokolade	Dark chocolate	Schoko
+S361000	30	Fruchtgummi	Fruit gums	Gummibärchen gummy bears
+K280100	30	Kartoffelchips	Crisps	potato chips
+S241000	75	Vanilleeis	Vanilla ice cream	
+S711000	10	Kakaopulver	Cocoa powder	Backkakao
+R141100	20	Ketchup	Ketchup	
+Q991000	15	Mayonnaise	Mayonnaise	Mayo
+N410100	150	Kaffee, schwarz	Coffee, black	
+N414000	180	Cappuccino	Cappuccino	Milchkaffee
+N418000	250	Latte macchiato	Latte macchiato	Milchkaffee
+N330000	330	Cola	Cola	Limo
+N331000	330	Cola ohne Zucker	Cola, sugar-free	Zero light diet
+F603600	200	Orangensaft	Orange juice	O-Saft
+F110600	200	Apfelsaft	Apple juice	
+P163000	500	Pils	Pilsner beer	Bier
+P2A3000	150	Rotwein, trocken	Red wine, dry	Wein
+X912033	350	Pizza Margherita	Pizza Margherita	
+X9A5010	400	Pizza Hawaii	Pizza Hawaii	
+Y921162	400	Döner mit Hähnchen	Chicken doner kebab	Kebap Kebab
+Y921062	400	Döner mit Kalb oder Rind	Beef or veal doner kebab	Kebap Kebab
+Y911060	110	Hamburger	Hamburger	Burger
+Y911160	120	Cheeseburger	Cheeseburger	Burger
+Y944062	400	Currywurst mit Pommes	Currywurst with chips	fries
+X730033	400	Lasagne	Lasagne	
+X740433	400	Nudeln mit Bolognese	Pasta bolognese	Spaghetti
+X9A2100	250	Porridge mit Vollmilch	Porridge with whole milk	Haferbrei
+X810033	250	Milchreis	Rice pudding	
+G312100	150	Brokkoli, roh	Broccoli, raw	
+G312132	150	Brokkoli, gekocht	Broccoli, boiled	

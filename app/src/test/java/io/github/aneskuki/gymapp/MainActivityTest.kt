@@ -64,7 +64,8 @@ class MainActivityTest {
     fun `every tab opens its own page`() {
         val pages = mapOf(
             "tab_training" to "Training",
-            "tab_food" to "Essen",
+            // Das Tagebuch heißt wie sein Tag.
+            "tab_food" to "Heute",
             "tab_progress" to "Verlauf",
             "tab_today" to "Heute",
         )

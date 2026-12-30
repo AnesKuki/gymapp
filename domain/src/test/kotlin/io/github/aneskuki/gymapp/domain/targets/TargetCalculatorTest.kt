@@ -32,6 +32,8 @@ class TargetCalculatorTest {
                 proteinWeightKg = 80.0,
                 kcal = 3035,
                 proteinGrams = 144,
+                fatGrams = 101,
+                carbGrams = 387,
             ),
             targets(profile),
         )

@@ -15,13 +15,10 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,9 +36,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -60,7 +54,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -76,16 +69,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -123,6 +111,7 @@ import io.github.aneskuki.gymapp.domain.training.TrainedExercise
 import io.github.aneskuki.gymapp.domain.training.Training
 import io.github.aneskuki.gymapp.onboarding.kilogramsText
 import io.github.aneskuki.gymapp.plans.reps
+import io.github.aneskuki.gymapp.ui.Amount
 import io.github.aneskuki.gymapp.ui.BodyPicture
 import io.github.aneskuki.gymapp.ui.BottomBar
 import io.github.aneskuki.gymapp.ui.IconAction
@@ -134,7 +123,6 @@ import io.github.aneskuki.gymapp.ui.PageMargin
 import io.github.aneskuki.gymapp.ui.Rolling
 import io.github.aneskuki.gymapp.ui.SecondButton
 import io.github.aneskuki.gymapp.ui.SmallButton
-import io.github.aneskuki.gymapp.ui.StepButton
 import io.github.aneskuki.gymapp.ui.bouncyScroll
 import io.github.aneskuki.gymapp.ui.crossfade
 import io.github.aneskuki.gymapp.ui.glow
@@ -663,50 +651,6 @@ private fun Figure(number: String, unit: String?, label: String?, size: TextUnit
         }
     }
 }
-
-/** Ein großer Wert zwischen Minus und Plus. Ein Tipp auf die Zahl öffnet die Tastatur. */
-@Composable
-private fun Amount(label: String, unit: String, text: String, isDecimal: Boolean, onType: (String) -> Unit, onLess: () -> Unit, onMore: () -> Unit) {
-    val theme = AppTheme.current
-    val focus = LocalFocusManager.current
-    val haptics = LocalHapticFeedback.current
-    val interactions = remember { MutableInteractionSource() }
-    val isTyping by interactions.collectIsFocusedAsState()
-    var field by remember { mutableStateOf(TextFieldValue(text)) }
-    // Nur beim Tippen gilt das Feld, sonst der Wert von außen.
-    if (!isTyping && field.text != text) field = TextFieldValue(text)
-    LaunchedEffect(isTyping) { if (isTyping) field = field.copy(selection = TextRange(0, field.text.length)) }
-    fun step(change: () -> Unit) {
-        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-        focus.clearFocus()
-        change()
-    }
-
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        StepButton("−", stringResource(R.string.less, label), StepSize) { step(onLess) }
-        Row(Modifier.weight(1f), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-            BasicTextField(
-                value = field,
-                onValueChange = { typed ->
-                    val allowed = typed.text.filter { it.isDigit() || (isDecimal && it in ",.") }.take(if (isDecimal) 6 else 3)
-                    field = typed.copy(text = allowed)
-                    onType(allowed)
-                },
-                modifier = Modifier.width(IntrinsicSize.Min).alignByBaseline().semantics { contentDescription = label },
-                textStyle = theme.type.title.copy(fontSize = 44.sp, lineHeight = 1.1.em, color = theme.colors.onBackground, fontFeatureSettings = "tnum"),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = if (isDecimal) KeyboardType.Decimal else KeyboardType.Number, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions { focus.clearFocus() },
-                interactionSource = interactions,
-                cursorBrush = SolidColor(theme.colors.accent),
-            )
-            Text(unit, Modifier.alignByBaseline(), theme.colors.onBackground, style = theme.type.section)
-        }
-        StepButton("+", stringResource(R.string.more, label), StepSize) { step(onMore) }
-    }
-}
-
-private val StepSize = DpSize(80.dp, 64.dp)
 
 @Composable
 private fun Buttons(

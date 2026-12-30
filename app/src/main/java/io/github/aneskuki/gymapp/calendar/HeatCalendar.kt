@@ -3,7 +3,6 @@ package io.github.aneskuki.gymapp.calendar
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -42,7 +40,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -53,12 +50,12 @@ import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.data.FinishedRow
 import io.github.aneskuki.gymapp.domain.calendar.weeks
 import io.github.aneskuki.gymapp.ui.BarHeight
-import io.github.aneskuki.gymapp.ui.IconAction
 import io.github.aneskuki.gymapp.ui.MarkedLabel
 import io.github.aneskuki.gymapp.ui.MarkerHalf
 import io.github.aneskuki.gymapp.ui.Motion
 import io.github.aneskuki.gymapp.ui.PageMargin
 import io.github.aneskuki.gymapp.ui.Rolling
+import io.github.aneskuki.gymapp.ui.Turn
 import io.github.aneskuki.gymapp.ui.day
 import io.github.aneskuki.gymapp.ui.dayText
 import io.github.aneskuki.gymapp.ui.posterSize
@@ -148,13 +145,6 @@ fun HeatCalendar(trainings: List<FinishedRow>, goal: Int, planned: Set<DayOfWeek
             }
         }
     }
-}
-
-/** Blättert zum Monat daneben. Gibt es keinen, ist der Knopf blass und tut nichts. */
-@Composable
-private fun Turn(icon: Int, label: String, isPossible: Boolean, onClick: () -> Unit) {
-    val strength by animateFloatAsState(if (isPossible) 1f else .25f, Motion.quick())
-    IconAction(icon, label, { if (isPossible) onClick() }, Modifier.alpha(strength).semantics { if (!isPossible) disabled() })
 }
 
 @Composable

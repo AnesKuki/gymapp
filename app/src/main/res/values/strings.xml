@@ -8,7 +8,6 @@
     <string name="tab_progress">Progress</string>
 
     <string name="empty_today">Nothing here yet. Soon you’ll see training, food and sleep at a glance.</string>
-    <string name="empty_food">Nothing logged yet. Soon you’ll count calories and protein here.</string>
     <string name="empty_progress">No workouts yet. Soon you’ll see how you improve here.</string>
 
     <string name="settings">Settings</string>
@@ -483,7 +482,7 @@
     </plurals>
 
     <string name="backup">Backup</string>
-    <string name="backup_intro">Your profile, gyms, plans, own exercises and all workouts in one file. Use it to move everything to a new phone.</string>
+    <string name="backup_intro">Your profile, gyms, plans, own exercises, all workouts and your food in one file. Use it to move everything to a new phone.</string>
     <string name="backup_health_title">Contains health data</string>
     <string name="backup_health_text">This includes height, weight and complaints. The file is not encrypted. If you save it to a cloud or send it to someone, this data leaves your phone.</string>
     <string name="backup_save">Save backup</string>
@@ -504,4 +503,38 @@
     <string name="backup_save_failed">Saving did not work. Try another place.</string>
     <string name="backup_open_failed">The file could not be opened. Try again.</string>
     <string name="backup_restore_failed">That did not work. Nothing has changed in the app.</string>
+
+    <string name="yesterday">Yesterday</string>
+    <string name="day_before">Day before</string>
+    <string name="day_after">Day after</string>
+    <string name="breakfast">Breakfast</string>
+    <string name="lunch">Lunch</string>
+    <string name="dinner">Dinner</string>
+    <string name="snack">Snacks</string>
+    <string name="carbs">Carbs</string>
+    <string name="fat">Fat</string>
+    <string name="kcal_left">kcal left</string>
+    <string name="kcal_over">kcal over</string>
+    <string name="amount_of_goal">%1$s of %2$s</string>
+    <string name="of_goal">of %1$s</string>
+    <string name="food_add_to">%1$s: add food</string>
+    <string name="food_add">Add</string>
+    <string name="food_search">Search food</string>
+    <string name="food_latest">Recent</string>
+    <string name="food_common">Everyday food</string>
+    <string name="food_loading">Loading food</string>
+    <string name="food_none">Nothing found. Try a shorter word.</string>
+    <string name="food_per_100">%1$s and %2$s protein per 100 g</string>
+    <string name="food_source">Nutrition data from the German Nutrient Database BLS 4.0 (Max Rubner-Institut, 2025), CC BY 4.0, shortened. Portion sizes are rough guesses.</string>
+    <string name="amount">Amount</string>
+    <string name="unit_gram">g</string>
+    <string name="unit_kcal">kcal</string>
+    <string name="in_grams">Grams</string>
+    <string name="portion_of">Portion (%1$s)</string>
+    <string name="meal">Meal</string>
+    <string name="error_amount">Enter an amount, 9,999 g at most.</string>
+    <plurals name="portions">
+        <item quantity="one">portion</item>
+        <item quantity="other">portions</item>
+    </plurals>
 </resources>

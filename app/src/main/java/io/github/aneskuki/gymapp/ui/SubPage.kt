@@ -1,6 +1,7 @@
 package io.github.aneskuki.gymapp.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,8 +25,10 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -35,6 +38,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -70,6 +74,13 @@ fun IconAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit,
     ) {
         Icon(painterResource(icon), description, tint = AppTheme.current.colors.onBackground)
     }
+}
+
+/** Blättert eins weiter, zum Beispiel einen Monat. Geht es nicht weiter, ist der Knopf blass und tut nichts. */
+@Composable
+fun Turn(icon: Int, label: String, isPossible: Boolean, onClick: () -> Unit) {
+    val strength by animateFloatAsState(if (isPossible) 1f else .25f, Motion.quick())
+    IconAction(icon, label, { if (isPossible) onClick() }, Modifier.alpha(strength).semantics { if (!isPossible) disabled() })
 }
 
 /** Kleiner Knopf mit Text, so hoch wie [IconAction]. Wird es eng, schrumpft die Schrift. */

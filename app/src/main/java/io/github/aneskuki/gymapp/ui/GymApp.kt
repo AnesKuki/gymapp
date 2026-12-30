@@ -64,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
@@ -82,6 +83,7 @@ import io.github.aneskuki.gymapp.data.GymWithDevices
 import io.github.aneskuki.gymapp.data.TrainedCount
 import io.github.aneskuki.gymapp.domain.exercise.Exercise
 import io.github.aneskuki.gymapp.domain.exercise.ExerciseCatalog
+import io.github.aneskuki.gymapp.domain.food.MealTime
 import io.github.aneskuki.gymapp.domain.formatClock
 import io.github.aneskuki.gymapp.domain.gym.Device
 import io.github.aneskuki.gymapp.domain.gym.below
@@ -98,6 +100,7 @@ import io.github.aneskuki.gymapp.domain.progress.Record
 import io.github.aneskuki.gymapp.domain.progress.historyKey
 import io.github.aneskuki.gymapp.domain.progress.metrics
 import io.github.aneskuki.gymapp.domain.progress.of
+import io.github.aneskuki.gymapp.domain.targets.dailyTargets
 import io.github.aneskuki.gymapp.domain.training.TrainedExercise
 import io.github.aneskuki.gymapp.domain.training.Training
 import io.github.aneskuki.gymapp.domain.training.nextWorkout
@@ -112,6 +115,10 @@ import io.github.aneskuki.gymapp.gyms.GymListScreen
 import io.github.aneskuki.gymapp.gyms.GymScreen
 import io.github.aneskuki.gymapp.gyms.GymsViewModel
 import io.github.aneskuki.gymapp.health.HealthScreen
+import io.github.aneskuki.gymapp.nutrition.DiaryScreen
+import io.github.aneskuki.gymapp.nutrition.FoodAmountScreen
+import io.github.aneskuki.gymapp.nutrition.FoodSearchScreen
+import io.github.aneskuki.gymapp.nutrition.FoodViewModel
 import io.github.aneskuki.gymapp.onboarding.OnboardingScreen
 import io.github.aneskuki.gymapp.onboarding.PlanSuggestionScreen
 import io.github.aneskuki.gymapp.onboarding.ProfileEditScreen
@@ -147,6 +154,7 @@ import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import io.github.aneskuki.gymapp.ui.theme.Photo
 import java.time.Instant
 import java.time.LocalDate
+import java.time.Year
 import java.util.UUID
 import kotlin.math.sign
 import kotlinx.coroutines.flow.first
@@ -156,7 +164,7 @@ import kotlinx.coroutines.launch
 private enum class Tab(val route: String, @param:StringRes val label: Int, @param:StringRes val emptyNote: Int?, val photo: Photo) {
     TODAY("today", R.string.tab_today, R.string.empty_today, Photo.TODAY),
     TRAINING("training", R.string.tab_training, null, Photo.TRAINING),
-    FOOD("food", R.string.tab_food, R.string.empty_food, Photo.FOOD),
+    FOOD("food", R.string.tab_food, null, Photo.FOOD),
     PROGRESS("progress", R.string.tab_progress, R.string.empty_progress, Photo.PROGRESS),
 }
 
@@ -201,12 +209,17 @@ private const val DONE_ROUTE = "done/{id}"
 private const val TRAINED_LIST_ROUTE = "trained"
 private const val EXERCISE_PROGRESS_ROUTE = "trained/{id}"
 
+private const val FOOD_SEARCH_ROUTE = "food/search/{meal}"
+
+/** Mit [entry] ändert es diesen Eintrag, sonst entsteht ein neuer aus [food]. */
+private const val FOOD_AMOUNT_ROUTE = "food/amount/{meal}?food={food}&entry={entry}"
+
 /** Hier stehen unten Knöpfe und manchmal die Tastatur, deshalb fehlen die Tabs. */
 private val RoutesWithoutTabs = setOf(
     PROFILE_EDIT_ROUTE, EXERCISES_ROUTE, EXERCISE_ROUTE, OWN_EXERCISE_ROUTE, GYMS_ROUTE, GYM_ROUTE, DEVICE_ROUTE,
     PLANS_ROUTE, PLAN_ROUTE, WORKOUT_ROUTE, GOAL_ROUTE, PICK_ROUTE,
     SUGGESTION_ROUTE, START_ROUTE, START_PICK_ROUTE, TRAINING_ROUTE, TRAINING_LIST_ROUTE, SWAP_ROUTE, TRAINING_PICK_ROUTE, SUMMARY_ROUTE,
-    DONE_ROUTE, TRAINED_LIST_ROUTE, EXERCISE_PROGRESS_ROUTE, BACKUP_ROUTE,
+    DONE_ROUTE, TRAINED_LIST_ROUTE, EXERCISE_PROGRESS_ROUTE, BACKUP_ROUTE, FOOD_SEARCH_ROUTE, FOOD_AMOUNT_ROUTE,
 )
 
 private val WorkoutArguments = listOf("plan", "replace").map { navArgument(it) { nullable = true } }
@@ -266,9 +279,11 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
     val gyms = viewModel { GymsViewModel(application.database.gymDao()) }
     val plans = viewModel { PlansViewModel(application.plans) }
     val trainings = viewModel { TrainingViewModel(application.trainings, RestAlarm(application)) }
+    val foods = viewModel(key = "foods $isGerman") { FoodViewModel(application.foods, isGerman) }
     val running = trainings.running.collectAsState().value
     // Schon hier geladen, sonst ist der Verlauf beim ersten Öffnen kurz leer.
     val finished = trainings.finished.collectAsState().value
+    val foodLog = foods.log.collectAsState().value
 
     // Läuft beim Öffnen der App noch ein Training, geht es genau dort weiter.
     var isOpened by rememberSaveable { mutableStateOf(false) }
@@ -325,6 +340,23 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                             return@composable
                         }
                     }
+                    if (tab == Tab.FOOD) {
+                        LifecycleResumeEffect(foods) {
+                            foods.refreshToday()
+                            onPauseOrDispose { }
+                        }
+                        if (foodLog != null) {
+                            DiaryScreen(
+                                log = foodLog,
+                                targets = dailyTargets(profile, Year.now().value),
+                                onShow = foods::show,
+                                onAdd = { meal -> entry.open(FOOD_SEARCH_ROUTE.replace("{meal}", meal.name)) },
+                                onOpen = { eaten -> entry.open(FOOD_AMOUNT_ROUTE.replace("{meal}", eaten.meal.name).replace("food={food}&", "").replace("{entry}", eaten.id)) },
+                                onOpenSettings = openSettings,
+                            )
+                        }
+                        return@composable
+                    }
                     val row: @Composable () -> Unit = {
                         if (running == null && (tab == Tab.TODAY || tab == Tab.TRAINING)) {
                             NextTrainingRow(
@@ -347,6 +379,36 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                         }
                     }
                 }
+            }
+            composable(FOOD_SEARCH_ROUTE) { entry ->
+                val meal = MealTime.valueOf(checkNotNull(entry.arguments?.getString("meal")))
+                FoodSearchScreen(
+                    meal = meal,
+                    catalog = foods.catalog.collectAsState().value,
+                    latest = foods.latest.collectAsState().value,
+                    onBack = { entry.goBack() },
+                    onOpen = { food -> entry.open(FOOD_AMOUNT_ROUTE.replace("{meal}", meal.name).replace("{food}", food.id).replace("&entry={entry}", "")) },
+                )
+            }
+            composable(FOOD_AMOUNT_ROUTE, listOf("food", "entry").map { navArgument(it) { nullable = true } }) { entry ->
+                val saved = entry.arguments?.getString("entry")?.let { id -> foodLog?.entries?.find { it.id == id } }
+                val food = entry.arguments?.getString("food")?.let { foods.catalog.collectAsState().value?.get(it) }
+                val latest = foods.latest.collectAsState().value
+                // Der Vorschlag bleibt stehen, auch wenn sich danach etwas ändert.
+                val draft = remember(food, latest == null) { food?.takeIf { latest != null }?.let { foods.draft(it, MealTime.valueOf(checkNotNull(entry.arguments?.getString("meal")))) } }
+                val shown = rememberLast(saved ?: draft)
+                if (shown == null) {
+                    // Android hat die App beendet, danach zeigt das Tagebuch wieder heute und kennt den Eintrag von gestern nicht.
+                    if (entry.arguments?.getString("entry") != null && foodLog != null) LaunchedEffect(Unit) { entry.goBack() }
+                    return@composable
+                }
+                FoodAmountScreen(
+                    entry = shown,
+                    onSave = foods::save,
+                    onDelete = if (food == null) ({ foods.delete(shown.id) }) else null,
+                    onBack = { entry.goBack() },
+                    onSaved = { if (entry.isCurrent()) navController.popBackStack(Tab.FOOD.route, inclusive = false) },
+                )
             }
             composable(SETTINGS_ROUTE) { entry ->
                 SettingsScreen(

@@ -55,11 +55,11 @@ class ExerciseCatalog(exercises: List<Exercise>, isGerman: Boolean) {
 private val Accents = Regex("\\p{M}+")
 
 /** Klein, ohne Umlaute und Bindestriche, damit „bankdruecken“ und „situp“ auch treffen. */
-private fun plain(text: String): String =
+internal fun plain(text: String): String =
     Normalizer.normalize(text.lowercase(Locale.ROOT).replace("ß", "ss"), Normalizer.Form.NFD)
         .replace(Accents, "")
         .replace("ae", "a").replace("oe", "o").replace("ue", "u")
         .filter { it.isLetterOrDigit() || it == ' ' }
 
 /** Damit „Kniebeugen“ die „Kniebeuge“ findet und „squats“ den „Squat“. */
-private fun withoutEnding(word: String) = if (word.length > 4 && word.last() in "ens") word.dropLast(1) else word
+internal fun withoutEnding(word: String) = if (word.length > 4 && word.last() in "ens") word.dropLast(1) else word

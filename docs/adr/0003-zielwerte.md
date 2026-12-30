@@ -1,7 +1,7 @@
 # 0003: Woher Kalorien- und Proteinziel kommen
 
 **Status:** angenommen
-**Datum:** 25.12.2026
+**Datum:** 25.12.2026, Fett und Kohlenhydrate ergänzt am 30.12.2026
 
 ## Frage
 Passen die Startwerte aus SPEC Abschnitt 4 zu dem, was Fachquellen empfehlen?
@@ -15,6 +15,8 @@ Passen die Startwerte aus SPEC Abschnitt 4 zu dem, was Fachquellen empfehlen?
 | Muskelaufbau, Kraft | +10 %, +5 % | [Studie von 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10620361/): Zwischen 5 und 15 % Überschuss brachte mehr vor allem mehr Fett |
 | Abnehmen | −15 % | [ACSM](https://pubmed.ncbi.nlm.nih.gov/11740312/) nennt 500 bis 1000 kcal am Tag. −15 % sind meist 300 bis 500 kcal, also vorsichtiger |
 | Protein | 1,4 bis 2,0 g/kg | [ISSN 2017](https://pubmed.ncbi.nlm.nih.gov/28642676/): 1,4 bis 2,0 g/kg für Menschen, die trainieren. [Morton 2018](https://pubmed.ncbi.nlm.nih.gov/28698222/): Über etwa 1,6 g/kg kommt im Schnitt keine Muskelmasse mehr dazu, 1,8 lässt etwas Luft |
+| Fett | 30 % der Kalorien | [EFSA](https://www.efsa.europa.eu/en/press/news/nda100326): 20 bis 35 % für Erwachsene |
+| Kohlenhydrate | Was nach Protein und Fett übrig ist | [EFSA](https://www.efsa.europa.eu/en/press/news/nda100326): 45 bis 60 % für Erwachsene. Je nach Proteinziel kann die App leicht darunter oder darüber liegen |
 
 ## Entscheidung
 - Alle Startwerte bleiben, wie sie in der SPEC stehen.

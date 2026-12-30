@@ -9,6 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.aneskuki.gymapp.data.AppDatabase
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.time.DateTimeException
 import java.time.Instant
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
@@ -74,6 +75,8 @@ class BackupService(private val context: Context, private val database: AppDatab
         } catch (e: IllegalArgumentException) {
             // Zum Beispiel ein Ziel, das es nicht gibt.
             throw BackupException(BackupProblem.DAMAGED, e)
+        } catch (e: DateTimeException) {
+            throw BackupException(BackupProblem.DAMAGED, e)
         }
     }
 
@@ -87,6 +90,7 @@ class BackupService(private val context: Context, private val database: AppDatab
         planDao().workouts().first()
         trainingDao().running().first()
         trainingDao().latest().first()
+        foodDao().all()
         return Backup(tables, createdAt, trainingDao().finished().first().size, planDao().plans().first().count { !it.plan.isDraft }, gymDao().all().first().size)
     }
 
@@ -151,7 +155,7 @@ class BackupService(private val context: Context, private val database: AppDatab
     companion object {
         private const val APP = "gym"
 
-        /** Zehn Jahre Training passen mehrfach hinein. Eine absichtlich riesige Datei füllt so nicht den Speicher. */
+        /** Zehn Jahre Training und Essen passen mehrfach hinein. Eine absichtlich riesige Datei füllt so nicht den Speicher. */
         const val MAX_BYTES = 32 * 1024 * 1024
     }
 }

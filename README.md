@@ -14,7 +14,7 @@ A workout app for Android, in English and German. No account, no ads, and all yo
 - **History** with a calendar, charts, records and suggestions for when to add weight
 - **Backup** to a file, for example when you change phones
 
-The app isn't finished yet: food, reports and syncing with Samsung Health are still to come.
+The app isn't finished yet: barcodes, saved meals, reports and syncing with Samsung Health are still to come.
 
 ## Install
 

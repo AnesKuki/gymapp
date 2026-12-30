@@ -222,10 +222,10 @@ Messlatte für die Größe, Maßband für Gewicht und Ziel, Ring für die Dauer,
 
 ## Phase 2: Ernährung
 
-### [ ] Aufgabe 18: Tagebuch mit BLS-Suche
-- [ ] „Haferflocken“ und die englische Suche treffen offline
-- [ ] Tagesansicht zeigt Kalorien und Makros gegen das Ziel
-- [ ] Einträge sind änderbar, löschbar und in Gramm oder Portionen möglich
+### [x] Aufgabe 18: Tagebuch mit BLS-Suche
+- [x] „Haferflocken“ und die englische Suche treffen offline
+- [x] Tagesansicht zeigt Kalorien und Makros gegen das Ziel
+- [x] Einträge sind änderbar, löschbar und in Gramm oder Portionen möglich
 - **Prüfen:** drei Lebensmittel mit den BLS-Werten vergleichen
 - **Braucht:** 5 · **Umfang:** M
 - **Dateien:** `tools/import-bls`, `nutrition/FoodRepository.kt`, `nutrition/DiaryScreen.kt`, `nutrition/FoodSearchScreen.kt`
@@ -239,7 +239,10 @@ Messlatte für die Größe, Maßband für Gewicht und Ziel, Ring für die Dauer,
 - **Dateien:** `nutrition/BarcodeScanner.kt`, `nutrition/OpenFoodFactsClient.kt`
 
 ### [ ] Aufgabe 20: Eigene Lebensmittel und Mahlzeiten
-- [ ] Eigene Lebensmittel und Mahlzeiten aus mehreren Zutaten sind speicherbar
+- [ ] Eigene Lebensmittel sind speicherbar
+- [ ] Eine Mahlzeit entsteht einmal aus mehreren Lebensmitteln mit Gewicht, zum Beispiel Overnight Oats, und ist später änderbar
+- [ ] Was schon im Tagebuch steht, lässt sich direkt als Mahlzeit speichern
+- [ ] Beim Eintragen geht auch eine halbe oder doppelte Portion, ohne die Zutaten einzeln anzufassen
 - [ ] Favoriten und Mahlzeiten sind in zwei Tippern eingetragen
 - **Prüfen:** Frühstück speichern und am nächsten Tag eintragen
 - **Braucht:** 18 · **Umfang:** M

@@ -4,12 +4,15 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.aneskuki.gymapp.data.AppDatabase
+import io.github.aneskuki.gymapp.data.FoodEntry
 import io.github.aneskuki.gymapp.data.Gym
 import io.github.aneskuki.gymapp.data.GymDevice
 import io.github.aneskuki.gymapp.data.OwnExercise
 import io.github.aneskuki.gymapp.data.SavedProfile
 import io.github.aneskuki.gymapp.domain.exercise.Gear
 import io.github.aneskuki.gymapp.domain.exercise.Movement
+import io.github.aneskuki.gymapp.domain.food.MealTime
+import io.github.aneskuki.gymapp.domain.food.Nutrients
 import io.github.aneskuki.gymapp.domain.gym.SeatSettings
 import io.github.aneskuki.gymapp.domain.gym.WeightSteps
 import io.github.aneskuki.gymapp.domain.plan.Plan
@@ -27,6 +30,7 @@ import io.github.aneskuki.gymapp.training.TrainingRepository
 import java.io.ByteArrayOutputStream
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import kotlinx.coroutines.flow.first
@@ -62,6 +66,7 @@ class BackupServiceTest {
         val trainings = TrainingRepository(old.trainingDao())
         trainings.start(Training("t", "Tag A", "d", "g", start, exercises = listOf(TrainedExercise("a", "own", goal, "e", listOf(DoneSet(82.5, 8, start), DoneSet(0.0, 12, start)))), note = "Lief gut"))
         trainings.end("t", start.plusSeconds(3600))
+        old.foodDao().save(FoodEntry("f", LocalDate.of(2026, 3, 2), MealTime.SNACK, "F503100", "Banane", Nutrients(79.0, 1.3, 15.9, .4), 120.0, 60.0, isPortions = true, start))
         trainings.start(Training("now", "Tag A", null, null, start.plusSeconds(90_000), restEndsAt = start.plusSeconds(90_100)))
     }
 
@@ -74,7 +79,7 @@ class BackupServiceTest {
     private fun AppDatabase.content() = runBlocking {
         listOf(
             profileDao().load(), ownExerciseDao().all().first(), gymDao().all().first(), planDao().plans().first(), planDao().workouts().first(),
-            trainingDao().training("t").first(), trainingDao().running().first(), trainingDao().finished().first(),
+            trainingDao().training("t").first(), trainingDao().running().first(), trainingDao().finished().first(), foodDao().all(),
         )
     }
 
@@ -118,7 +123,7 @@ class BackupServiceTest {
     fun `every table is in the file, together with the version`() {
         val json = JSONObject(GZIPInputStream(create().inputStream()).use { it.readBytes() }.decodeToString())
         assertEquals(old.openHelper.readableDatabase.version, json.getInt("database"))
-        val expected = setOf("profile", "own_exercise", "gym", "gym_device", "plan", "workout", "planned_exercise", "training", "trained_exercise", "done_set")
+        val expected = setOf("profile", "own_exercise", "gym", "gym_device", "plan", "workout", "planned_exercise", "training", "trained_exercise", "done_set", "food_entry")
         assertEquals(expected, json.getJSONObject("tables").keys().asSequence().toSet())
     }
 
