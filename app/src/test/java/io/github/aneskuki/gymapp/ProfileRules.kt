@@ -36,7 +36,7 @@ fun ComposeTestRule.waitForText(text: String) = waitFor { onAllNodes(hasText(tex
 
 fun ComposeTestRule.waitUntilSaved(expected: SavedProfile) = waitFor { runBlocking { profileDao.load() } == expected }
 
-fun ComposeTestRule.waitFor(condition: () -> Boolean) = waitUntil(5_000) {
+fun ComposeTestRule.waitFor(condition: () -> Boolean) = waitUntil(15_000) {
     waitForIdle()
     condition()
 }

@@ -134,6 +134,6 @@ class WorkoutEditTest {
         compose.waitForText("Eigene Workouts")
         compose.onNodeWithText("Workout 1").performScrollTo().performClick()
         compose.waitForText("Latzug")
-        assertTrue(top("Latzug") < top("Beinpresse") && top("Beinpresse") < top("Bankdrücken"))
+        compose.waitFor { top("Latzug") < top("Beinpresse") && top("Beinpresse") < top("Bankdrücken") }
     }
 }
