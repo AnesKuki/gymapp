@@ -45,6 +45,7 @@ import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.data.FoodEntry
 import io.github.aneskuki.gymapp.domain.food.MealTime
 import io.github.aneskuki.gymapp.domain.food.Nutrients
+import io.github.aneskuki.gymapp.domain.food.Serving
 import io.github.aneskuki.gymapp.domain.targets.DailyTargets
 import io.github.aneskuki.gymapp.onboarding.numberText
 import io.github.aneskuki.gymapp.ui.BarHeight
@@ -54,6 +55,7 @@ import io.github.aneskuki.gymapp.ui.Motion
 import io.github.aneskuki.gymapp.ui.PageMargin
 import io.github.aneskuki.gymapp.ui.Panel
 import io.github.aneskuki.gymapp.ui.Rolling
+import io.github.aneskuki.gymapp.ui.SmallButton
 import io.github.aneskuki.gymapp.ui.SmallText
 import io.github.aneskuki.gymapp.ui.Turn
 import io.github.aneskuki.gymapp.ui.Value
@@ -70,9 +72,17 @@ import kotlin.math.roundToInt
 
 /** Der Tab „Essen“: Hinter der Zahl steigt Glut auf, je mehr vom Tagesziel gegessen ist. Darunter stehen die Mahlzeiten. */
 @Composable
-fun DiaryScreen(log: DayLog, targets: DailyTargets, onShow: (LocalDate) -> Unit, onAdd: (MealTime) -> Unit, onOpen: (FoodEntry) -> Unit, onOpenSettings: () -> Unit) {
+fun DiaryScreen(
+    log: DayLog,
+    targets: DailyTargets,
+    onShow: (LocalDate) -> Unit,
+    onAdd: (MealTime) -> Unit,
+    onOpen: (FoodEntry) -> Unit,
+    onSaveMeal: (MealTime, List<FoodEntry>) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     val theme = AppTheme.current
-    val eaten = log.entries.fold(Nutrients()) { sum, entry -> sum + entry.nutrients }
+    val eaten = log.entries.fold(Nutrients()) { sum, entry -> sum + entry.serving.nutrients }
     Column(Modifier.fillMaxSize().then(theme.pageBackground).bouncyScroll(rememberScrollState(), rememberBounce()).statusBarsPadding().padding(bottom = 24.dp)) {
         val rise = rememberRise(eaten, targets.kcal)
         Column(Modifier.heatField(rise, targets.kcal)) {
@@ -87,8 +97,11 @@ fun DiaryScreen(log: DayLog, targets: DailyTargets, onShow: (LocalDate) -> Unit,
                     Macro(stringResource(R.string.fat), rise.shown.fat, targets.fatGrams, Modifier.weight(1f))
                 }
             }
-            val most = log.entries.maxOfOrNull { it.nutrients.kcal } ?: 0.0
-            MealTime.entries.forEach { meal -> Meal(meal, log.entries.filter { it.meal == meal }, most, { onAdd(meal) }, onOpen) }
+            val most = log.entries.maxOfOrNull { it.serving.nutrients.kcal } ?: 0.0
+            MealTime.entries.forEach { meal ->
+                val entries = log.entries.filter { it.meal == meal }
+                Meal(meal, entries, most, { onAdd(meal) }, onOpen) { onSaveMeal(meal, entries) }
+            }
         }
     }
 }
@@ -159,9 +172,9 @@ private fun Macro(label: String, eaten: Double, goal: Int, modifier: Modifier) {
     }
 }
 
-/** Ein Tipp auf die Überschrift trägt etwas ein, ein Tipp auf einen Eintrag ändert ihn. */
+/** Ein Tipp auf die Überschrift trägt etwas ein, ein Tipp auf einen Eintrag ändert ihn. Mehrere zusammen lassen sich als Mahlzeit merken. */
 @Composable
-private fun Meal(meal: MealTime, entries: List<FoodEntry>, most: Double, onAdd: () -> Unit, onOpen: (FoodEntry) -> Unit) {
+private fun Meal(meal: MealTime, entries: List<FoodEntry>, most: Double, onAdd: () -> Unit, onOpen: (FoodEntry) -> Unit, onSave: () -> Unit) {
     val theme = AppTheme.current
     val add = stringResource(R.string.food_add_to, stringResource(meal.label))
     Column(Modifier.animateContentSize(Motion.page())) {
@@ -171,24 +184,25 @@ private fun Meal(meal: MealTime, entries: List<FoodEntry>, most: Double, onAdd: 
             Alignment.CenterVertically,
         ) {
             Text(stringResource(meal.label), Modifier.weight(1f), theme.colors.onBackground, style = theme.type.large)
-            if (entries.isNotEmpty()) SmallText(kcalText(entries.sumOf { it.nutrients.kcal }))
+            if (entries.isNotEmpty()) SmallText(kcalText(entries.sumOf { it.serving.nutrients.kcal }))
             Box(Modifier.size(48.dp).buttonFrame(), Alignment.Center) { Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = theme.colors.onBackground) }
         }
-        entries.forEachIndexed { order, entry -> key(entry.id) { EntryRow(entry, order, most, onOpen) } }
+        entries.forEachIndexed { order, entry -> key(entry.id) { ServingRow(entry.serving, order, most, entry.isEstimate) { onOpen(entry) } } }
+        if (entries.size > 1) SmallButton(stringResource(R.string.meal_save), onSave, Modifier.padding(vertical = 12.dp))
         HorizontalDivider(color = theme.colors.line)
     }
 }
 
-/** Darunter glüht ein Streifen, je mehr Kalorien, desto länger. [most] ist der größte Eintrag des Tages. */
+/** Darunter glüht ein Streifen, je mehr Kalorien, desto länger. Der größte der Liste hat [most]. */
 @Composable
-private fun EntryRow(entry: FoodEntry, order: Int, most: Double, onOpen: (FoodEntry) -> Unit) {
+fun ServingRow(serving: Serving, order: Int, most: Double, isEstimate: Boolean, onOpen: () -> Unit) {
     val theme = AppTheme.current
-    val length by animateFloatAsState(if (most > 0) (entry.nutrients.kcal / most).toFloat() else 0f, Motion.page())
+    val length by animateFloatAsState(if (most > 0) (serving.nutrients.kcal / most).toFloat() else 0f, Motion.page())
     Row(
         Modifier
             .riseIn(order)
             .fillMaxWidth()
-            .clickable(role = Role.Button) { onOpen(entry) }
+            .clickable(role = Role.Button, onClick = onOpen)
             .drawBehind {
                 val thick = 3.dp.toPx()
                 val end = size.width * length
@@ -200,9 +214,9 @@ private fun EntryRow(entry: FoodEntry, order: Int, most: Double, onOpen: (FoodEn
         Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(entry.name, style = theme.type.body, color = theme.colors.onBackground)
-            SmallText(amountText(entry))
+            Text(serving.name, style = theme.type.body, color = theme.colors.onBackground)
+            SmallText(if (isEstimate) stringResource(R.string.exercise_summary, stringResource(R.string.estimate), amountText(serving)) else amountText(serving))
         }
-        Text(kcalText(entry.nutrients.kcal), style = theme.type.section, color = theme.colors.onBackground)
+        Text(kcalText(serving.nutrients.kcal), style = theme.type.section, color = theme.colors.onBackground)
     }
 }

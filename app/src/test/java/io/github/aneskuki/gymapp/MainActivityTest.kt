@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.core.content.IntentCompat
 import androidx.core.os.LocaleListCompat
@@ -181,13 +182,13 @@ class MainActivityTest {
         compose.onNodeWithContentDescription("Einstellungen").performClick()
         assertHeading("Einstellungen")
 
-        compose.onNodeWithTag("language_en").performClick()
-        compose.waitForIdle()
-        assertHeading("Settings")
-        compose.onNodeWithTag("language_en").assertIsSelected()
+        // Die Sprachen stehen unten. Nach dem Wechsel bleibt die Seite dort, die Überschrift liegt dann über dem Bildrand.
+        compose.onNodeWithTag("language_en").performScrollTo().performClick()
+        compose.waitForText("Settings")
+        compose.onNodeWithTag("language_en").assertIsSelected().assertIsDisplayed()
 
-        compose.onNodeWithTag("language_de").performClick()
-        compose.waitForIdle()
-        assertHeading("Einstellungen")
+        compose.onNodeWithTag("language_de").performScrollTo().performClick()
+        compose.waitForText("Einstellungen")
+        compose.onNodeWithTag("language_de").assertIsSelected().assertIsDisplayed()
     }
 }

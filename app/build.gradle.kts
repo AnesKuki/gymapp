@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.aneskuki.gymapp"
         minSdk = 28
         targetSdk = 36
-        versionCode = 18
-        versionName = "0.1.1"
+        versionCode = 19
+        versionName = "0.2.0"
 
         // Mit -PtestApp entsteht „Gym Test“, eine eigene App neben der echten: zum Ausprobieren vor einem Release.
         val isTestApp = providers.gradleProperty("testApp").isPresent
@@ -73,6 +73,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.compose.material3)
     implementation(libs.compose.ui)
+    implementation(libs.play.services.code.scanner)
 
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.androidx.health.connect.testing)

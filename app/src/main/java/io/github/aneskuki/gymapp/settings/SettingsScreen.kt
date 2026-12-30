@@ -47,14 +47,25 @@ private enum class AppLanguage(val tag: String, @param:StringRes val label: Int)
     }
 }
 
+/** Ohne [onOpenKey] fehlt der Google-Schlüssel. Ist einer da, zeigt [keyEnding] seine letzten vier Zeichen. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenProfile: () -> Unit, onOpenGyms: () -> Unit, onOpenHealth: () -> Unit, onOpenClaudeExport: () -> Unit, onOpenBackup: () -> Unit) {
+fun SettingsScreen(
+    keyEnding: String?,
+    onBack: () -> Unit,
+    onOpenProfile: () -> Unit,
+    onOpenGyms: () -> Unit,
+    onOpenHealth: () -> Unit,
+    onOpenClaudeExport: () -> Unit,
+    onOpenKey: (() -> Unit)?,
+    onOpenBackup: () -> Unit,
+) {
     SubPage(stringResource(R.string.settings), onBack, Photo.SETTINGS) {
         Panel {
             LinkRow(stringResource(R.string.profile), onOpenProfile)
             LinkRow(stringResource(R.string.gyms_and_devices), onOpenGyms)
             LinkRow(stringResource(R.string.health), onOpenHealth)
             LinkRow(stringResource(R.string.claude_export), onOpenClaudeExport)
+            if (onOpenKey != null) LinkRow(stringResource(R.string.google_key), onOpenKey, value = keyEnding?.ifEmpty { null }?.let { stringResource(R.string.key_masked, it) })
             LinkRow(stringResource(R.string.backup), onOpenBackup)
         }
         MarkedLabel(stringResource(R.string.language), Modifier.padding(top = 24.dp, bottom = 4.dp))

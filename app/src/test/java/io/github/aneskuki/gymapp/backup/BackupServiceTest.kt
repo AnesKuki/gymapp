@@ -4,15 +4,22 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.aneskuki.gymapp.data.AppDatabase
+import io.github.aneskuki.gymapp.data.FavoriteFood
 import io.github.aneskuki.gymapp.data.FoodEntry
 import io.github.aneskuki.gymapp.data.Gym
 import io.github.aneskuki.gymapp.data.GymDevice
+import io.github.aneskuki.gymapp.data.IngredientRow
+import io.github.aneskuki.gymapp.data.MealRow
+import io.github.aneskuki.gymapp.data.MealWithIngredients
 import io.github.aneskuki.gymapp.data.OwnExercise
+import io.github.aneskuki.gymapp.data.OwnFood
 import io.github.aneskuki.gymapp.data.SavedProfile
+import io.github.aneskuki.gymapp.data.SavedServing
 import io.github.aneskuki.gymapp.domain.exercise.Gear
 import io.github.aneskuki.gymapp.domain.exercise.Movement
 import io.github.aneskuki.gymapp.domain.food.MealTime
 import io.github.aneskuki.gymapp.domain.food.Nutrients
+import io.github.aneskuki.gymapp.domain.food.Serving
 import io.github.aneskuki.gymapp.domain.gym.SeatSettings
 import io.github.aneskuki.gymapp.domain.gym.WeightSteps
 import io.github.aneskuki.gymapp.domain.plan.Plan
@@ -51,6 +58,7 @@ class BackupServiceTest {
     private val old = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
     private val new = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
     private val start = Instant.parse("2026-03-02T17:00:00Z")
+    private val banana = Serving("F503100", "Banane", Nutrients(79.0, 1.3, 15.9, .4), 120.0, 60.0, isPortions = true)
 
     /** Alles, was sich speichern lässt, auch leere Werte, Umlaute und ein laufendes Training. */
     @Before
@@ -66,7 +74,10 @@ class BackupServiceTest {
         val trainings = TrainingRepository(old.trainingDao())
         trainings.start(Training("t", "Tag A", "d", "g", start, exercises = listOf(TrainedExercise("a", "own", goal, "e", listOf(DoneSet(82.5, 8, start), DoneSet(0.0, 12, start)))), note = "Lief gut"))
         trainings.end("t", start.plusSeconds(3600))
-        old.foodDao().save(FoodEntry("f", LocalDate.of(2026, 3, 2), MealTime.SNACK, "F503100", "Banane", Nutrients(79.0, 1.3, 15.9, .4), 120.0, 60.0, isPortions = true, start))
+        old.foodDao().save(FoodEntry("f", LocalDate.of(2026, 3, 2), MealTime.SNACK, banana, start, isEstimate = true))
+        old.foodDao().save(OwnFood("ean1", "Müsli „Hausmarke“", Nutrients(360.0, 10.0, 60.0, 8.0), 50.0, isScanned = true))
+        old.foodDao().save(MealWithIngredients(MealRow("m", "Frühstück"), listOf(IngredientRow("i", "m", 0, SavedServing(banana)))))
+        old.foodDao().saveFavorite(FavoriteFood("m"))
         trainings.start(Training("now", "Tag A", null, null, start.plusSeconds(90_000), restEndsAt = start.plusSeconds(90_100)))
     }
 
@@ -80,6 +91,7 @@ class BackupServiceTest {
         listOf(
             profileDao().load(), ownExerciseDao().all().first(), gymDao().all().first(), planDao().plans().first(), planDao().workouts().first(),
             trainingDao().training("t").first(), trainingDao().running().first(), trainingDao().finished().first(), foodDao().all(),
+            foodDao().ownFoods().first(), foodDao().meals().first(), foodDao().favorites().first(),
         )
     }
 
@@ -123,7 +135,7 @@ class BackupServiceTest {
     fun `every table is in the file, together with the version`() {
         val json = JSONObject(GZIPInputStream(create().inputStream()).use { it.readBytes() }.decodeToString())
         assertEquals(old.openHelper.readableDatabase.version, json.getInt("database"))
-        val expected = setOf("profile", "own_exercise", "gym", "gym_device", "plan", "workout", "planned_exercise", "training", "trained_exercise", "done_set", "food_entry")
+        val expected = setOf("profile", "own_exercise", "gym", "gym_device", "plan", "workout", "planned_exercise", "training", "trained_exercise", "done_set", "food_entry", "own_food", "favorite_food", "meal", "ingredient")
         assertEquals(expected, json.getJSONObject("tables").keys().asSequence().toSet())
     }
 

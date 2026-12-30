@@ -59,7 +59,7 @@ class DiaryTest {
         compose.waitForText("Portion (60 g)")
         compose.onNodeWithContentDescription("Menge: mehr").performClick()
         compose.onNodeWithText("Eintragen").performClick()
-        waitForEntry { it.grams == 90.0 && it.isPortions && it.meal == MealTime.BREAKFAST && it.day == LocalDate.now() }
+        waitForEntry { it.serving.grams == 90.0 && it.serving.isPortions && it.meal == MealTime.BREAKFAST && it.day == LocalDate.now() }
         compose.waitForText("1,5 Portionen, 90 g")
         assertEquals("Überschrift und Eintrag", 2, compose.onAllNodesWithText("313 kcal").fetchSemanticsNodes().size)
 
@@ -72,7 +72,7 @@ class DiaryTest {
         compose.onNode(hasSetTextAction()).performTextReplacement("100")
         compose.onNodeWithText("Abend").performScrollTo().performClick()
         compose.onNodeWithText("Speichern").performClick()
-        waitForEntry { it.grams == 100.0 && !it.isPortions && it.meal == MealTime.DINNER }
+        waitForEntry { it.serving.grams == 100.0 && !it.serving.isPortions && it.meal == MealTime.DINNER }
 
         compose.waitForText("100 g")
         compose.onNodeWithText("Haferflocken").performClick()
@@ -94,7 +94,7 @@ class DiaryTest {
         compose.waitForText("Portion (150 g)")
         compose.onNodeWithContentDescription("Menge: mehr").performClick()
         compose.onNodeWithText("Eintragen").performClick()
-        waitForEntry { it.day == LocalDate.now().minusDays(1) && it.grams == 225.0 }
+        waitForEntry { it.day == LocalDate.now().minusDays(1) && it.serving.grams == 225.0 }
 
         compose.onNodeWithContentDescription("Tag danach").performClick()
         compose.waitFor { compose.onAllNodes(hasText("Apfel")).fetchSemanticsNodes().isEmpty() }
@@ -103,6 +103,6 @@ class DiaryTest {
         compose.onNodeWithText("1,5 Portionen, 225 g, 131 kcal").assertIsDisplayed().performClick()
         compose.waitForText("Eintragen")
         compose.onNodeWithText("Eintragen").performClick()
-        compose.waitFor { saved.any { it.day == LocalDate.now() && it.meal == MealTime.BREAKFAST && it.grams == 225.0 } }
+        compose.waitFor { saved.any { it.day == LocalDate.now() && it.meal == MealTime.BREAKFAST && it.serving.grams == 225.0 } }
     }
 }

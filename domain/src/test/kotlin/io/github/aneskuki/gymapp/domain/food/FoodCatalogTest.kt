@@ -42,6 +42,21 @@ class FoodCatalogTest {
     }
 
     @Test
+    fun `own food and meals are found first and have their own lists`() {
+        val own = Food("own", "Haferflocken Hausmarke", "Haferflocken Hausmarke", Nutrients(360.0), 50.0, origin = Origin.OWN)
+        val scanned = Food("ean1", "Skyr", "Skyr", Nutrients(62.0), 150.0, origin = Origin.SCANNED)
+        val meal = Food("meal", "Overnight Oats", "Overnight Oats", Nutrients(120.0), 400.0, origin = Origin.MEAL)
+        val all = german + listOf(own, scanned, meal)
+
+        assertEquals(own, all.find("hafer").first())
+        assertEquals(meal, all.find("overnight").first())
+        assertEquals(scanned, all["ean1"])
+        assertEquals(listOf(own) to listOf(meal), all.own to all.meals)
+        assertEquals(german.common, all.common)
+        assertEquals(emptyList<Food>(), german.own + german.meals)
+    }
+
+    @Test
     fun `nonsense and an empty search find nothing`() {
         assertEquals(emptyList<Food>(), german.find("xyzxyz"))
         assertEquals(emptyList<Food>(), german.find("  "))

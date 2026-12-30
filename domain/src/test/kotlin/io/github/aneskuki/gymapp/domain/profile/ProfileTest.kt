@@ -87,6 +87,12 @@ class ProfileTest {
     }
 
     @Test
+    fun `only someone who is surely 18 counts as an adult`() {
+        assertEquals(listOf(true, false, false), listOf(2007, 2008, 2010).map { Profile(birthYear = it).isAdult(2026) })
+        assertFalse(Profile().isAdult(2026))
+    }
+
+    @Test
     fun `reads weights with a comma or a point`() {
         assertEquals(82.5, parseKilograms("82,5"))
         assertEquals(82.5, parseKilograms("82.5"))

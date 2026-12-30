@@ -1,12 +1,14 @@
 package io.github.aneskuki.gymapp.nutrition
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.aneskuki.gymapp.R
-import io.github.aneskuki.gymapp.data.FoodEntry
 import io.github.aneskuki.gymapp.domain.food.MealTime
+import io.github.aneskuki.gymapp.domain.food.Serving
 import io.github.aneskuki.gymapp.onboarding.numberText
+import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 val MealTime.label
@@ -26,12 +28,19 @@ fun gramsText(grams: Double): String = stringResource(R.string.grams, numberText
 
 /** Zum Beispiel „60 g“ oder „2 Portionen, 240 g“. */
 @Composable
-fun amountText(entry: FoodEntry): String {
-    val grams = gramsText(entry.grams)
-    if (!entry.isPortions) return grams
-    val portions = entry.grams / entry.portionGrams
+fun amountText(serving: Serving): String {
+    val grams = gramsText(serving.grams)
+    if (!serving.isPortions) return grams
+    val portions = serving.grams / serving.portionGrams
     return stringResource(R.string.exercise_summary, "${numberText((portions * 100).roundToInt() / 100.0)} ${portionsText(portions)}", grams)
 }
 
 @Composable
 fun portionsText(portions: Double): String = pluralStringResource(R.plurals.portions, if (portions == 1.0) 1 else 2)
+
+/** Für Eingabefelder: ohne Tausenderpunkt und mit höchstens zwei Stellen hinter dem Komma. */
+@Composable
+fun inputFormat(): NumberFormat = NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).apply { isGroupingUsed = false; maximumFractionDigits = 2 }
+
+/** Was in einem Eingabefeld steht, mit Komma oder Punkt. */
+fun parseAmount(text: String): Double? = text.replace(',', '.').toDoubleOrNull()

@@ -2,13 +2,11 @@ package io.github.aneskuki.gymapp.exchange
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.core.app.ShareCompat
 import androidx.core.content.FileProvider
 import java.io.File
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -26,20 +24,11 @@ class ShareSheet(
     fun textFile(name: String, type: String, content: String): Intent =
         menu(file(name).apply { writeText(content) }, type, message = null)
 
-    /** Teilt das Foto als neues, kleineres JPEG. So bleiben Aufnahmeort und Formate wie HEIC zurück. */
+    /** Teilt das Foto verkleinert und ohne Aufnahmeort. */
     suspend fun photo(source: ImageDecoder.Source, question: String?): Intent = withContext(Dispatchers.IO) {
-        val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-            val scale = MAX_PHOTO_EDGE / maxOf(info.size.width, info.size.height).toFloat()
-            if (scale < 1) {
-                decoder.setTargetSize(
-                    (info.size.width * scale).roundToInt().coerceAtLeast(1),
-                    (info.size.height * scale).roundToInt().coerceAtLeast(1),
-                )
-            }
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        }
+        val photo = smallPhoto(source, MAX_PHOTO_EDGE)
         val file = file("gym-photo.jpg")
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        file.writeBytes(photo)
         menu(file, "image/jpeg", question)
     }
 

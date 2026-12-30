@@ -6,15 +6,16 @@
 
 *Screenshots der englischen Fassung mit erfundenen Daten.*
 
-Trainings-App für Android, auf Deutsch und Englisch. Ohne Konto, ohne Werbung, alle Daten bleiben auf deinem Handy.
+Trainings-App für Android, auf Deutsch und Englisch. Ohne Konto, ohne Werbung, gespeichert wird nur auf deinem Handy.
 
 - **Planvorschlag** nach Ziel, Erfahrung, Trainingstagen, Geräten und Beschwerden, oder eigene Pläne und Workouts
 - **Training aufzeichnen** mit den Werten vom letzten Mal und einem Pausentimer, der auch bei gesperrtem Bildschirm meldet
 - **Mehrere Studios** mit eigenen Geräten, Gewichtsstufen und Sitzeinstellungen
 - **Verlauf** mit Kalender, Graphen, Rekorden und Vorschlägen, wann mehr Gewicht passt
+- **Essenstagebuch** mit 7.000 Lebensmitteln, Barcode-Scanner, eigenen Mahlzeiten und auf Wunsch Schätzungen vom Foto
 - **Backup** als Datei, zum Beispiel für ein neues Handy
 
-Die App ist noch nicht fertig: Barcodes, gespeicherte Mahlzeiten, Berichte und der Abgleich mit Samsung Health folgen.
+Die App ist noch nicht fertig: Berichte und der Abgleich mit Samsung Health folgen.
 
 ## Installieren
 
@@ -40,5 +41,6 @@ Unter Einstellungen > Backup speicherst du alles in eine Datei. Sie ist nicht ve
 
 ## Hinweise
 
+- **Was dein Handy verlässt:** Beim ersten Scan eines Produkts geht der Barcode an [Open Food Facts](https://world.openfoodfacts.org). Der Scanner von Google behält die Bilder auf dem Handy, meldet Google aber Angaben zu Gerät und Nutzung. Ein Essensfoto geht nur an Google, wenn du einen eigenen Schlüssel für die Gemini API eingegeben hast. Das ist freiwillig, erst ab 18 und läuft über dein Google-Konto.
 - Die App gibt keinen medizinischen Rat. Frag bei Schmerzen oder Erkrankungen eine Ärztin oder einen Arzt.
-- [MIT-Lizenz](LICENSE). Schrift, Übungen und Bibliotheken: [Quellen und Lizenzen](NOTICE.md).
+- [MIT-Lizenz](LICENSE). Schrift, Übungen, Lebensmittel und Bibliotheken: [Quellen und Lizenzen](NOTICE.md).

@@ -58,6 +58,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -74,16 +75,27 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.aneskuki.gymapp.GymApplication
 import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.ai.KeyScreen
+import io.github.aneskuki.gymapp.ai.KeyViewModel
 import io.github.aneskuki.gymapp.backup.BackupScreen
 import io.github.aneskuki.gymapp.calendar.CalendarScreen
 import io.github.aneskuki.gymapp.calendar.DoneTrainingScreen
 import io.github.aneskuki.gymapp.data.Gym
 import io.github.aneskuki.gymapp.data.GymDevice
 import io.github.aneskuki.gymapp.data.GymWithDevices
+import io.github.aneskuki.gymapp.data.OwnFood
+import io.github.aneskuki.gymapp.data.SavedServing
 import io.github.aneskuki.gymapp.data.TrainedCount
+import io.github.aneskuki.gymapp.data.barcodeId
 import io.github.aneskuki.gymapp.domain.exercise.Exercise
 import io.github.aneskuki.gymapp.domain.exercise.ExerciseCatalog
+import io.github.aneskuki.gymapp.domain.food.Food
+import io.github.aneskuki.gymapp.domain.food.Ingredient
+import io.github.aneskuki.gymapp.domain.food.Meal
 import io.github.aneskuki.gymapp.domain.food.MealTime
+import io.github.aneskuki.gymapp.domain.food.Origin
+import io.github.aneskuki.gymapp.domain.food.Serving
+import io.github.aneskuki.gymapp.domain.food.suggestServing
 import io.github.aneskuki.gymapp.domain.formatClock
 import io.github.aneskuki.gymapp.domain.gym.Device
 import io.github.aneskuki.gymapp.domain.gym.below
@@ -117,8 +129,18 @@ import io.github.aneskuki.gymapp.gyms.GymsViewModel
 import io.github.aneskuki.gymapp.health.HealthScreen
 import io.github.aneskuki.gymapp.nutrition.DiaryScreen
 import io.github.aneskuki.gymapp.nutrition.FoodAmountScreen
+import io.github.aneskuki.gymapp.nutrition.FoodEditScreen
+import io.github.aneskuki.gymapp.nutrition.FoodFacts
+import io.github.aneskuki.gymapp.nutrition.FoodOptions
 import io.github.aneskuki.gymapp.nutrition.FoodSearchScreen
 import io.github.aneskuki.gymapp.nutrition.FoodViewModel
+import io.github.aneskuki.gymapp.nutrition.MealEditScreen
+import io.github.aneskuki.gymapp.nutrition.PhotoEstimateScreen
+import io.github.aneskuki.gymapp.nutrition.PhotoEstimateViewModel
+import io.github.aneskuki.gymapp.nutrition.ProductLookupScreen
+import io.github.aneskuki.gymapp.nutrition.ScanProblem
+import io.github.aneskuki.gymapp.nutrition.ScanResult
+import io.github.aneskuki.gymapp.nutrition.label
 import io.github.aneskuki.gymapp.onboarding.OnboardingScreen
 import io.github.aneskuki.gymapp.onboarding.PlanSuggestionScreen
 import io.github.aneskuki.gymapp.onboarding.ProfileEditScreen
@@ -209,17 +231,30 @@ private const val DONE_ROUTE = "done/{id}"
 private const val TRAINED_LIST_ROUTE = "trained"
 private const val EXERCISE_PROGRESS_ROUTE = "trained/{id}"
 
-private const val FOOD_SEARCH_ROUTE = "food/search/{meal}"
+/** [target] ist der Name aus [MealTime] oder die gespeicherte Mahlzeit, zu der die Zutat kommt. So auch in den nächsten Routen. */
+private const val FOOD_SEARCH_ROUTE = "food/search/{target}"
+private const val FOOD_AMOUNT_ROUTE = "food/amount/{target}/{food}"
+private const val FOOD_SCANNED_ROUTE = "food/scanned/{target}/{barcode}"
 
-/** Mit [entry] ändert es diesen Eintrag, sonst entsteht ein neuer aus [food]. */
-private const val FOOD_AMOUNT_ROUTE = "food/amount/{meal}?food={food}&entry={entry}"
+/** Mit [food] ändert es dieses eigene Lebensmittel, sonst entsteht eins mit dem Namen [name]. */
+private const val FOOD_EDIT_ROUTE = "food/edit/{target}?food={food}&name={name}"
+private const val FOOD_ENTRY_ROUTE = "food/entry/{id}"
+private const val FOOD_PHOTO_ROUTE = "food/photo/{target}"
+private const val ESTIMATE_ROUTE = "food/estimate/{id}"
+private const val ESTIMATE_VALUES_ROUTE = "food/estimate/{id}/values"
+private const val KEY_ROUTE = "key?target={target}"
+
+/** Mit [new] gibt es die Mahlzeit noch nicht. */
+private const val MEAL_ROUTE = "food/meal/{id}?new={new}"
+private const val INGREDIENT_ROUTE = "food/meal/{id}/{ingredient}"
 
 /** Hier stehen unten Knöpfe und manchmal die Tastatur, deshalb fehlen die Tabs. */
 private val RoutesWithoutTabs = setOf(
     PROFILE_EDIT_ROUTE, EXERCISES_ROUTE, EXERCISE_ROUTE, OWN_EXERCISE_ROUTE, GYMS_ROUTE, GYM_ROUTE, DEVICE_ROUTE,
     PLANS_ROUTE, PLAN_ROUTE, WORKOUT_ROUTE, GOAL_ROUTE, PICK_ROUTE,
     SUGGESTION_ROUTE, START_ROUTE, START_PICK_ROUTE, TRAINING_ROUTE, TRAINING_LIST_ROUTE, SWAP_ROUTE, TRAINING_PICK_ROUTE, SUMMARY_ROUTE,
-    DONE_ROUTE, TRAINED_LIST_ROUTE, EXERCISE_PROGRESS_ROUTE, BACKUP_ROUTE, FOOD_SEARCH_ROUTE, FOOD_AMOUNT_ROUTE,
+    DONE_ROUTE, TRAINED_LIST_ROUTE, EXERCISE_PROGRESS_ROUTE, BACKUP_ROUTE, FOOD_SEARCH_ROUTE, FOOD_AMOUNT_ROUTE, FOOD_SCANNED_ROUTE, FOOD_EDIT_ROUTE, FOOD_ENTRY_ROUTE, MEAL_ROUTE, INGREDIENT_ROUTE,
+    FOOD_PHOTO_ROUTE, ESTIMATE_ROUTE, ESTIMATE_VALUES_ROUTE, KEY_ROUTE,
 )
 
 private val WorkoutArguments = listOf("plan", "replace").map { navArgument(it) { nullable = true } }
@@ -242,7 +277,7 @@ fun GymApp() {
             saved == null || shown == Stage.LOADING -> Unit
             // Beim Ausblenden ist kein Schritt mehr offen, dann bleibt der letzte stehen.
             shown == Stage.ONBOARDING -> OnboardingScreen(
-                saved.openStep ?: OnboardingStep.entries.last(), saved.profile, viewModel::change,
+                saved.openStep ?: OnboardingStep.entries.last(), saved.profile, viewModel { KeyViewModel(application.keys, application.gemini) }, viewModel::change,
                 onOpen = { step ->
                     if (step == null) isNew = true
                     viewModel.open(step)
@@ -274,12 +309,18 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
 
     val application = LocalContext.current.applicationContext as GymApplication
+    val resources = LocalResources.current
     val isGerman = isGerman()
     val exercises = viewModel(key = "exercises $isGerman") { ExercisesViewModel(application.exercises, isGerman) }
     val gyms = viewModel { GymsViewModel(application.database.gymDao()) }
     val plans = viewModel { PlansViewModel(application.plans) }
     val trainings = viewModel { TrainingViewModel(application.trainings, RestAlarm(application)) }
     val foods = viewModel(key = "foods $isGerman") { FoodViewModel(application.foods, isGerman) }
+    val key = viewModel { KeyViewModel(application.keys, application.gemini) }
+    val keyEnding = key.lastFour.collectAsState().value
+    val estimates = viewModel(key = "estimates $isGerman") { PhotoEstimateViewModel(application.keys, application.gemini, isGerman) }
+    // Google erlaubt die Nutzung erst ab 18.
+    val canUseAi = profile.isAdult(Year.now().value)
     val running = trainings.running.collectAsState().value
     // Schon hier geladen, sonst ist der Verlauf beim ersten Öffnen kurz leer.
     val finished = trainings.finished.collectAsState().value
@@ -305,6 +346,11 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
     /** Öffnet [route] so, dass „Zurück“ danach zu [below] führt. */
     fun NavBackStackEntry.openAbove(below: String, route: String) {
         if (isCurrent()) navController.navigate(route) { popUpTo(below) }
+    }
+
+    /** Öffnet [route] anstelle dieser Seite. */
+    fun NavBackStackEntry.replaceWith(route: String) {
+        if (isCurrent()) navController.navigate(route) { popUpTo(destination.id) { inclusive = true } }
     }
     fun NavBackStackEntry.openProgress(exerciseId: String) = open(EXERCISE_PROGRESS_ROUTE.replace("{id}", Uri.encode(exerciseId)))
     fun NavBackStackEntry.openDone(trainingId: String) = open(DONE_ROUTE.replace("{id}", trainingId))
@@ -350,8 +396,15 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                                 log = foodLog,
                                 targets = dailyTargets(profile, Year.now().value),
                                 onShow = foods::show,
-                                onAdd = { meal -> entry.open(FOOD_SEARCH_ROUTE.replace("{meal}", meal.name)) },
-                                onOpen = { eaten -> entry.open(FOOD_AMOUNT_ROUTE.replace("{meal}", eaten.meal.name).replace("food={food}&", "").replace("{entry}", eaten.id)) },
+                                onAdd = { meal -> entry.open(FOOD_SEARCH_ROUTE.replace("{target}", meal.name)) },
+                                onOpen = { eaten -> entry.open(FOOD_ENTRY_ROUTE.replace("{id}", eaten.id)) },
+                                onSaveMeal = { meal, entries ->
+                                    if (entry.isCurrent()) {
+                                        val id = newId()
+                                        foods.change(Meal(id, resources.getString(meal.label))) { new -> new.copy(ingredients = entries.map { Ingredient(newId(), it.serving) }) }
+                                        entry.open(MEAL_ROUTE.replace("{id}", id).substringBefore('?'))
+                                    }
+                                },
                                 onOpenSettings = openSettings,
                             )
                         }
@@ -381,42 +434,243 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                 }
             }
             composable(FOOD_SEARCH_ROUTE) { entry ->
-                val meal = MealTime.valueOf(checkNotNull(entry.arguments?.getString("meal")))
+                val target = foodTarget(entry, foods)
+                val context = LocalContext.current
                 FoodSearchScreen(
-                    meal = meal,
+                    title = target.mealTime?.let { stringResource(it.label) } ?: stringResource(R.string.ingredient),
                     catalog = foods.catalog.collectAsState().value,
                     latest = foods.latest.collectAsState().value,
+                    favorites = foods.favorites.collectAsState().value,
+                    suggest = foods::suggest,
+                    onOpen = { food -> entry.open(target.route(FOOD_AMOUNT_ROUTE).replace("{food}", food.id)) },
+                    onAdd = { food ->
+                        if (entry.isCurrent()) {
+                            target.add(foods.suggest(food), target.mealTime)
+                            navController.popBackStack(target.origin, inclusive = false)
+                        }
+                    },
+                    scan = { application.scanner.scan(context)?.let { entry.open(target.route(FOOD_SCANNED_ROUTE).replace("{barcode}", it)) } },
+                    onPhoto = if (!canUseAi || target.mealTime == null) null else ({
+                        estimates.clear()
+                        entry.open(target.route(if (keyEnding.isNullOrEmpty()) KEY_ROUTE else FOOD_PHOTO_ROUTE))
+                    }),
+                    onCreateFood = { name -> entry.open(target.route(FOOD_EDIT_ROUTE).replace("food={food}&", "").replace("{name}", Uri.encode(name))) },
+                    onCreateMeal = if (target.mealTime == null) null else ({ entry.open(MEAL_ROUTE.replace("{id}", newId()).replace("{new}", "true")) }),
                     onBack = { entry.goBack() },
-                    onOpen = { food -> entry.open(FOOD_AMOUNT_ROUTE.replace("{meal}", meal.name).replace("{food}", food.id).replace("&entry={entry}", "")) },
                 )
             }
-            composable(FOOD_AMOUNT_ROUTE, listOf("food", "entry").map { navArgument(it) { nullable = true } }) { entry ->
-                val saved = entry.arguments?.getString("entry")?.let { id -> foodLog?.entries?.find { it.id == id } }
-                val food = entry.arguments?.getString("food")?.let { foods.catalog.collectAsState().value?.get(it) }
-                val latest = foods.latest.collectAsState().value
+            composable(FOOD_AMOUNT_ROUTE) { entry ->
+                val target = foodTarget(entry, foods)
+                val food = rememberLast(foods.catalog.collectAsState().value?.get(entry.arguments?.getString("food").orEmpty())) ?: return@composable
+                val latest = foods.latest.collectAsState().value ?: return@composable
                 // Der Vorschlag bleibt stehen, auch wenn sich danach etwas ändert.
-                val draft = remember(food, latest == null) { food?.takeIf { latest != null }?.let { foods.draft(it, MealTime.valueOf(checkNotNull(entry.arguments?.getString("meal")))) } }
-                val shown = rememberLast(saved ?: draft)
+                val last = remember(food.id) { latest.find { it.serving.foodId == food.id }?.serving }
+                FoodAmountScreen(
+                    serving = suggestServing(food, food.name(isGerman), last),
+                    mealTime = target.mealTime,
+                    saveLabel = stringResource(if (target.mealTime == null) R.string.ingredient_add else R.string.food_add),
+                    onSave = { serving, meal ->
+                        if (entry.isCurrent()) {
+                            target.add(serving, meal)
+                            navController.popBackStack(target.origin, inclusive = false)
+                        }
+                    },
+                    onDelete = null,
+                    onBack = { entry.goBack() },
+                ) {
+                    FoodOptions(
+                        food = food,
+                        isFavorite = food.id in foods.favorites.collectAsState().value.orEmpty(),
+                        onFavorite = { foods.setFavorite(food.id, it) },
+                        onEdit = when (food.origin) {
+                            Origin.BUNDLED -> null
+                            Origin.MEAL -> ({ entry.open(MEAL_ROUTE.replace("{id}", food.id).substringBefore('?')) })
+                            Origin.OWN, Origin.SCANNED -> ({ entry.open(target.route(FOOD_EDIT_ROUTE).replace("{food}", food.id).substringBefore('&')) })
+                        },
+                    )
+                }
+            }
+            composable(FOOD_PHOTO_ROUTE) { entry ->
+                val target = foodTarget(entry, foods)
+                PhotoEstimateScreen(
+                    viewModel = estimates,
+                    onOpen = { entry.open(ESTIMATE_ROUTE.replace("{id}", it.foodId)) },
+                    onAdd = { estimated ->
+                        if (entry.isCurrent()) {
+                            estimated.forEach { foods.add(it, checkNotNull(target.mealTime), isEstimate = true) }
+                            navController.popBackStack(target.origin, inclusive = false)
+                        }
+                    },
+                    onByHand = { entry.goBack() },
+                    onOpenKey = { entry.open(KEY_ROUTE.substringBefore('?')) },
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(ESTIMATE_ROUTE) { entry ->
+                val estimate = rememberLast(estimates.state.collectAsState().value.foods.find { it.foodId == entry.arguments?.getString("id") }) ?: return@composable
+                FoodAmountScreen(
+                    serving = estimate,
+                    mealTime = null,
+                    saveLabel = stringResource(R.string.save),
+                    onSave = { serving, _ ->
+                        if (entry.isCurrent()) {
+                            estimates.change(serving)
+                            entry.goBack()
+                        }
+                    },
+                    onDelete = { estimates.remove(estimate.foodId) },
+                    onBack = { entry.goBack() },
+                ) {
+                    SecondButton(stringResource(R.string.food_change), { entry.open(ESTIMATE_VALUES_ROUTE.replace("{id}", estimate.foodId)) }, Modifier.padding(top = 24.dp))
+                }
+            }
+            composable(ESTIMATE_VALUES_ROUTE) { entry ->
+                val estimate = rememberLast(estimates.state.collectAsState().value.foods.find { it.foodId == entry.arguments?.getString("id") }) ?: return@composable
+                FoodEditScreen(
+                    title = estimate.name,
+                    note = null,
+                    facts = estimate.per100.let { FoodFacts(estimate.name, it.kcal, it.protein, it.carbs, it.fat, estimate.portionGrams) },
+                    onSave = { name, per100, portionGrams ->
+                        if (entry.isCurrent()) {
+                            estimates.change(suggestServing(Food(estimate.foodId, name, name, per100, portionGrams), name, last = estimate))
+                            entry.goBack()
+                        }
+                    },
+                    onDelete = null,
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(KEY_ROUTE, listOf(navArgument("target") { nullable = true })) { entry ->
+                // Wer vom Essen kommt, macht danach gleich mit dem Foto weiter.
+                val target = entry.arguments?.getString("target")
+                KeyScreen(key, onSaved = { if (target == null) entry.goBack() else entry.replaceWith(FOOD_PHOTO_ROUTE.replace("{target}", target)) }, onBack = { entry.goBack() })
+            }
+            composable(FOOD_SCANNED_ROUTE) { entry ->
+                val target = foodTarget(entry, foods)
+                val barcode = checkNotNull(entry.arguments?.getString("barcode"))
+                val amountRoute = target.route(FOOD_AMOUNT_ROUTE).replace("{food}", barcodeId(barcode))
+                val result = produceState<ScanResult?>(null, barcode) { value = foods.lookUp(barcode) }.value
+                AnimatedContent(result, transitionSpec = { crossfade() }) { shown ->
+                    if (shown is ScanResult.ByHand) {
+                        FoodEditScreen(
+                            title = shown.facts.name.ifEmpty { stringResource(R.string.food_new) },
+                            note = stringResource(shown.problem.note),
+                            facts = shown.facts,
+                            onSave = { name, per100, portionGrams ->
+                                if (entry.isCurrent()) {
+                                    foods.save(OwnFood(barcodeId(barcode), name, per100, portionGrams, isScanned = shown.problem == ScanProblem.INCOMPLETE))
+                                    entry.replaceWith(amountRoute)
+                                }
+                            },
+                            onDelete = null,
+                            onBack = { entry.goBack() },
+                        )
+                    } else {
+                        ProductLookupScreen(barcode, onBack = { entry.goBack() })
+                    }
+                }
+                if (result is ScanResult.Found) LaunchedEffect(Unit) { entry.replaceWith(amountRoute) }
+            }
+            composable(FOOD_EDIT_ROUTE, listOf(navArgument("food") { nullable = true }, navArgument("name") { defaultValue = "" })) { entry ->
+                val target = foodTarget(entry, foods)
+                val foodId = entry.arguments?.getString("food")
+                val food = rememberLast(foods.catalog.collectAsState().value?.get(foodId.orEmpty()))
+                if (foodId != null && food == null) return@composable
+                FoodEditScreen(
+                    title = stringResource(if (food == null) R.string.food_new else R.string.food_own_one),
+                    note = null,
+                    facts = food?.let { FoodFacts(it.german, it.per100.kcal, it.per100.protein, it.per100.carbs, it.per100.fat, it.portionGrams) }
+                        ?: FoodFacts(entry.arguments?.getString("name").orEmpty(), portionGrams = 100.0),
+                    onSave = { name, per100, portionGrams ->
+                        if (entry.isCurrent()) {
+                            val id = foodId ?: newId()
+                            foods.save(OwnFood(id, name, per100, portionGrams, isScanned = food?.origin == Origin.SCANNED))
+                            if (food == null) entry.replaceWith(target.route(FOOD_AMOUNT_ROUTE).replace("{food}", id)) else entry.goBack()
+                        }
+                    },
+                    onDelete = food?.let {
+                        {
+                            if (entry.isCurrent()) {
+                                foods.deleteOwnFood(it.id)
+                                navController.popBackStack(FOOD_SEARCH_ROUTE, inclusive = false)
+                            }
+                        }
+                    },
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(FOOD_ENTRY_ROUTE) { entry ->
+                val id = entry.arguments?.getString("id")
+                val shown = rememberLast(foodLog?.entries?.find { it.id == id })
                 if (shown == null) {
                     // Android hat die App beendet, danach zeigt das Tagebuch wieder heute und kennt den Eintrag von gestern nicht.
-                    if (entry.arguments?.getString("entry") != null && foodLog != null) LaunchedEffect(Unit) { entry.goBack() }
+                    if (foodLog != null) LaunchedEffect(Unit) { entry.goBack() }
                     return@composable
                 }
                 FoodAmountScreen(
-                    entry = shown,
-                    onSave = foods::save,
-                    onDelete = if (food == null) ({ foods.delete(shown.id) }) else null,
+                    serving = shown.serving,
+                    mealTime = shown.meal,
+                    saveLabel = stringResource(R.string.save),
+                    onSave = { serving, meal ->
+                        if (entry.isCurrent()) {
+                            foods.save(shown.copy(saved = SavedServing(serving), meal = meal ?: shown.meal))
+                            entry.goBack()
+                        }
+                    },
+                    onDelete = { foods.delete(shown.id) },
                     onBack = { entry.goBack() },
-                    onSaved = { if (entry.isCurrent()) navController.popBackStack(Tab.FOOD.route, inclusive = false) },
+                )
+            }
+            composable(MEAL_ROUTE, listOf(navArgument("new") { nullable = true })) { entry ->
+                val id = checkNotNull(entry.arguments?.getString("id"))
+                val all = foods.meals.collectAsState().value ?: return@composable
+                val saved = all.find { it.id == id }
+                // Eine gerade gespeicherte kommt erst einen Moment später.
+                if (entry.arguments?.getString("new") == null && rememberLast(saved) == null) return@composable
+                var deleted by remember { mutableStateOf<Meal?>(null) }
+                val meal = deleted ?: saved ?: newMeal(id, all.size)
+                MealEditScreen(
+                    meal = meal,
+                    onChange = { foods.change(meal, it) },
+                    onAdd = { entry.open(FOOD_SEARCH_ROUTE.replace("{target}", id)) },
+                    onOpen = { entry.open(INGREDIENT_ROUTE.replace("{id}", id).replace("{ingredient}", it.id)) },
+                    onDelete = {
+                        if (entry.isCurrent()) {
+                            deleted = meal
+                            foods.deleteMeal(id)
+                            // Darunter liegt manchmal noch die Menge dieser Mahlzeit.
+                            if (!navController.popBackStack(FOOD_SEARCH_ROUTE, inclusive = false)) entry.goBack()
+                        }
+                    },
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(INGREDIENT_ROUTE) { entry ->
+                val meal = rememberLast(foods.meals.collectAsState().value?.find { it.id == entry.arguments?.getString("id") }) ?: return@composable
+                val ingredient = rememberLast(meal.ingredients.find { it.id == entry.arguments?.getString("ingredient") }) ?: return@composable
+                FoodAmountScreen(
+                    serving = ingredient.serving,
+                    mealTime = null,
+                    saveLabel = stringResource(R.string.save),
+                    onSave = { serving, _ ->
+                        if (entry.isCurrent()) {
+                            foods.change(meal) { stored -> stored.copy(ingredients = stored.ingredients.map { if (it.id == ingredient.id) it.copy(serving = serving) else it }) }
+                            entry.goBack()
+                        }
+                    },
+                    onDelete = { foods.change(meal) { stored -> stored.copy(ingredients = stored.ingredients.filter { it.id != ingredient.id }) } },
+                    onBack = { entry.goBack() },
                 )
             }
             composable(SETTINGS_ROUTE) { entry ->
                 SettingsScreen(
+                    keyEnding = keyEnding,
                     onBack = { entry.goBack() },
                     onOpenProfile = { entry.open(PROFILE_ROUTE) },
                     onOpenGyms = { entry.open(GYMS_ROUTE) },
                     onOpenHealth = { entry.open(HEALTH_ROUTE) },
                     onOpenClaudeExport = { entry.open(CLAUDE_EXPORT_ROUTE) },
+                    onOpenKey = if (canUseAi) ({ entry.open(KEY_ROUTE.substringBefore('?')) }) else null,
                     onOpenBackup = { entry.open(BACKUP_ROUTE) },
                 )
             }
@@ -992,6 +1246,25 @@ private fun newPlan(id: String, others: List<Plan>) = Plan(
     name = if (others.isEmpty()) stringResource(R.string.plan_first) else stringResource(R.string.plan_next, others.size + 1),
     isActive = others.none { it.isActive },
 )
+
+@Composable
+private fun newMeal(id: String, others: Int) = Meal(id, if (others == 0) stringResource(R.string.meal_first) else stringResource(R.string.meal_next, others + 1))
+
+/** Wohin das gesuchte Lebensmittel kommt: ins Tagebuch oder, ohne [mealTime], als Zutat in eine Mahlzeit. [origin] ist die Seite, auf der es dann weitergeht. */
+private class FoodTarget(private val argument: String, val mealTime: MealTime?, val add: (Serving, MealTime?) -> Unit) {
+    val origin = if (mealTime == null) MEAL_ROUTE else Tab.FOOD.route
+
+    fun route(route: String) = route.replace("{target}", argument)
+}
+
+@Composable
+private fun foodTarget(entry: NavBackStackEntry, foods: FoodViewModel): FoodTarget {
+    val argument = checkNotNull(entry.arguments?.getString("target"))
+    val mealTime = MealTime.entries.find { it.name == argument }
+    if (mealTime != null) return FoodTarget(argument, mealTime) { serving, chosen -> foods.add(serving, chosen ?: mealTime) }
+    val new = newMeal(argument, foods.meals.collectAsState().value.orEmpty().size)
+    return FoodTarget(argument, null) { serving, _ -> foods.change(new) { it.copy(ingredients = it.ingredients + Ingredient(newId(), serving)) } }
+}
 
 /** Das erste Studio ist gleich der Standard. */
 @Composable

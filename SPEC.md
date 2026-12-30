@@ -90,6 +90,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 - Unter 18 Jahren keine Vorschläge zum Kaloriendefizit. Die App kennt nur das Geburtsjahr, deshalb gilt das bis zum Ende des Jahres, in dem jemand 18 wird.
 - Das Kalorienziel liegt nie unter dem Grundumsatz.
 - Sichtbarer Hinweis, dass die App keinen medizinischen Rat gibt.
+- Ins Internet geht die App nur für zwei Dinge: Beim ersten Scan eines Produkts fragt sie Open Food Facts nach dem Barcode, und Essensfotos schickt sie mit eigenem Schlüssel an Google (A15). Werte aus dem Profil gehen nie mit. Der Scanner selbst gehört zu den Google-Play-Diensten und meldet Google Angaben zu Gerät und Nutzung.
 
 ### A10 Komfort
 - Homescreen-Widget: Kalorien, Protein, Schritte, nächstes Training.

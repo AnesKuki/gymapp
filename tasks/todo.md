@@ -230,42 +230,42 @@ Messlatte für die Größe, Maßband für Gewicht und Ziel, Ring für die Dauer,
 - **Braucht:** 5 · **Umfang:** M
 - **Dateien:** `tools/import-bls`, `nutrition/FoodRepository.kt`, `nutrition/DiaryScreen.kt`, `nutrition/FoodSearchScreen.kt`
 
-### [ ] Aufgabe 19: Barcode
-- [ ] Bekannte Produkte laden nach dem ersten Scan aus dem lokalen Speicher
-- [ ] Unbekannte und unvollständige Produkte sowie fehlendes Internet führen zur Handeingabe
-- [ ] User-Agent nennt App und Repo, keine persönlichen Daten
+### [x] Aufgabe 19: Barcode
+- [x] Bekannte Produkte laden nach dem ersten Scan aus dem lokalen Speicher
+- [x] Unbekannte und unvollständige Produkte sowie fehlendes Internet führen zur Handeingabe
+- [x] User-Agent nennt App und Repo, keine persönlichen Daten
 - **Prüfen:** fünf Produkte aus dem Haushalt, einmal im Flugmodus
 - **Braucht:** 18 · **Umfang:** M
 - **Dateien:** `nutrition/BarcodeScanner.kt`, `nutrition/OpenFoodFactsClient.kt`
 
-### [ ] Aufgabe 20: Eigene Lebensmittel und Mahlzeiten
-- [ ] Eigene Lebensmittel sind speicherbar
-- [ ] Eine Mahlzeit entsteht einmal aus mehreren Lebensmitteln mit Gewicht, zum Beispiel Overnight Oats, und ist später änderbar
-- [ ] Was schon im Tagebuch steht, lässt sich direkt als Mahlzeit speichern
-- [ ] Beim Eintragen geht auch eine halbe oder doppelte Portion, ohne die Zutaten einzeln anzufassen
-- [ ] Favoriten und Mahlzeiten sind in zwei Tippern eingetragen
+### [x] Aufgabe 20: Eigene Lebensmittel und Mahlzeiten
+- [x] Eigene Lebensmittel sind speicherbar
+- [x] Eine Mahlzeit entsteht einmal aus mehreren Lebensmitteln mit Gewicht, zum Beispiel Overnight Oats, und ist später änderbar
+- [x] Was schon im Tagebuch steht, lässt sich direkt als Mahlzeit speichern
+- [x] Beim Eintragen geht auch eine halbe oder doppelte Portion, ohne die Zutaten einzeln anzufassen
+- [x] Favoriten und Mahlzeiten sind in zwei Tippern eingetragen
 - **Prüfen:** Frühstück speichern und am nächsten Tag eintragen
 - **Braucht:** 18 · **Umfang:** M
-- **Dateien:** `nutrition/MealEditScreen.kt`, `nutrition/FavoritesList.kt`
+- **Dateien:** `nutrition/MealEditScreen.kt`, `nutrition/FoodEditScreen.kt`, `nutrition/FoodSearchScreen.kt`
 
-### [ ] Aufgabe 36: Google-Schlüssel hinterlegen
+### [x] Aufgabe 36: Google-Schlüssel hinterlegen
 Freiwillig, nach A15. Vorher Modelle, Preise und Bedingungen aus `docs/adr/0005-google-schluessel.md` neu prüfen.
-- [ ] Schlüssel lässt sich am Ende des Onboardings und in den Einstellungen eingeben, ändern und löschen, das Onboarding geht auch ohne
-- [ ] Beim Speichern wird er geprüft. Falscher Schlüssel, fehlendes Internet und fehlende Abrechnung haben je eine eigene Meldung
-- [ ] Er liegt verschlüsselt im Android Keystore. Ein Test zeigt, dass er in Backup, Export und Protokoll nicht vorkommt
-- [ ] Unter 18 erscheint die Funktion nirgends
+- [x] Schlüssel lässt sich am Ende des Onboardings und in den Einstellungen eingeben, ändern und löschen, das Onboarding geht auch ohne
+- [x] Beim Speichern wird er geprüft. Falscher Schlüssel, fehlendes Internet und fehlende Abrechnung haben je eine eigene Meldung
+- [x] Er liegt verschlüsselt im Android Keystore. Ein Test zeigt, dass er in Backup, Export und Protokoll nicht vorkommt
+- [x] Unter 18 erscheint die Funktion nirgends
 - **Prüfen:** Schlüssel auf dem Handy eingeben, App neu starten, löschen. Der Schlüssel wird nie in den Chat oder ins Repo kopiert
 - **Braucht:** 4, 16 · **Umfang:** M
 - **Dateien:** `ai/KeyStore.kt`, `ai/GeminiClient.kt`, `ai/KeyScreen.kt`, `onboarding/OnboardingScreen.kt`
 
 ### [ ] Aufgabe 37: Essensfoto direkt schätzen
-- [ ] Foto aufnehmen oder auswählen, nach der Antwort stehen Lebensmittel mit Menge und Nährwerten da
-- [ ] Jeder Wert ist änderbar, eingetragen wird erst nach Bestätigung und mit der Markierung „Schätzung“
-- [ ] Das Foto geht verkleinert und ohne Aufnahmeort an Google, sonst nur der Satz dazu
-- [ ] Tests für gute, kaputte und leere Antwort, falschen Schlüssel, erreichtes Limit und kein Internet. Jeder Fehler führt zur Handeingabe
+- [x] Foto aufnehmen oder auswählen, nach der Antwort stehen Lebensmittel mit Menge und Nährwerten da
+- [x] Jeder Wert ist änderbar, eingetragen wird erst nach Bestätigung und mit der Markierung „Schätzung“
+- [x] Das Foto geht verkleinert und ohne Aufnahmeort an Google, sonst nur der Satz dazu
+- [x] Tests für gute, kaputte und leere Antwort, falschen Schlüssel, erreichtes Limit und kein Internet. Jeder Fehler führt zur Handeingabe
 - **Prüfen:** zehn Teller schätzen, drei davon vorher abwiegen, Abweichung und Kosten pro Foto in ADR 0005 notieren
 - **Braucht:** 18, 20, 36 · **Umfang:** M
-- **Dateien:** `ai/GeminiClient.kt`, `nutrition/PhotoEstimateScreen.kt`, `domain/nutrition/FoodEstimate.kt`
+- **Dateien:** `ai/GeminiClient.kt`, `nutrition/PhotoEstimateScreen.kt`, `domain/food/FoodEstimate.kt`
 
 ### [ ] Checkpoint F: Version 0.2
 - [ ] Ein ganzer Tag Essen eingetragen

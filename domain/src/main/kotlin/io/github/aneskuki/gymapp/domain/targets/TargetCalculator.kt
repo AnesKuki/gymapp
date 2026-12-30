@@ -26,8 +26,7 @@ fun dailyTargets(profile: Profile, currentYear: Int): DailyTargets {
 
     val resting = 10 * weightKg + 6.25 * requireNotNull(profile.heightCm) - 5 * age + requireNotNull(profile.sex).restingOffset
     val activityFactor = activityFactor(requireNotNull(profile.trainingDays))
-    // Wer dieses Jahr erst 18 wird, kann noch 17 sein.
-    val goalPercent = if (age <= 18) goal.kcalPercent.coerceAtLeast(0) else goal.kcalPercent
+    val goalPercent = if (profile.isAdult(currentYear)) goal.kcalPercent else goal.kcalPercent.coerceAtLeast(0)
     val proteinWeightKg = minOf(weightKg, requireNotNull(profile.targetWeightKg))
 
     val kcal = (resting * activityFactor * (100 + goalPercent) / 100).roundToInt()

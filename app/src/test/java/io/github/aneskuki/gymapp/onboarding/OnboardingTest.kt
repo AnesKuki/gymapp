@@ -36,6 +36,7 @@ import io.github.aneskuki.gymapp.sampleProfile
 import io.github.aneskuki.gymapp.waitFor
 import io.github.aneskuki.gymapp.waitForText
 import io.github.aneskuki.gymapp.waitUntilSaved
+import java.time.Year
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -199,6 +200,28 @@ class OnboardingTest {
 
             compose.onNodeWithText("6 von 6").assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun `the Google key is offered at the end, but only to adults`() {
+        fun openTargets(birthYear: Int, check: () -> Unit) {
+            runBlocking { profileDao.save(SavedProfile(sampleProfile.copy(birthYear = birthYear), OnboardingStep.SLEEP)) }
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.waitForText("6 von 6")
+                tap("Weiter")
+                compose.onNodeWithText("Deine Tagesziele").assertIsDisplayed()
+                check()
+            }
+        }
+        compose.activityRule.scenario.close()
+        openTargets(1996) {
+            pick("Schlüssel eingeben")
+            compose.waitForText("Prüfen und speichern")
+            compose.onNodeWithContentDescription("Zurück").performClick()
+            compose.waitForText("Schlüssel eingeben")
+            compose.onNodeWithText("Fertig").assertIsDisplayed()
+        }
+        openTargets(Year.now().value - 17) { compose.onNodeWithText("Schlüssel eingeben").assertDoesNotExist() }
     }
 
     /** Sonst liegt beim Scrollen die Uhrzeit des Handys über dem Text. */

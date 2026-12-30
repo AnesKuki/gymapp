@@ -11,6 +11,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.ai.KeyScreen
+import io.github.aneskuki.gymapp.ai.KeyViewModel
 import io.github.aneskuki.gymapp.backup.BackupScreen
 import io.github.aneskuki.gymapp.domain.profile.Answer
 import io.github.aneskuki.gymapp.domain.profile.Complaint
@@ -72,19 +75,33 @@ private val OnboardingStep.title
  * Wer schon ein Backup hat, kommt vom ersten Schritt aus direkt dorthin.
  */
 @Composable
-fun OnboardingScreen(step: OnboardingStep, profile: Profile, onChange: (Profile) -> Unit, onOpen: (OnboardingStep?) -> Unit, onRestored: () -> Unit) {
+fun OnboardingScreen(step: OnboardingStep, profile: Profile, key: KeyViewModel, onChange: (Profile) -> Unit, onOpen: (OnboardingStep?) -> Unit, onRestored: () -> Unit) {
     val steps = OnboardingStep.entries
     val previous = steps.getOrNull(step.ordinal - 1)
     var showTargets by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = previous != null) { if (showTargets) showTargets = false else onOpen(previous) }
+    var isAddingKey by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = previous != null) { if (isAddingKey) isAddingKey = false else if (showTargets) showTargets = false else onOpen(previous) }
 
     var isRestoring by rememberSaveable { mutableStateOf(false) }
-    val page = if (isRestoring) steps.size + 1 else if (showTargets) steps.size else step.ordinal
+    val page = when {
+        isRestoring -> steps.size + 1
+        isAddingKey -> steps.size + 2
+        showTargets -> steps.size
+        else -> step.ordinal
+    }
     AnimatedContent(page, transitionSpec = { pageChange(forward = targetState > initialState, zIndex = targetState.toFloat()) }) { shown ->
-        if (shown > steps.size) {
+        if (shown == steps.size + 2) {
+            KeyScreen(key, onSaved = { isAddingKey = false }, onBack = { isAddingKey = false })
+        } else if (shown == steps.size + 1) {
             BackupScreen(canSave = false, onRestored = onRestored, onBack = { isRestoring = false })
         } else if (shown == steps.size) {
-            OnboardingTargetsScreen(profile, onBack = { showTargets = false }, onDone = { onOpen(null) })
+            OnboardingTargetsScreen(
+                profile = profile,
+                hasKey = !key.lastFour.collectAsState().value.isNullOrEmpty(),
+                onOpenKey = if (profile.isAdult(Year.now().value)) ({ isAddingKey = true }) else null,
+                onBack = { showTargets = false },
+                onDone = { onOpen(null) },
+            )
         } else {
             StepPage(steps[shown], profile, onChange, onOpen, onFinish = { showTargets = true }, onRestore = { isRestoring = true })
         }

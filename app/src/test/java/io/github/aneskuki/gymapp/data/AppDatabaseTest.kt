@@ -9,6 +9,7 @@ import io.github.aneskuki.gymapp.domain.exercise.Gear
 import io.github.aneskuki.gymapp.domain.exercise.Movement
 import io.github.aneskuki.gymapp.domain.food.MealTime
 import io.github.aneskuki.gymapp.domain.food.Nutrients
+import io.github.aneskuki.gymapp.domain.food.Serving
 import io.github.aneskuki.gymapp.domain.gym.Device
 import io.github.aneskuki.gymapp.domain.gym.SeatSettings
 import io.github.aneskuki.gymapp.domain.gym.WeightSteps
@@ -173,8 +174,65 @@ class AppDatabaseTest {
         database.close()
     }
 
+    @Test
+    fun `an update from version 7 keeps the diary and adds meals`() = runBlocking {
+        createOld("meals.db", version = 7) { old ->
+            val eaten = ContentValues().apply {
+                put("id", "a")
+                put("day", LocalDate.of(2026, 3, 2).toEpochDay())
+                put("meal", "LUNCH")
+                put("foodId", "F503100")
+                put("name", "Banane")
+                put("kcal", 79.0)
+                put("protein", 1.3)
+                put("carbs", 15.9)
+                put("fat", .4)
+                put("portionGrams", 120.0)
+                put("grams", 60.0)
+                put("isPortions", 1)
+                put("addedAt", 5)
+            }
+            old.insertOrThrow("food_entry", null, eaten)
+        }
+
+        val database = Room.databaseBuilder(context, AppDatabase::class.java, "meals.db").build()
+        assertEquals(listOf(entry("a")), database.foodDao().all())
+        val meal = MealWithIngredients(MealRow("m", "Overnight Oats"), listOf(IngredientRow("i", "m", 0, SavedServing(banana()))))
+        database.foodDao().save(meal)
+        assertEquals(listOf(meal), database.foodDao().meals().first())
+        database.close()
+    }
+
+    private fun banana(foodId: String = "F503100") = Serving(foodId, "Banane", Nutrients(79.0, 1.3, 15.9, .4), 120.0, 60.0, isPortions = true)
+
     private fun entry(id: String, day: Long = 0, foodId: String = "F503100", at: Long = 5) =
-        FoodEntry(id, LocalDate.of(2026, 3, 2).plusDays(day), MealTime.LUNCH, foodId, "Banane", Nutrients(79.0, 1.3, 15.9, .4), 120.0, 60.0, isPortions = true, Instant.ofEpochMilli(at))
+        FoodEntry(id, LocalDate.of(2026, 3, 2).plusDays(day), MealTime.LUNCH, banana(foodId), Instant.ofEpochMilli(at))
+
+    @Test
+    fun `new values reach meals but not what was already eaten, and deleting forgets the favorite`() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        val dao = database.foodDao()
+        val bar = OwnFood("bar", "Riegel", Nutrients(400.0, 20.0, 40.0, 15.0), 50.0)
+        val serving = Serving("bar", bar.name, bar.per100, 50.0, 100.0, isPortions = true)
+        dao.save(bar)
+        dao.saveFavorite(FavoriteFood("bar"))
+        dao.save(MealWithIngredients(MealRow("m", "Snack"), listOf(IngredientRow("i", "m", 0, SavedServing(serving)), IngredientRow("j", "m", 1, SavedServing(banana())))))
+        dao.save(FoodEntry("e", LocalDate.of(2026, 3, 2), MealTime.SNACK, serving, Instant.ofEpochMilli(5)))
+
+        val better = bar.copy(name = "Proteinriegel", per100 = Nutrients(380.0, 30.0, 35.0, 12.0), portionGrams = 45.0)
+        dao.save(better)
+        val ingredients = dao.meals().first().single().ingredients.associate { it.id to it.saved.toServing() }
+        assertEquals(serving.copy(name = "Proteinriegel", per100 = better.per100, portionGrams = 45.0), ingredients["i"])
+        assertEquals(banana(), ingredients["j"])
+        assertEquals(serving, dao.all().single().serving)
+
+        dao.deleteOwnFood("bar")
+        assertEquals(emptyList<Any>(), dao.ownFoods().first() + dao.favorites().first())
+        assertEquals(2, dao.meals().first().single().ingredients.size)
+        dao.deleteMeal("m")
+        assertEquals(emptyList<MealWithIngredients>(), dao.meals().first())
+        database.close()
+    }
 
     @Test
     fun `food belongs to its day, and the latest list has each food once`() = runBlocking {
@@ -187,8 +245,9 @@ class AppDatabaseTest {
 
         assertEquals(listOf(first), dao.on(first.day).first())
         assertEquals(listOf(other, again), dao.on(again.day).first())
+        dao.save(entry("d", day = 2, foodId = "estimate:1", at = 11).copy(isEstimate = true))
         assertEquals(listOf(again, other), dao.latest().first())
-        assertEquals(47.4, first.nutrients.kcal, .001)
+        assertEquals(47.4, first.serving.nutrients.kcal, .001)
         database.close()
     }
 

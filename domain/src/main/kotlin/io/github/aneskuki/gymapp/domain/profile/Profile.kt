@@ -64,6 +64,9 @@ data class Profile(
         }
     }
 
+    /** Bekannt ist nur das Geburtsjahr. Wer dieses Jahr erst 18 wird, kann noch 17 sein und zählt deshalb nicht dazu. */
+    fun isAdult(currentYear: Int) = birthYear != null && currentYear - birthYear > 18
+
     /** Schlägt die üblichen Geräte des Orts vor, solange niemand sie von Hand geändert hat. */
     fun withPlace(newPlace: TrainingPlace): Profile {
         val untouched = equipment == (place?.usualEquipment ?: emptySet<Equipment>())

@@ -27,12 +27,12 @@ val sampleProfile = Profile(
 val profileDao get() = ApplicationProvider.getApplicationContext<GymApplication>().database.profileDao()
 
 /** Die App startet, als wäre das Onboarding schon erledigt. */
-class FinishedOnboarding : ExternalResource() {
-    override fun before() = runBlocking { profileDao.save(SavedProfile(sampleProfile, openStep = null)) }
+class FinishedOnboarding(private val profile: Profile = sampleProfile) : ExternalResource() {
+    override fun before() = runBlocking { profileDao.save(SavedProfile(profile, openStep = null)) }
 }
 
 /** Die Datenbank lädt im Hintergrund, darauf wartet Compose nicht von allein. */
-fun ComposeTestRule.waitForText(text: String) = waitFor { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+fun ComposeTestRule.waitForText(text: String, substring: Boolean = false) = waitFor { onAllNodes(hasText(text, substring)).fetchSemanticsNodes().isNotEmpty() }
 
 fun ComposeTestRule.waitUntilSaved(expected: SavedProfile) = waitFor { runBlocking { profileDao.load() } == expected }
 

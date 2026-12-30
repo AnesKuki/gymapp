@@ -31,6 +31,7 @@ import io.github.aneskuki.gymapp.domain.targets.DailyTargets
 import io.github.aneskuki.gymapp.domain.targets.dailyTargets
 import io.github.aneskuki.gymapp.ui.FormPage
 import io.github.aneskuki.gymapp.ui.MainButton
+import io.github.aneskuki.gymapp.ui.SecondButton
 import io.github.aneskuki.gymapp.ui.SectionTitle
 import io.github.aneskuki.gymapp.ui.SmallText
 import io.github.aneskuki.gymapp.ui.SubPage
@@ -41,9 +42,9 @@ import io.github.aneskuki.gymapp.ui.theme.Photo
 import kotlin.math.absoluteValue
 import java.time.Year
 
-/** Das Ergebnis des Onboardings. */
+/** Das Ergebnis des Onboardings. Mit [onOpenKey] steht darunter noch das freiwillige Angebot für einen Google-Schlüssel, [hasKey] heißt: schon erledigt. */
 @Composable
-fun OnboardingTargetsScreen(profile: Profile, onBack: () -> Unit, onDone: () -> Unit) {
+fun OnboardingTargetsScreen(profile: Profile, hasKey: Boolean, onOpenKey: (() -> Unit)?, onBack: () -> Unit, onDone: () -> Unit) {
     val haptics = LocalHapticFeedback.current
     FormPage(
         title = stringResource(R.string.targets_title),
@@ -56,6 +57,11 @@ fun OnboardingTargetsScreen(profile: Profile, onBack: () -> Unit, onDone: () -> 
         },
     ) {
         TargetsContent(profile)
+        if (onOpenKey != null) {
+            SectionTitle(stringResource(R.string.key_offer))
+            SmallText(stringResource(if (hasKey) R.string.key_offer_done else R.string.key_offer_note))
+            if (!hasKey) SecondButton(stringResource(R.string.key_offer_button), onOpenKey, Modifier.padding(top = 8.dp))
+        }
     }
 }
 

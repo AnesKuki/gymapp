@@ -93,6 +93,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
@@ -542,11 +543,11 @@ fun NumberField(
 
 /** Feld für einen kurzen Namen. */
 @Composable
-fun NameField(label: String, text: String, onChange: (String) -> Unit, error: String? = null, scrollKey: Any? = null) {
+fun NameField(label: String, text: String, onChange: (String) -> Unit, error: String? = null, scrollKey: Any? = null, maxLength: Int = 60) {
     InputField(
         label = label,
         text = text,
-        onChange = { onChange(it.take(60)) },
+        onChange = { onChange(it.take(maxLength)) },
         keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
         error = error,
         scrollKey = scrollKey,
@@ -566,6 +567,18 @@ fun SearchField(label: String, text: String, onChange: (String) -> Unit) {
         }
     }
 }
+
+/** Zeigt nur Punkte, und die Tastatur merkt sich nichts davon. */
+@Composable
+fun SecretField(label: String, text: String, onChange: (String) -> Unit, error: String? = null, scrollKey: Any? = null) = InputField(
+    label = label,
+    text = text,
+    onChange = onChange,
+    keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+    transformation = PasswordVisualTransformation(),
+    error = error,
+    scrollKey = scrollKey,
+)
 
 @Composable
 private fun InputField(
