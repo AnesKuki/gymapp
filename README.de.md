@@ -2,6 +2,10 @@
 
 *[English](README.md)*
 
+![Gym auf drei Handys: nächstes Training, laufendes Training, Kalender mit Graph](docs/images/hero-de.jpg)
+
+*Screenshots der englischen Fassung mit erfundenen Daten.*
+
 Trainings-App für Android, auf Deutsch und Englisch. Ohne Konto, ohne Werbung, alle Daten bleiben auf deinem Handy.
 
 - **Planvorschlag** nach Ziel, Erfahrung, Trainingstagen, Geräten und Beschwerden, oder eigene Pläne und Workouts

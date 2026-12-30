@@ -2,6 +2,8 @@
 
 *[Deutsch](README.de.md)*
 
+![Gym on three phones: next workout, workout in progress, calendar with chart](docs/images/hero-en.jpg)
+
 A workout app for Android, in English and German. No account, no ads, and all your data stays on your phone.
 
 - **Suggested plan** based on your goal, experience, training days, equipment and complaints, or your own plans and workouts
