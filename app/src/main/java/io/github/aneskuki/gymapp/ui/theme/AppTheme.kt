@@ -57,7 +57,7 @@ interface AppTheme {
 sealed interface Scene
 
 /** Ein Bild. Welches das ist, entscheidet das Theme. */
-enum class Photo : Scene { TODAY, TRAINING, FOOD, PROGRESS, GYMS, SETTINGS, BACKUP, START, DONE }
+enum class Photo : Scene { TODAY, TRAINING, FOOD, PROGRESS, GYMS, SETTINGS, BACKUP, START, DONE, TARGETS, PICK }
 
 /** Ein Körper, dessen Muskeln warm werden: [hot] trainiert die Übung, [warm] hilft mit. */
 data class Body(val hot: Set<Muscle>, val warm: Set<Muscle> = emptySet()) : Scene

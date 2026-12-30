@@ -130,6 +130,8 @@ object Waermebild : AppTheme {
             Photo.BACKUP -> R.drawable.motif_backup
             Photo.START -> R.drawable.motif_start
             Photo.DONE -> R.drawable.motif_done
+            Photo.TARGETS -> R.drawable.motif_targets
+            Photo.PICK -> R.drawable.motif_pick
         }
 
     /** Wo der Ausschnitt für eine Unterseite beginnt, als Anteil der Bildhöhe. */
@@ -143,6 +145,8 @@ object Waermebild : AppTheme {
             Photo.BACKUP -> .19f
             Photo.START -> .06f
             Photo.DONE -> .06f
+            Photo.TARGETS -> .14f
+            Photo.PICK -> .06f
         }
 
     @Composable

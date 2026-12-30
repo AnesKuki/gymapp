@@ -62,7 +62,7 @@ fun OnboardingTargetsScreen(profile: Profile, onBack: () -> Unit, onDone: () -> 
 /** Dieselben Zahlen später, aus dem Profil heraus. */
 @Composable
 fun TargetsScreen(profile: Profile, onBack: () -> Unit) {
-    SubPage(stringResource(R.string.targets_title), onBack, Photo.FOOD) { TargetsContent(profile) }
+    SubPage(stringResource(R.string.targets_title), onBack, Photo.TARGETS) { TargetsContent(profile) }
 }
 
 @Composable

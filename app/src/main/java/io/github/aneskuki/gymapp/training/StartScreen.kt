@@ -237,7 +237,7 @@ fun WorkoutPickScreen(plans: List<Plan>, workouts: List<Workout>, catalog: Exerc
     FormPage(
         title = stringResource(R.string.training_which),
         onBack = onBack,
-        scene = Photo.TRAINING,
+        scene = Photo.PICK,
         buttons = { MainButton(stringResource(R.string.training_free)) { onPick(null) } },
     ) {
         if (catalog == null) {
