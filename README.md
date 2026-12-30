@@ -4,6 +4,8 @@
 
 ![Gym on three phones: next workout, workout in progress, calendar with chart](docs/images/hero-en.jpg)
 
+*Screenshots with made-up data.*
+
 A workout app for Android, in English and German. No account, no ads, and all your data stays on your phone.
 
 - **Suggested plan** based on your goal, experience, training days, equipment and complaints, or your own plans and workouts
@@ -11,14 +13,6 @@ A workout app for Android, in English and German. No account, no ads, and all yo
 - **Several gyms**, each with its own equipment, weight steps and seat settings
 - **History** with a calendar, charts, records and suggestions for when to add weight
 - **Backup** to a file, for example when you change phones
-
-<p>
-  <img src="docs/images/today.jpg" width="32%" alt="Today: the next workout">
-  <img src="docs/images/workout.jpg" width="32%" alt="Workout with a suggestion to add weight">
-  <img src="docs/images/calendar.jpg" width="32%" alt="Calendar with all workouts and a chart">
-</p>
-
-*Screenshots with made-up data.*
 
 The app isn't finished yet: food, reports and syncing with Samsung Health are still to come.
 
