@@ -178,6 +178,48 @@ Ganzkörper bei 2-3 Tagen, Ober-/Unterkörper bei 4, Push/Pull/Beine gemischt be
 
 ---
 
+## Umbau: Onboarding
+
+Entwurf aller Seiten, Regeln und Bilderliste in [onboarding.md](onboarding.md). Nicht gleichzeitig mit Aufgaben, die `ui/Form.kt` ändern, am besten vor 32 und 36.
+
+### [ ] Aufgabe 38: Körper zum Antippen
+Willkommen, Schwerpunkte und Beschwerden am Körper. Braucht keine neuen Bilder.
+- [ ] Alle sieben Schwerpunkte und vier Beschwerden lassen sich am Körper und über ihren Namen wählen, beides zeigt immer dasselbe
+- [ ] Der Körper dreht sich per Wischen und Knopf, bei Rücken und Po über den Namen von selbst
+- [ ] Beschwerden sind auf einen Blick von Schwerpunkten zu unterscheiden
+- [ ] Der Körper wird mit jedem Schritt wärmer. Ohne Animationen steht der Stand sofort da
+- [ ] Ein angefangenes Onboarding aus der alten Version geht ohne Fehler weiter
+- **Prüfen:** auf kleinem Bildschirm, mit doppelter Schrift und mit TalkBack jeden Bereich wählen
+- **Braucht:** 4 · **Umfang:** M
+- **Dateien:** `ui/BodyPicker.kt`, `ui/BodyPicture.kt`, `onboarding/OnboardingScreen.kt`, `domain/profile/Profile.kt`
+
+### [ ] Aufgabe 39: Ziel und Geräte als Bilder
+- [ ] Die vier Ziele sind Bildstreifen, der gewählte wächst und zeigt seine Erklärung
+- [ ] Geräte sind Kacheln, die je nach Ort an- und ausgehen und einzeln schaltbar bleiben
+- [ ] Die Tagesziele am Ende haben ein Bild, die Zahlen zählen hoch
+- [ ] Herkunft der neuen Bilder steht in `NOTICE.md`
+- **Prüfen:** neben die Startseite halten: gleicher Stil, Text überall lesbar
+- **Braucht:** 38, neun Bilder · **Umfang:** M
+- **Dateien:** `ui/PictureChoice.kt`, `ui/theme/Waermebild.kt`, `onboarding/OnboardingScreen.kt`, `onboarding/TargetsScreen.kt`
+
+### [ ] Aufgabe 40: Ziehen statt Tippen
+Messlatte für die Größe, Maßband für Gewicht und Ziel, Ring für die Dauer, Bogen für den Schlaf.
+- [ ] Jeder Wert lässt sich ziehen, mit Ruck bei jedem Schritt, und durch Tippen auf die Zahl genau eingeben
+- [ ] Startwerte zählen erst nach einer Berührung, Grenzen und Hinweise bleiben wie bisher
+- [ ] Die Seiten in den Einstellungen nutzen dieselben Bausteine
+- **Prüfen:** 120 und 230 cm sowie 30 und 300 kg einstellen, Zeit für das ganze Onboarding vorher und nachher messen
+- **Braucht:** 38 · **Umfang:** M
+- **Dateien:** `ui/Ruler.kt`, `ui/Dial.kt`, `onboarding/OnboardingScreen.kt`
+
+### [ ] Aufgabe 41: Weiblicher Körper (freiwillig)
+- [ ] Bei „Weiblich“ zeigt die ganze App den weiblichen Körper, bei „Divers oder keine Angabe“ ist er wählbar
+- [ ] Alle Muskeln glühen an der richtigen Stelle
+- **Prüfen:** jeden Muskel an beiden Körpern ansehen
+- **Braucht:** 38, zwei Bilder · **Umfang:** M
+- **Dateien:** `ui/BodyPicture.kt`, `ui/BodyPicker.kt`
+
+---
+
 ## Phase 2: Ernährung
 
 ### [ ] Aufgabe 18: Tagebuch mit BLS-Suche

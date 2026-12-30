@@ -100,7 +100,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 - Ein Wechsel wirkt sofort, ohne Neustart, und ändert keine Daten. Die Wahl ist im Backup enthalten.
 - In allen Themes sitzen Knöpfe, Werte und Abläufe an derselben Stelle. Es wechseln nur Farben, Schrift, Formen, Motiv, Fortschrittsbalken und die Darstellung des Pausentimers.
 - Kleine Schrift hat in jedem Theme mindestens 4,5:1 Kontrast, große mindestens 3:1. Große Systemschrift schneidet nichts ab, bei reduzierten Animationen steht das Motiv still.
-- Jeder Tab ist ein großes Motiv mit senkrechtem Titel, jede Unterseite beginnt mit einem Bild. Wo es um Übungen geht, ist das ein Körper, auf dem die trainierten Muskeln glühen. Das Onboarding und die Seiten zum Ändern des Profils bleiben schlicht.
+- Jeder Tab ist ein großes Motiv mit senkrechtem Titel, jede Unterseite beginnt mit einem Bild. Wo es um Übungen geht, ist das ein Körper, auf dem die trainierten Muskeln glühen. Im Onboarding und beim Ändern des Profils wählt man an Bildern, am Körper und durch Ziehen aus, Textfelder sind nur der genaue Weg daneben.
 - Die Wireframes legen fest, was wo sitzt, nicht wie es aussieht.
 - Das Widget übernimmt die Farben des gewählten Themes.
 - Schriften und Bilder liegen in der App, ohne Nachladen. Ihre Lizenzen und Herkunft stehen in `NOTICE.md`.
