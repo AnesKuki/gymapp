@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -29,6 +30,7 @@ import io.github.aneskuki.gymapp.ui.Motion
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import java.time.Instant
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
@@ -37,7 +39,8 @@ data class ChartPoint(val at: Instant, val value: Double)
 
 /**
  * Eine Kurve über die Zeit, für die dunkle Tafel. Sie wird nach rechts immer heißer, der Punkt [selected] glüht. Mit
- * [onSelect] wählt ein Tipp oder ein Wisch den nächsten Punkt. Rechts stehen die Werte der Linien.
+ * [onSelect] wählt ein Tipp oder ein Wisch den nächsten Punkt. Rechts stehen die Werte der Linien. Mit [trend], einem
+ * Schnitt zu jedem Punkt, ist dieser die Kurve, und die Werte selbst sind nur noch Punkte.
  */
 @Composable
 fun LineChart(
@@ -46,6 +49,7 @@ fun LineChart(
     label: @Composable (Double) -> String,
     description: String,
     modifier: Modifier = Modifier,
+    trend: List<Double>? = null,
     onSelect: ((Int) -> Unit)? = null,
 ) {
     val theme = AppTheme.current
@@ -62,26 +66,17 @@ fun LineChart(
     val start = points.first().at.epochSecond
     val span = points.last().at.epochSecond - start
     fun x(point: ChartPoint, width: Float) = (width - gutter) * if (span == 0L) 1f else (point.at.epochSecond - start) / span.toFloat()
-    val touch = if (onSelect == null) {
-        Modifier
-    } else {
-        Modifier.pointerInput(points) {
-            fun select(at: Offset) = onSelect(points.indices.minBy { abs(x(points[it], size.width.toFloat()) - at.x) })
-            detectTapGestures { select(it) }
-        }.pointerInput(points) {
-            detectHorizontalDragGestures { change, _ -> onSelect(points.indices.minBy { abs(x(points[it], size.width.toFloat()) - change.position.x) }) }
-        }
-    }
 
-    Canvas(modifier.then(touch).semantics { contentDescription = description }) {
+    Canvas(modifier.selectNearest(points, onSelect, ::x).semantics { contentDescription = description }) {
         // Oben bleibt Platz für das Glühen, unten für die Beschriftung der letzten Linie.
         val top = 8.dp.toPx()
         val bottom = size.height - labels.last().size.height
         fun y(value: Double) = bottom - ((value - lines.first()) / (lines.last() - lines.first())).toFloat() * (bottom - top)
+        val every = labelEvery(labels.first().size.height, y(lines[0]) - y(lines[1]))
         lines.forEachIndexed { place, value ->
             drawLine(ink.copy(alpha = .2f), Offset(0f, y(value)), Offset(size.width, y(value)), 1.dp.toPx())
             // Über der obersten Linie ist nichts mehr, ihre Zahl fehlt deshalb.
-            if (place < lines.lastIndex) drawText(labels[place], topLeft = Offset(size.width - labels[place].size.width, y(value) + 2.dp.toPx()))
+            if (place < lines.lastIndex && place % every == 0) drawText(labels[place], topLeft = Offset(size.width - labels[place].size.width, y(value) + 2.dp.toPx()))
         }
 
         val places = points.map { Offset(x(it, size.width), y(it.value)) }
@@ -91,18 +86,31 @@ fun LineChart(
             drawCircle(Brush.radialGradient(listOf(ember.copy(alpha = .55f), ember.copy(alpha = 0f)), chosen, EndGlow.toPx()), EndGlow.toPx(), chosen)
             drawLine(ink.copy(alpha = .35f), Offset(chosen.x, top), Offset(chosen.x, bottom), 1.dp.toPx())
             val path = Path().apply {
-                moveTo(places.first().x, places.first().y)
-                places.drop(1).forEach { lineTo(it.x, it.y) }
+                val curve = trend?.zip(places) { value, place -> Offset(place.x, y(value)) } ?: places
+                moveTo(curve.first().x, curve.first().y)
+                curve.drop(1).forEach { lineTo(it.x, it.y) }
             }
             if (places.size > 1) drawPath(path, Brush.horizontalGradient(listOf(theme.colors.stone, ember), 0f, end.coerceAtLeast(1f)), style = Stroke(2.5.dp.toPx(), join = StrokeJoin.Round))
             // Bei vielen Trainings wären die Punkte nur noch ein Strich.
-            if (places.size <= 24) places.forEach { square(it, 6.dp.toPx(), Brush.verticalGradient(listOf(ink, ink))) }
-            square(chosen, 11.dp.toPx(), Brush.verticalGradient(listOf(ember, ember)))
+            if (places.size <= 24) places.forEach { square(it, 6.dp.toPx(), SolidColor(ink)) } else if (trend != null) places.forEach { square(it, 3.dp.toPx(), SolidColor(ink.copy(alpha = .55f))) }
+            square(chosen, 11.dp.toPx(), SolidColor(ember))
         }
     }
 }
 
-private val EndGlow = 44.dp
+internal val EndGlow = 44.dp
+
+/** Stehen die Linien enger als ihre Zahlen hoch sind, bekommt nur jede zweite, dritte und so weiter eine. */
+internal fun labelEvery(labelHeight: Int, lineDistance: Float): Int = ceil(labelHeight / lineDistance.coerceAtLeast(1f)).toInt().coerceAtLeast(1)
+
+/** Ein Tipp oder ein Wisch wählt den Punkt, der ihm am nächsten liegt. [x] ist sein Platz auf der Breite. */
+internal fun Modifier.selectNearest(points: List<ChartPoint>, onSelect: ((Int) -> Unit)?, x: (ChartPoint, Float) -> Float): Modifier {
+    if (onSelect == null) return this
+    fun select(at: Offset, width: Int) = onSelect(points.indices.minBy { abs(x(points[it], width.toFloat()) - at.x) })
+    return this
+        .pointerInput(points) { detectTapGestures { select(it, size.width) } }
+        .pointerInput(points) { detectHorizontalDragGestures { change, _ -> select(change.position, size.width) } }
+}
 
 private fun DrawScope.square(center: Offset, side: Float, brush: Brush) = drawRect(brush, center - Offset(side / 2, side / 2), Size(side, side))
 

@@ -27,10 +27,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -54,6 +56,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
@@ -63,11 +66,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -80,9 +85,11 @@ import io.github.aneskuki.gymapp.ai.KeyViewModel
 import io.github.aneskuki.gymapp.backup.BackupScreen
 import io.github.aneskuki.gymapp.calendar.CalendarScreen
 import io.github.aneskuki.gymapp.calendar.DoneTrainingScreen
+import io.github.aneskuki.gymapp.calendar.WatchDayScreen
 import io.github.aneskuki.gymapp.data.Gym
 import io.github.aneskuki.gymapp.data.GymDevice
 import io.github.aneskuki.gymapp.data.GymWithDevices
+import io.github.aneskuki.gymapp.data.HealthValue
 import io.github.aneskuki.gymapp.data.OwnFood
 import io.github.aneskuki.gymapp.data.SavedServing
 import io.github.aneskuki.gymapp.data.TrainedCount
@@ -99,6 +106,9 @@ import io.github.aneskuki.gymapp.domain.food.suggestServing
 import io.github.aneskuki.gymapp.domain.formatClock
 import io.github.aneskuki.gymapp.domain.gym.Device
 import io.github.aneskuki.gymapp.domain.gym.below
+import io.github.aneskuki.gymapp.domain.health.HealthKind
+import io.github.aneskuki.gymapp.domain.health.apartFrom
+import io.github.aneskuki.gymapp.domain.health.isSameAs
 import io.github.aneskuki.gymapp.domain.plan.Plan
 import io.github.aneskuki.gymapp.domain.plan.PlannedExercise
 import io.github.aneskuki.gymapp.domain.plan.SetGoal
@@ -127,6 +137,9 @@ import io.github.aneskuki.gymapp.gyms.GymListScreen
 import io.github.aneskuki.gymapp.gyms.GymScreen
 import io.github.aneskuki.gymapp.gyms.GymsViewModel
 import io.github.aneskuki.gymapp.health.HealthScreen
+import io.github.aneskuki.gymapp.health.HealthViewModel
+import io.github.aneskuki.gymapp.health.TodayNumbers
+import io.github.aneskuki.gymapp.health.WeightScreen
 import io.github.aneskuki.gymapp.nutrition.DiaryScreen
 import io.github.aneskuki.gymapp.nutrition.FoodAmountScreen
 import io.github.aneskuki.gymapp.nutrition.FoodEditScreen
@@ -141,6 +154,7 @@ import io.github.aneskuki.gymapp.nutrition.ProductLookupScreen
 import io.github.aneskuki.gymapp.nutrition.ScanProblem
 import io.github.aneskuki.gymapp.nutrition.ScanResult
 import io.github.aneskuki.gymapp.nutrition.label
+import io.github.aneskuki.gymapp.onboarding.Measured
 import io.github.aneskuki.gymapp.onboarding.OnboardingScreen
 import io.github.aneskuki.gymapp.onboarding.PlanSuggestionScreen
 import io.github.aneskuki.gymapp.onboarding.ProfileEditScreen
@@ -156,7 +170,11 @@ import io.github.aneskuki.gymapp.plans.label
 import io.github.aneskuki.gymapp.progress.ExerciseProgressScreen
 import io.github.aneskuki.gymapp.progress.ProgressPanel
 import io.github.aneskuki.gymapp.progress.TrainedListScreen
+import io.github.aneskuki.gymapp.progress.TrendKinds
+import io.github.aneskuki.gymapp.progress.TrendScreen
+import io.github.aneskuki.gymapp.progress.TrendsScreen
 import io.github.aneskuki.gymapp.progress.label
+import io.github.aneskuki.gymapp.progress.sevenDayAverage
 import io.github.aneskuki.gymapp.settings.ProfileScreen
 import io.github.aneskuki.gymapp.settings.SettingsScreen
 import io.github.aneskuki.gymapp.training.GlowRow
@@ -174,17 +192,19 @@ import io.github.aneskuki.gymapp.training.restLeft
 import io.github.aneskuki.gymapp.ui.PageMargin
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import io.github.aneskuki.gymapp.ui.theme.Photo
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.Year
 import java.util.UUID
+import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 private enum class Tab(val route: String, @param:StringRes val label: Int, @param:StringRes val emptyNote: Int?, val photo: Photo) {
-    TODAY("today", R.string.tab_today, R.string.empty_today, Photo.TODAY),
+    TODAY("today", R.string.tab_today, null, Photo.TODAY),
     TRAINING("training", R.string.tab_training, null, Photo.TRAINING),
     FOOD("food", R.string.tab_food, null, Photo.FOOD),
     PROGRESS("progress", R.string.tab_progress, R.string.empty_progress, Photo.PROGRESS),
@@ -195,6 +215,12 @@ private const val PROFILE_ROUTE = "profile"
 private const val PROFILE_EDIT_ROUTE = "profile_edit/{step}"
 private const val TARGETS_ROUTE = "targets"
 private const val HEALTH_ROUTE = "health"
+private const val TRENDS_ROUTE = "trends"
+private const val TREND_ROUTE = "trends/{kind}"
+
+/** Ohne [day] ein neuer Eintrag, sonst der von Hand an diesem Tag. */
+private const val WEIGHT_ROUTE = "weight?day={day}"
+private const val WATCH_ROUTE = "watch/{day}"
 private const val CLAUDE_EXPORT_ROUTE = "claude_export"
 private const val BACKUP_ROUTE = "backup"
 private const val EXERCISES_ROUTE = "exercises"
@@ -254,7 +280,7 @@ private val RoutesWithoutTabs = setOf(
     PLANS_ROUTE, PLAN_ROUTE, WORKOUT_ROUTE, GOAL_ROUTE, PICK_ROUTE,
     SUGGESTION_ROUTE, START_ROUTE, START_PICK_ROUTE, TRAINING_ROUTE, TRAINING_LIST_ROUTE, SWAP_ROUTE, TRAINING_PICK_ROUTE, SUMMARY_ROUTE,
     DONE_ROUTE, TRAINED_LIST_ROUTE, EXERCISE_PROGRESS_ROUTE, BACKUP_ROUTE, FOOD_SEARCH_ROUTE, FOOD_AMOUNT_ROUTE, FOOD_SCANNED_ROUTE, FOOD_EDIT_ROUTE, FOOD_ENTRY_ROUTE, MEAL_ROUTE, INGREDIENT_ROUTE,
-    FOOD_PHOTO_ROUTE, ESTIMATE_ROUTE, ESTIMATE_VALUES_ROUTE, KEY_ROUTE,
+    FOOD_PHOTO_ROUTE, ESTIMATE_ROUTE, ESTIMATE_VALUES_ROUTE, KEY_ROUTE, TREND_ROUTE, WEIGHT_ROUTE,
 )
 
 private val WorkoutArguments = listOf("plan", "replace").map { navArgument(it) { nullable = true } }
@@ -291,6 +317,18 @@ fun GymApp() {
 
 private enum class Stage { LOADING, ONBOARDING, MAIN }
 
+private fun NavController.openTab(tab: Tab) = navigate(tab.route) {
+    popUpTo(Tab.TODAY.route)
+    launchSingleTop = true
+}
+
+/** Was in den letzten drei Monaten gemessen wurde und die Tagesziele ändern könnte. */
+private fun Map<HealthKind, List<HealthValue>>.measured(): Measured {
+    val recent = mapValues { (_, values) -> values.filter { it.day > LocalDate.now().minusDays(90) } }
+    val weight = recent[HealthKind.WEIGHT]?.ifEmpty { null }?.sevenDayAverage()?.let { (it * 10).roundToInt() / 10.0 }
+    return Measured(weight, recent[HealthKind.RESTING_KCAL]?.lastOrNull()?.value?.roundToInt())
+}
+
 /** Tabs liegen nebeneinander: Die neue Seite kommt aus der Richtung, in der ihr Tab liegt. `null`, wenn eine der Seiten kein Tab ist. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabDirection(): Int? {
     fun position(entry: NavBackStackEntry) = Tab.entries.indexOfFirst { it.route == entry.destination.route }
@@ -325,6 +363,19 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
     // Schon hier geladen, sonst ist der Verlauf beim ersten Öffnen kurz leer.
     val finished = trainings.finished.collectAsState().value
     val foodLog = foods.log.collectAsState().value
+    val health = viewModel { HealthViewModel(application.health) }
+    val healthValues = health.values.collectAsState().value
+    val watchWorkouts = health.workouts.collectAsState().value
+    // Was als eigenes Training zählt, steht nicht noch einmal da.
+    val moved = remember(watchWorkouts, finished) { if (finished == null) null else watchWorkouts?.apartFrom(finished) }
+    val measured = remember(healthValues) { healthValues.orEmpty().measured() }
+
+    // Bei jedem Öffnen und jedem Zurückkommen. Health Connect gibt Daten nur her, solange die App offen ist.
+    LifecycleResumeEffect(health) {
+        health.sync()
+        foods.refreshToday()
+        onPauseOrDispose { }
+    }
 
     // Läuft beim Öffnen der App noch ein Training, geht es genau dort weiter.
     var isOpened by rememberSaveable { mutableStateOf(false) }
@@ -338,6 +389,9 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
     fun NavBackStackEntry.isCurrent() = id == navController.currentBackStackEntry?.id
     fun NavBackStackEntry.open(route: String) {
         if (isCurrent()) navController.navigate(route) { launchSingleTop = true }
+    }
+    fun NavBackStackEntry.openTab(tab: Tab) {
+        if (isCurrent()) navController.openTab(tab)
     }
     fun NavBackStackEntry.goBack() {
         if (isCurrent()) navController.popBackStack()
@@ -353,6 +407,8 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
         if (isCurrent()) navController.navigate(route) { popUpTo(destination.id) { inclusive = true } }
     }
     fun NavBackStackEntry.openProgress(exerciseId: String) = open(EXERCISE_PROGRESS_ROUTE.replace("{id}", Uri.encode(exerciseId)))
+    fun NavBackStackEntry.openTrend(kind: HealthKind) = open(TREND_ROUTE.replace("{kind}", kind.name))
+    fun NavBackStackEntry.openWatchDay(day: LocalDate) = open(WATCH_ROUTE.replace("{day}", "$day"))
     fun NavBackStackEntry.openDone(trainingId: String) = open(DONE_ROUTE.replace("{id}", trainingId))
 
     Column(Modifier.fillMaxSize()) {
@@ -369,19 +425,23 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                 composable(tab.route) { entry ->
                     val openSettings = { entry.open(SETTINGS_ROUTE) }
                     if (tab == Tab.PROGRESS) {
-                        if (finished == null) return@composable
-                        if (finished.isNotEmpty()) {
+                        if (finished == null || moved == null || healthValues == null) return@composable
+                        val trends = TrendKinds.count { it in healthValues }
+                        if (finished.isNotEmpty() || moved.isNotEmpty() || trends > 0) {
                             CalendarScreen(
                                 trainings = finished,
+                                moved = moved,
                                 goal = profile.trainingDays ?: 1,
                                 planned = plans.plans.collectAsState().value?.find { it.isActive }?.days.orEmpty().mapNotNullTo(mutableSetOf()) { it.weekday },
                                 onOpen = { entry.openDone(it.id) },
+                                onOpenMoved = { entry.openWatchDay(it) },
                                 onOpenSettings = openSettings,
                             ) {
                                 val trained = trainings.trained.collectAsState().value ?: return@CalendarScreen
                                 val catalog = exercises.catalog.collectAsState().value ?: return@CalendarScreen
                                 LatestProgress(trained, catalog, trainings) { entry.openProgress(it) }
-                                LinkRow(stringResource(R.string.exercises), { entry.open(TRAINED_LIST_ROUTE) }, count = trained.size)
+                                if (trained.isNotEmpty()) LinkRow(stringResource(R.string.exercises), { entry.open(TRAINED_LIST_ROUTE) }, count = trained.size)
+                                if (trends > 0) LinkRow(stringResource(R.string.body_and_sleep), { entry.open(TRENDS_ROUTE) }, count = trends)
                             }
                             return@composable
                         }
@@ -421,6 +481,19 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                         }
                     }
                     TabScreen(tab, openSettings, row) {
+                        if (tab == Tab.TODAY) {
+                            TodayNumbers(
+                                eaten = foods.eatenToday.collectAsState().value,
+                                targets = dailyTargets(profile, Year.now().value),
+                                sleepGoalMinutes = profile.sleepGoalMinutes,
+                                values = healthValues,
+                                sync = health.state.collectAsState().value,
+                                known = health.syncs.collectAsState().value.keys,
+                                onOpenFood = { entry.openTab(Tab.FOOD) },
+                                onOpen = { entry.openTrend(it) },
+                                onConnect = { entry.open(HEALTH_ROUTE) },
+                            )
+                        }
                         if (tab == Tab.TRAINING) {
                             val allPlans = plans.plans.collectAsState().value?.filterNot { it.isDraft }
                             val planCount = plans.workouts.collectAsState().value?.let { workouts -> allPlans?.let { it.size + workouts.size } }
@@ -683,7 +756,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                     onOpenTargets = { entry.open(TARGETS_ROUTE) },
                 )
             }
-            composable(TARGETS_ROUTE) { entry -> TargetsScreen(profile, onBack = { entry.goBack() }) }
+            composable(TARGETS_ROUTE) { entry -> TargetsScreen(profile, measured, onProfileChange, onBack = { entry.goBack() }) }
             composable(PROFILE_EDIT_ROUTE) { entry ->
                 ProfileEditScreen(
                     step = OnboardingStep.valueOf(checkNotNull(entry.arguments?.getString("step"))),
@@ -692,7 +765,56 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                     onBack = { entry.goBack() },
                 )
             }
-            composable(HEALTH_ROUTE) { entry -> HealthScreen(onBack = { entry.goBack() }) }
+            composable(HEALTH_ROUTE) { entry ->
+                HealthScreen(
+                    state = health.state.collectAsState().value,
+                    values = healthValues.orEmpty(),
+                    workouts = watchWorkouts.orEmpty(),
+                    syncs = health.syncs.collectAsState().value,
+                    permissions = health::permissions,
+                    onSync = health::sync,
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(TRENDS_ROUTE) { entry -> TrendsScreen(healthValues ?: return@composable, profile, onOpen = { entry.openTrend(it) }, onBack = { entry.goBack() }) }
+            composable(TREND_ROUTE) { entry ->
+                val kind = HealthKind.valueOf(checkNotNull(entry.arguments?.getString("kind")))
+                TrendScreen(
+                    kind = kind,
+                    values = (healthValues ?: return@composable)[kind].orEmpty(),
+                    profile = profile,
+                    onEdit = { day -> entry.open(if (day == null) WEIGHT_ROUTE.substringBefore('?') else WEIGHT_ROUTE.replace("{day}", "$day")) },
+                    onOpenTargets = if (kind == HealthKind.WEIGHT && measured.suggestions(profile).isNotEmpty()) ({ entry.open(TARGETS_ROUTE) }) else null,
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(WEIGHT_ROUTE, listOf(navArgument("day") { nullable = true })) { entry ->
+                val weights = (healthValues ?: return@composable)[HealthKind.WEIGHT].orEmpty()
+                val day = entry.arguments?.getString("day")?.let(LocalDate::parse)
+                WeightScreen(
+                    day = day ?: LocalDate.now(),
+                    kilograms = (weights.find { it.day == day } ?: weights.lastOrNull())?.value ?: profile.weightKg ?: 80.0,
+                    onSave = { chosen, kilograms ->
+                        if (entry.isCurrent()) {
+                            health.saveWeight(chosen, kilograms)
+                            entry.goBack()
+                        }
+                    },
+                    onDelete = day?.let {
+                        {
+                            if (entry.isCurrent()) {
+                                health.deleteWeight(it)
+                                entry.goBack()
+                            }
+                        }
+                    },
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(WATCH_ROUTE) { entry ->
+                val day = LocalDate.parse(checkNotNull(entry.arguments?.getString("day")))
+                WatchDayScreen(day, (moved ?: return@composable).filter { it.startedAt.day() == day }, onBack = { entry.goBack() })
+            }
             composable(CLAUDE_EXPORT_ROUTE) { entry -> ClaudeExportScreen(onBack = { entry.goBack() }) }
             composable(EXERCISES_ROUTE) { entry ->
                 ExerciseListScreen(
@@ -1049,7 +1171,11 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                     catalog = exercises.catalog.collectAsState().value ?: return@composable,
                     gymName = gyms.gyms.collectAsState().value?.find { it.gym.id == training.gymId }?.gym?.name,
                     others = trainings.finished.collectAsState().value.orEmpty().filter { it.id != id && it.startedAt.day() == training.startedAt.day() },
+                    watch = remember(watchWorkouts, finished, id) {
+                        finished?.find { it.id == id }?.let { row -> watchWorkouts?.filter { it.isSameAs(row) }?.maxByOrNull { Duration.between(it.startedAt, it.endedAt) } }
+                    },
                     onOpen = { entry.openDone(it.id) },
+                    onOpenMoved = training.startedAt.day().let { day -> if (moved.orEmpty().any { it.startedAt.day() == day }) ({ entry.openWatchDay(day) }) else null },
                     onOpenExercise = { entry.openProgress(it) },
                     onNote = { note -> trainings.change(training) { it.copy(note = note) } },
                     onDelete = {
@@ -1143,12 +1269,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                     onSelect = { tab ->
                         // Erst wenn die Leiste steht, sonst schiebt sie sich beim Speichern unter den tippenden Finger.
                         // Der offene Tab bleibt stehen, sonst lädt er bei jedem Tipp neu und wackelt.
-                        if (!transition.isRunning && tab.route != navController.currentDestination?.route) {
-                            navController.navigate(tab.route) {
-                                popUpTo(Tab.TODAY.route)
-                                launchSingleTop = true
-                            }
-                        }
+                        if (!transition.isRunning && tab.route != navController.currentDestination?.route) navController.openTab(tab)
                     },
                 )
             }
@@ -1271,21 +1392,38 @@ private fun foodTarget(entry: NavBackStackEntry, foods: FoodViewModel): FoodTarg
 private fun newGym(id: String, others: Int) =
     Gym(id, if (others == 0) stringResource(R.string.gym_first) else stringResource(R.string.gym_next, others + 1), isDefault = others == 0)
 
+/** So hoch bleibt das Bild eines Tabs mindestens. Passt der Rest dann nicht mehr auf den Bildschirm, scrollt die Seite. */
+private val SmallestMotif = 200.dp
+
 /** Oben das Bild mit dem Namen des Tabs, darunter glühend [row] und die dunkle Tafel. */
 @Composable
 private fun TabScreen(tab: Tab, onOpenSettings: () -> Unit, row: @Composable () -> Unit, content: @Composable () -> Unit) {
     val theme = AppTheme.current
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f)) {
+    val motif: @Composable () -> Unit = {
+        Box {
             theme.Motif(tab.photo, stringResource(tab.label), Modifier.fillMaxSize())
             SettingsButton(onOpenSettings, Modifier.align(Alignment.TopEnd))
         }
-        row()
-        CompositionLocalProvider(LocalContentColor provides theme.colors.onPanel) {
-            Column(Modifier.fillMaxWidth().background(theme.colors.panel).padding(horizontal = PageMargin, vertical = 8.dp)) {
-                content()
-                if (tab.emptyNote != null) Text(stringResource(tab.emptyNote), Modifier.padding(vertical = 16.dp), LocalContentColor.current, style = theme.type.body)
+    }
+    val rest: @Composable () -> Unit = {
+        Column {
+            row()
+            CompositionLocalProvider(LocalContentColor provides theme.colors.onPanel) {
+                Column(Modifier.fillMaxWidth().background(theme.colors.panel).padding(horizontal = PageMargin, vertical = 8.dp)) {
+                    content()
+                    if (tab.emptyNote != null) Text(stringResource(tab.emptyNote), Modifier.padding(vertical = 16.dp), LocalContentColor.current, style = theme.type.body)
+                }
             }
+        }
+    }
+    // Ohne Federn am Rand: Meist passt alles, dann soll sich nichts bewegen.
+    Layout(listOf(motif, rest), Modifier.fillMaxSize().verticalScroll(rememberScrollState(), overscrollEffect = null)) { (motifs, rests), constraints ->
+        val below = rests.single().measure(constraints.copy(minHeight = 0))
+        // Beim Scrollen ist die Höhe des Bildschirms die kleinste erlaubte.
+        val above = motifs.single().measure(Constraints.fixed(constraints.maxWidth, maxOf(SmallestMotif.roundToPx(), constraints.minHeight - below.height)))
+        layout(constraints.maxWidth, above.height + below.height) {
+            above.place(0, 0)
+            below.place(0, above.height)
         }
     }
 }

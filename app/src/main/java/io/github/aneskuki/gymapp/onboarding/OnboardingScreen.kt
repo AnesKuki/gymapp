@@ -300,7 +300,7 @@ private fun SamsungHealthInfo() {
         return
     }
     Text(stringResource(R.string.samsung_connect_text), style = theme.type.body, color = theme.colors.onBackground)
-    listOf(R.string.health_steps, R.string.health_sleep, R.string.health_weight).forEach {
+    listOf(R.string.health_steps, R.string.health_sleep, R.string.samsung_body, R.string.samsung_pulse, R.string.watch_workouts).forEach {
         Text(stringResource(it), style = theme.type.body, color = theme.colors.onBackground, modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp))
         HorizontalDivider(color = theme.colors.line)
     }

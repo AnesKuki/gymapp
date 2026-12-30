@@ -10,8 +10,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.data.FinishedRow
+import io.github.aneskuki.gymapp.data.WatchWorkout
 import io.github.aneskuki.gymapp.domain.exercise.ExerciseCatalog
 import io.github.aneskuki.gymapp.domain.training.Training
+import io.github.aneskuki.gymapp.health.facts
 import io.github.aneskuki.gymapp.progress.PastRow
 import io.github.aneskuki.gymapp.training.NoteField
 import io.github.aneskuki.gymapp.training.TrainingNumbers
@@ -37,7 +39,11 @@ fun DoneTrainingScreen(
     catalog: ExerciseCatalog,
     gymName: String?,
     others: List<FinishedRow>,
+    /** Dasselbe Training, wie es die Uhr aufgezeichnet hat. */
+    watch: WatchWorkout?,
     onOpen: (FinishedRow) -> Unit,
+    /** Zeigt, was die Uhr an diesem Tag noch aufgezeichnet hat. `null`, wenn da nichts ist. */
+    onOpenMoved: (() -> Unit)?,
     onOpenExercise: (String) -> Unit,
     onNote: (String) -> Unit,
     onDelete: () -> Unit,
@@ -58,10 +64,12 @@ fun DoneTrainingScreen(
             ) { onOpenExercise(exercise.exerciseId) }
         }
         if (gymName != null) Value(stringResource(R.string.gym), gymName, Modifier.padding(top = 20.dp))
+        if (watch != null) Value(stringResource(R.string.with_watch), watch.facts().drop(1).ifEmpty { watch.facts() }.joinToString { (label, value) -> "$label $value" }, Modifier.padding(top = 20.dp))
         NoteField(training, onNote)
-        if (others.isNotEmpty()) {
+        if (others.isNotEmpty() || onOpenMoved != null) {
             GroupTitle(stringResource(R.string.same_day))
             others.forEach { LinkRow(it.name, { onOpen(it) }) }
+            if (onOpenMoved != null) LinkRow(stringResource(R.string.watch_workouts), onOpenMoved)
         }
         Spacer(Modifier.height(24.dp))
         DeleteButton(stringResource(R.string.training_delete), onDelete = onDelete)

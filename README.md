@@ -13,9 +13,10 @@ A workout app for Android, in English and German. No account, no ads, and your d
 - **Several gyms**, each with its own equipment, weight steps and seat settings
 - **History** with a calendar, charts, records and suggestions for when to add weight
 - **Food diary** with 7,000 foods, a barcode scanner, your own meals and, if you like, estimates from a photo
+- **Samsung Health** for steps, sleep and weight, plus workouts, heart rate and more if you have a Samsung watch
 - **Backup** to a file, for example when you change phones
 
-The app isn't finished yet: reports and syncing with Samsung Health are still to come.
+The app isn't finished yet: reports are still to come.
 
 ## Install
 

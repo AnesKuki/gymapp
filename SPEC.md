@@ -168,7 +168,7 @@ Wer will, hinterlegt einen eigenen Schlüssel von Google (Gemini API). Damit sch
 
 ## 4. Berechnungen (Startwerte, Quellen für die Tagesziele in `docs/adr/0003-zielwerte.md`)
 
-- **Grundumsatz** nach Mifflin-St Jeor: `10 × kg + 6,25 × cm − 5 × Alter`, dazu `+5` (männlich) oder `−161` (weiblich). Bei divers/keine Angabe der Mittelwert `−78`. Liegt ein Grundumsatz aus der Körpermessung der Uhr vor, bietet die App ihn als Alternative an. Das Kalorienziel ändert sich erst nach Bestätigung.
+- **Grundumsatz** nach Mifflin-St Jeor: `10 × kg + 6,25 × cm − 5 × Alter`, dazu `+5` (männlich) oder `−161` (weiblich). Bei divers/keine Angabe der Mittelwert `−78`. Liegt ein Grundumsatz aus der Körpermessung der Uhr vor, bietet die App ihn als Alternative an, wenn er mindestens 25 kcal von der Formel abweicht und zwischen 70 und 130 % davon liegt. Dasselbe gilt für das Gewicht, sobald der 7-Tage-Schnitt mindestens 1 kg neben dem Profil liegt. Das Kalorienziel ändert sich erst nach Bestätigung.
 - **Aktivität** nach Trainingstagen: 2-3 Tage 1,45, 4 Tage 1,55, 5-6 Tage 1,65. Danach korrigiert der Gewichtstrend.
 - **Ziel:** Abnehmen −15 %, Muskelaufbau +10 %, Kraft +5 %, Fitness ±0.
 - **Protein:** Abnehmen 2,0 g/kg, Muskelaufbau und Kraft 1,8 g/kg, Fitness 1,4 g/kg. Bezug ist das Zielgewicht, falls es unter dem aktuellen Gewicht liegt.

@@ -8,6 +8,7 @@ import io.github.aneskuki.gymapp.domain.food.Food
 import io.github.aneskuki.gymapp.domain.food.FoodCatalog
 import io.github.aneskuki.gymapp.domain.food.Meal
 import io.github.aneskuki.gymapp.domain.food.MealTime
+import io.github.aneskuki.gymapp.domain.food.Nutrients
 import io.github.aneskuki.gymapp.domain.food.Origin
 import io.github.aneskuki.gymapp.domain.food.Serving
 import io.github.aneskuki.gymapp.domain.food.suggestServing
@@ -30,8 +31,13 @@ import kotlinx.coroutines.launch
 data class DayLog(val day: LocalDate, val entries: List<FoodEntry>)
 
 class FoodViewModel(private val repository: FoodRepository, private val isGerman: Boolean) : ViewModel() {
-    private var today = LocalDate.now()
-    private val day = MutableStateFlow(today)
+    private val today = MutableStateFlow(LocalDate.now())
+    private val day = MutableStateFlow(today.value)
+
+    /** Was heute gegessen wurde, egal welchen Tag das Tagebuch gerade zeigt. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val eatenToday = today.flatMapLatest { repository.on(it) }.map { entries -> entries.fold(Nutrients()) { sum, entry -> sum + entry.serving.nutrients } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Nutrients())
 
     /** Der gezeigte Tag. Beim Blättern bleibt der alte stehen, bis der neue geladen ist. `null` nur ganz am Anfang. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -55,8 +61,8 @@ class FoodViewModel(private val repository: FoodRepository, private val isGerman
     /** Lag die App über Nacht offen, geht es mit dem neuen Tag weiter. */
     fun refreshToday() {
         val now = LocalDate.now()
-        if (day.value == today) day.value = now
-        today = now
+        if (day.value == today.value) day.value = now
+        today.value = now
     }
 
     fun suggest(food: Food): Serving = suggestServing(food, food.name(isGerman), latest.value?.find { it.serving.foodId == food.id }?.serving)

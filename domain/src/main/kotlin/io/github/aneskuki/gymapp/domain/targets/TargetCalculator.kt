@@ -3,6 +3,7 @@ package io.github.aneskuki.gymapp.domain.targets
 import io.github.aneskuki.gymapp.domain.profile.Goal
 import io.github.aneskuki.gymapp.domain.profile.Profile
 import io.github.aneskuki.gymapp.domain.profile.Sex
+import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
 /** Kalorien- und Nährstoffziele für einen Tag, samt den Zwischenwerten, aus denen es entsteht. */
@@ -24,7 +25,8 @@ fun dailyTargets(profile: Profile, currentYear: Int): DailyTargets {
     val weightKg = requireNotNull(profile.weightKg)
     val age = currentYear - requireNotNull(profile.birthYear)
 
-    val resting = 10 * weightKg + 6.25 * requireNotNull(profile.heightCm) - 5 * age + requireNotNull(profile.sex).restingOffset
+    val resting = profile.measuredRestingKcal?.toDouble()
+        ?: (10 * weightKg + 6.25 * requireNotNull(profile.heightCm) - 5 * age + requireNotNull(profile.sex).restingOffset)
     val activityFactor = activityFactor(requireNotNull(profile.trainingDays))
     val goalPercent = if (profile.isAdult(currentYear)) goal.kcalPercent else goal.kcalPercent.coerceAtLeast(0)
     val proteinWeightKg = minOf(weightKg, requireNotNull(profile.targetWeightKg))
@@ -45,6 +47,16 @@ fun dailyTargets(profile: Profile, currentYear: Int): DailyTargets {
         // Was nach Protein und Fett übrig ist.
         carbGrams = ((kcal - 4 * proteinGrams - 9 * fatGrams) / 4).coerceAtLeast(0),
     )
+}
+
+/**
+ * Das Profil mit dem gemessenen Grundumsatz [kcal], wenn sich das Übernehmen lohnt. Sonst `null`: Die Messung weicht kaum
+ * von dem ab, womit die App schon rechnet, oder so weit von der Formel, dass sie nicht stimmen kann.
+ */
+fun Profile.withMeasuredRest(kcal: Int, currentYear: Int): Profile? {
+    val formula = dailyTargets(copy(measuredRestingKcal = null), currentYear).restingKcal
+    val current = measuredRestingKcal ?: formula
+    return copy(measuredRestingKcal = kcal).takeIf { (kcal - current).absoluteValue >= 25 && kcal in (formula * .7).toInt()..(formula * 1.3).toInt() }
 }
 
 /** Anteil der Kalorien, der aus Fett kommt. */

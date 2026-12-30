@@ -2,14 +2,17 @@ package io.github.aneskuki.gymapp.health
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import io.github.aneskuki.gymapp.data.HealthSyncRow
+import io.github.aneskuki.gymapp.data.HealthValue
+import io.github.aneskuki.gymapp.domain.health.HealthKind
 import io.github.aneskuki.gymapp.ui.theme.ProvideAppTheme
 import io.github.aneskuki.gymapp.ui.theme.Waermebild
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -23,54 +26,42 @@ class HealthScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private var requests = 0
+    private val synced = mutableListOf<Boolean>()
 
-    private fun show(state: HealthState) = compose.setContent {
-        ProvideAppTheme(Waermebild) { HealthContent(state, onBack = {}, onRequestAccess = { requests++ }, onReload = {}) }
+    private fun show(state: SyncState, values: List<HealthValue> = emptyList()) = compose.setContent {
+        val syncs = values.associate { it.kind to HealthSyncRow(it.kind, Instant.now(), hadHistory = true) }
+        ProvideAppTheme(Waermebild) { HealthScreen(state, values.groupBy { it.kind }, emptyList(), syncs, { emptySet() }, { synced += it }, onBack = {}) }
     }
+
+    private fun access(vararg kinds: HealthKind, isComplete: Boolean = false) = HealthAccess(kinds.toSet(), hasHistory = isComplete, isComplete = isComplete)
 
     @Test
     fun `asks for access when nothing is allowed`() {
-        show(HealthState.Loaded(HealthOverview(Reading.NotAllowed, Reading.NotAllowed, Reading.NotAllowed, historyAllowed = false)))
+        show(SyncState(isAvailable = true))
 
-        compose.onNodeWithText("Zugriff erlauben").performClick()
-
-        assertEquals(1, requests)
+        compose.onNodeWithText("Zugriff erlauben").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Noch nie").assertExists()
+        assertEquals(HealthKind.entries.size, compose.onAllNodesWithText("Kein Zugriff").fetchSemanticsNodes().size)
     }
 
     @Test
-    fun `shows values with their dates in German format`() {
-        val night = SleepNight(
-            Instant.parse("2024-06-28T22:30:00Z").atZone(ZoneOffset.UTC),
-            Instant.parse("2024-06-29T06:15:00Z").atZone(ZoneOffset.UTC),
-        )
-        show(
-            HealthState.Loaded(
-                HealthOverview(
-                    steps = Reading.Found(StepsDay(LocalDate.of(2024, 6, 30), 12345), StepsDay(LocalDate.of(2024, 4, 2), 3000)),
-                    sleep = Reading.Found(night, night),
-                    weight = Reading.Empty,
-                    historyAllowed = true,
-                ),
-            ),
-        )
+    fun `shows what arrived, what is missing, and reads everything again`() {
+        val steps = HealthValue(HealthKind.STEPS, LocalDate.now(), 12345.0, Instant.now())
+        val typed = HealthValue(HealthKind.WEIGHT, LocalDate.now(), 80.0, Instant.now(), isManual = true)
+        show(SyncState(isAvailable = true, access = access(*HealthKind.entries.toTypedArray(), isComplete = true)), listOf(steps, typed))
 
-        compose.onNodeWithText("12.345 Schritte").assertIsDisplayed()
-        compose.onNodeWithText("30.06.2024", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("12.345", substring = true).assertExists()
+        // Von Hand Eingetragenes kam nicht aus Samsung Health.
+        compose.onNodeWithText("80 kg", substring = true).assertDoesNotExist()
+        assertEquals(HealthKind.entries.size - 1, compose.onAllNodesWithText("Nichts gefunden").fetchSemanticsNodes().size)
         compose.onNodeWithText("Zugriff erlauben").assertDoesNotExist()
-    }
-
-    @Test
-    fun `shows where the values will appear while they load`() {
-        show(HealthState.Loading)
-
-        compose.onNodeWithContentDescription("Lädt …").assertIsDisplayed()
-        listOf("Schritte", "Schlaf", "Gewicht").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithText("Alles neu lesen").performScrollTo().performClick()
+        assertEquals(listOf(true), synced)
     }
 
     @Test
     fun `explains when Health Connect is missing`() {
-        show(HealthState.Unavailable)
+        show(SyncState(isAvailable = false))
 
         compose.onNodeWithText("Health Connect fehlt", substring = true).assertIsDisplayed()
     }

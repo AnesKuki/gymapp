@@ -13,9 +13,10 @@ Trainings-App für Android, auf Deutsch und Englisch. Ohne Konto, ohne Werbung, 
 - **Mehrere Studios** mit eigenen Geräten, Gewichtsstufen und Sitzeinstellungen
 - **Verlauf** mit Kalender, Graphen, Rekorden und Vorschlägen, wann mehr Gewicht passt
 - **Essenstagebuch** mit 7.000 Lebensmitteln, Barcode-Scanner, eigenen Mahlzeiten und auf Wunsch Schätzungen vom Foto
+- **Samsung Health** für Schritte, Schlaf und Gewicht, mit einer Samsung-Uhr auch für Workouts, Puls und mehr
 - **Backup** als Datei, zum Beispiel für ein neues Handy
 
-Die App ist noch nicht fertig: Berichte und der Abgleich mit Samsung Health folgen.
+Die App ist noch nicht fertig: Die Berichte folgen.
 
 ## Installieren
 

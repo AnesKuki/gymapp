@@ -274,21 +274,21 @@ Freiwillig, nach A15. Vorher Modelle, Preise und Bedingungen aus `docs/adr/0005-
 
 ## Phase 3: Samsung-Daten und Berichte
 
-### [ ] Aufgabe 21: Samsung-Sync
+### [x] Aufgabe 21: Samsung-Sync
 Zuerst mit einer Uhr prüfen, welche Werte wirklich ankommen. Samsungs Liste kann sich je nach Version ändern.
-- [ ] Schritte, Schlaf, Gewicht, Körperfett und Puls sind nach dem Öffnen aktuell
-- [ ] Grundumsatz, VO2max und Blutsauerstoff kommen dazu, fehlende Werte stören nicht
-- [ ] Der gemessene Grundumsatz ändert das Kalorienziel erst nach Bestätigung
-- [ ] Mehrfacher Sync verdoppelt nichts, entzogene Rechte führen zu einem klaren Hinweis
-- [ ] Gewicht ist auch per Hand eintragbar, bei mehreren Werten am Tag gilt der neueste
+- [x] Schritte, Schlaf, Gewicht, Körperfett und Puls sind nach dem Öffnen aktuell
+- [x] Grundumsatz, VO2max und Blutsauerstoff kommen dazu, fehlende Werte stören nicht
+- [x] Der gemessene Grundumsatz ändert das Kalorienziel erst nach Bestätigung
+- [x] Mehrfacher Sync verdoppelt nichts, entzogene Rechte führen zu einem klaren Hinweis
+- [x] Gewicht ist auch per Hand eintragbar, bei mehreren Werten am Tag gilt der neueste
 - **Prüfen:** Tageswerte mit Samsung Health vergleichen, Sync dreimal auslösen
 - **Braucht:** 2, 4 · **Umfang:** M
 - **Dateien:** `health/HealthSync.kt`, `health/HealthRepository.kt`, `health/TodayScreen.kt`
 
-### [ ] Aufgabe 22: Trends und importierte Workouts
-- [ ] Graphen für Gewicht (mit 7-Tage-Schnitt), Schlaf und Schritte, mit Uhr auch Körperfett, Puls, Blutsauerstoff und VO2max
-- [ ] Gehen, Laufen und Ähnliches stehen als eigene Einträge mit Dauer, Strecke, Kalorien und Puls im Kalender und zählen nicht als Krafttraining
-- [ ] Ein mit der Uhr mitgetracktes Training zählt nur einmal im Kalender
+### [x] Aufgabe 22: Trends und importierte Workouts
+- [x] Graphen für Gewicht (mit 7-Tage-Schnitt), Schlaf und Schritte, mit Uhr auch Körperfett, Puls, Blutsauerstoff und VO2max
+- [x] Gehen, Laufen und Ähnliches stehen als eigene Einträge mit Dauer, Strecke, Kalorien und Puls im Kalender und zählen nicht als Krafttraining
+- [x] Ein mit der Uhr mitgetracktes Training zählt nur einmal im Kalender
 - **Prüfen:** Test mit überlappenden Zeiträumen
 - **Braucht:** 13, 14, 21 · **Umfang:** M
 - **Dateien:** `progress/TrendsScreen.kt`, `domain/health/WorkoutMatcher.kt`

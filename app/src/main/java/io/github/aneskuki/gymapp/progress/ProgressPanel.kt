@@ -3,6 +3,7 @@ package io.github.aneskuki.gymapp.progress
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +20,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,7 @@ import io.github.aneskuki.gymapp.ui.countUp
 import io.github.aneskuki.gymapp.ui.day
 import io.github.aneskuki.gymapp.ui.dayText
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
+import java.time.LocalDate
 import kotlin.math.roundToInt
 
 @get:StringRes
@@ -53,47 +56,76 @@ private val Metric.unit get() = if (this == Metric.REPS) R.string.reps_short els
 @Composable
 fun Metric.text(value: Double): String = "${numberText(value)} ${stringResource(unit)}"
 
+/** So weit geht die Kurve zurück, `null` ist alles. */
+enum class Period(@param:StringRes val label: Int, val days: Long?) {
+    MONTH(R.string.period_month, 30),
+    THREE_MONTHS(R.string.period_months, 91),
+    YEAR(R.string.period_year, 365),
+    ALL(R.string.period_all, null),
+}
+
 /** Die Kurve einer Übung für die dunkle Tafel, darüber groß der Wert. Ohne [selected] ist es der neueste, und er zählt hoch. */
 @Composable
 fun ProgressPanel(sessions: List<Session>, metric: Metric, label: String, height: Dp, selected: Int? = null, onSelect: ((Int) -> Unit)? = null) {
-    val theme = AppTheme.current
     val points = remember(sessions, metric) { sessions.mapNotNull { session -> metric.of(session)?.let { ChartPoint(session.startedAt, it) } } }
     if (points.isEmpty()) {
-        Text(stringResource(R.string.period_empty), Modifier.padding(vertical = 24.dp), LocalContentColor.current, style = theme.type.body)
+        Text(stringResource(R.string.period_empty), Modifier.padding(vertical = 24.dp), LocalContentColor.current, style = AppTheme.current.type.body)
         return
     }
-    val shown = points[(selected ?: points.lastIndex).coerceIn(points.indices)]
     // Halbe Kilo zählen mit.
-    val counted = countUp((points.last().value * 2).roundToInt()) / 2.0
-    val number = numberText(if (selected == null) counted else shown.value)
-    val spoken = "$label, ${metric.text(shown.value)}, ${dayText(shown.at.day())}"
+    ValueOverChart(label, points, selected, step = .5, unit = stringResource(metric.unit), number = { numberText(it) }) { place, spoken ->
+        LineChart(points, place, { metric.text(it) }, spoken, Modifier.fillMaxWidth().height(height), onSelect = onSelect)
+    }
+}
+
+/**
+ * Groß der Wert, darunter das [chart] über die Zeit und dessen erster und letzter Tag. Ohne [selected] ist es der neueste
+ * Wert, und er zählt in Schritten von [step] hoch.
+ */
+@Composable
+fun ValueOverChart(
+    label: String,
+    points: List<ChartPoint>,
+    selected: Int?,
+    step: Double,
+    unit: String,
+    number: @Composable (Double) -> String,
+    numberHeight: Dp = 96.dp,
+    date: @Composable (LocalDate) -> String = { dayText(it) },
+    chart: @Composable (selected: Int, description: String) -> Unit,
+) {
+    val theme = AppTheme.current
+    val place = (selected ?: points.lastIndex).coerceIn(points.indices)
+    val shown = points[place]
+    val counted = countUp((points.last().value / step).roundToInt()) * step
+    val large = number(if (selected == null) counted else shown.value)
+
+    @Composable
+    fun text(value: Double) = "${number(value)} $unit".trim()
+
+    val spoken = "$label, ${text(shown.value)}, ${date(shown.at.day())}"
     Column(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
-            MarkedLabel(label, Modifier.weight(1f))
-            Text(dayText(shown.at.day()), color = LocalContentColor.current, style = theme.type.label)
+        // Bei großer Schrift rutscht der Tag in die nächste Zeile.
+        FlowRow(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.SpaceBetween) {
+            MarkedLabel(label, Modifier.padding(end = 8.dp))
+            Text(date(shown.at.day()), color = LocalContentColor.current, style = theme.type.label)
         }
         BasicText(
             text = buildAnnotatedString {
-                append(number)
-                withStyle(SpanStyle(fontSize = .3.em)) { append(" ${stringResource(metric.unit)}") }
+                append(large)
+                if (unit.isNotEmpty()) withStyle(SpanStyle(fontSize = .3.em)) { append(" $unit") }
             },
             style = theme.type.title.copy(color = LocalContentColor.current, fontFeatureSettings = "tnum", lineHeight = 1.1.em),
             maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 32.sp, maxFontSize = 84.sp),
-            modifier = Modifier.fillMaxWidth().height(96.dp),
+            autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 84.sp),
+            modifier = Modifier.fillMaxWidth().height(numberHeight),
         )
     }
     val first = points.first()
     val last = points.last()
-    LineChart(
-        points = points,
-        selected = selected ?: points.lastIndex,
-        label = { metric.text(it) },
-        description = stringResource(R.string.chart_spoken, label, metric.text(first.value), dayText(first.at.day()), metric.text(last.value), dayText(last.at.day())),
-        modifier = Modifier.fillMaxWidth().height(height),
-        onSelect = onSelect,
-    )
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp).clearAndSetSemantics { }, Arrangement.SpaceBetween) {
-        listOf(first, last).distinct().forEach { Text(dayText(it.at.day()), color = LocalContentColor.current, style = theme.type.label) }
+    chart(place, stringResource(R.string.chart_spoken, label, text(first.value), date(first.at.day()), text(last.value), date(last.at.day())))
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp).clearAndSetSemantics { }, Arrangement.spacedBy(12.dp)) {
+        Text(date(first.at.day()), Modifier.weight(1f), LocalContentColor.current, style = theme.type.label)
+        if (last != first) Text(date(last.at.day()), Modifier.weight(1f), LocalContentColor.current, textAlign = TextAlign.End, style = theme.type.label)
     }
 }

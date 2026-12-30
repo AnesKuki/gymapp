@@ -8,6 +8,9 @@ import io.github.aneskuki.gymapp.data.FavoriteFood
 import io.github.aneskuki.gymapp.data.FoodEntry
 import io.github.aneskuki.gymapp.data.Gym
 import io.github.aneskuki.gymapp.data.GymDevice
+import io.github.aneskuki.gymapp.data.HealthReading
+import io.github.aneskuki.gymapp.data.HealthSyncRow
+import io.github.aneskuki.gymapp.data.HealthValue
 import io.github.aneskuki.gymapp.data.IngredientRow
 import io.github.aneskuki.gymapp.data.MealRow
 import io.github.aneskuki.gymapp.data.MealWithIngredients
@@ -15,6 +18,7 @@ import io.github.aneskuki.gymapp.data.OwnExercise
 import io.github.aneskuki.gymapp.data.OwnFood
 import io.github.aneskuki.gymapp.data.SavedProfile
 import io.github.aneskuki.gymapp.data.SavedServing
+import io.github.aneskuki.gymapp.data.WatchWorkout
 import io.github.aneskuki.gymapp.domain.exercise.Gear
 import io.github.aneskuki.gymapp.domain.exercise.Movement
 import io.github.aneskuki.gymapp.domain.food.MealTime
@@ -22,6 +26,7 @@ import io.github.aneskuki.gymapp.domain.food.Nutrients
 import io.github.aneskuki.gymapp.domain.food.Serving
 import io.github.aneskuki.gymapp.domain.gym.SeatSettings
 import io.github.aneskuki.gymapp.domain.gym.WeightSteps
+import io.github.aneskuki.gymapp.domain.health.HealthKind
 import io.github.aneskuki.gymapp.domain.plan.Plan
 import io.github.aneskuki.gymapp.domain.plan.PlannedExercise
 import io.github.aneskuki.gymapp.domain.plan.SetGoal
@@ -78,6 +83,13 @@ class BackupServiceTest {
         old.foodDao().save(OwnFood("ean1", "Müsli „Hausmarke“", Nutrients(360.0, 10.0, 60.0, 8.0), 50.0, isScanned = true))
         old.foodDao().save(MealWithIngredients(MealRow("m", "Frühstück"), listOf(IngredientRow("i", "m", 0, SavedServing(banana)))))
         old.foodDao().saveFavorite(FavoriteFood("m"))
+        old.healthDao().replace(
+            listOf(
+                HealthReading(HealthSyncRow(HealthKind.WEIGHT, start, hadHistory = true), null, null, values = listOf(HealthValue(HealthKind.WEIGHT, LocalDate.of(2026, 3, 2), 80.4, start))),
+                HealthReading(HealthSyncRow(HealthKind.WORKOUT, start, hadHistory = false), null, null, workouts = listOf(WatchWorkout("w", 79, "Gehen", start, start.plusSeconds(1800), 2100.5, null, 104))),
+            ),
+        )
+        old.healthDao().saveValues(listOf(HealthValue(HealthKind.WEIGHT, LocalDate.of(2026, 3, 2), 80.1, start.plusSeconds(60), isManual = true)))
         trainings.start(Training("now", "Tag A", null, null, start.plusSeconds(90_000), restEndsAt = start.plusSeconds(90_100)))
     }
 
@@ -92,6 +104,7 @@ class BackupServiceTest {
             profileDao().load(), ownExerciseDao().all().first(), gymDao().all().first(), planDao().plans().first(), planDao().workouts().first(),
             trainingDao().training("t").first(), trainingDao().running().first(), trainingDao().finished().first(), foodDao().all(),
             foodDao().ownFoods().first(), foodDao().meals().first(), foodDao().favorites().first(),
+            healthDao().values().first(), healthDao().syncs().first(), healthDao().workouts().first(),
         )
     }
 
@@ -135,7 +148,7 @@ class BackupServiceTest {
     fun `every table is in the file, together with the version`() {
         val json = JSONObject(GZIPInputStream(create().inputStream()).use { it.readBytes() }.decodeToString())
         assertEquals(old.openHelper.readableDatabase.version, json.getInt("database"))
-        val expected = setOf("profile", "own_exercise", "gym", "gym_device", "plan", "workout", "planned_exercise", "training", "trained_exercise", "done_set", "food_entry", "own_food", "favorite_food", "meal", "ingredient")
+        val expected = setOf("profile", "own_exercise", "gym", "gym_device", "plan", "workout", "planned_exercise", "training", "trained_exercise", "done_set", "food_entry", "own_food", "favorite_food", "meal", "ingredient", "health_value", "health_sync", "watch_workout")
         assertEquals(expected, json.getJSONObject("tables").keys().asSequence().toSet())
     }
 

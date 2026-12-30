@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
@@ -34,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -207,9 +209,11 @@ fun Value(label: String, value: String, modifier: Modifier = Modifier, isOneLine
     Column(modifier) {
         MarkedLabel(label, isOneLine = isOneLine)
         val style = AppTheme.current.type.large
+        // Schrumpft die Schrift, bleibt die Zeile so hoch wie sonst. Nebeneinander stehen die Werte damit auf einer Linie.
+        val height = with(LocalDensity.current) { (style.fontSize * 1.2f).toDp() }
         BasicText(
             text = value,
-            modifier = Modifier.padding(top = 2.dp),
+            modifier = Modifier.padding(top = 2.dp).then(if (isOneLine) Modifier.height(height).wrapContentHeight(Alignment.Bottom) else Modifier),
             style = style.copy(color = LocalContentColor.current),
             maxLines = if (isOneLine) 1 else Int.MAX_VALUE,
             autoSize = if (isOneLine) TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize) else null,

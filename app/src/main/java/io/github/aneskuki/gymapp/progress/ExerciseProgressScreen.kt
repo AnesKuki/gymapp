@@ -1,6 +1,5 @@
 package io.github.aneskuki.gymapp.progress
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,13 +46,6 @@ import io.github.aneskuki.gymapp.ui.theme.Pillar
 import java.time.Duration
 import java.time.Instant
 
-/** So weit geht die Kurve zurück, `null` ist alles. */
-private enum class Period(@param:StringRes val label: Int, val days: Long?) {
-    THREE_MONTHS(R.string.period_months, 91),
-    YEAR(R.string.period_year, 365),
-    ALL(R.string.period_all, null),
-}
-
 /** Wie sich eine Übung entwickelt. An Maschinen zählt jedes Studio für sich, das zuletzt besuchte steht zuerst da. */
 @Composable
 fun ExerciseProgressScreen(
@@ -98,7 +90,7 @@ fun ExerciseProgressScreen(
                 }
                 Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(12.dp)) {
                     if (metrics.size > 1) OneOf(metrics, metric, { stringResource(it.label) }) { chosenMetric = it }
-                    OneOf(Period.entries, period, { stringResource(it.label) }) { period = it }
+                    OneOf(Period.entries - Period.MONTH, period, { stringResource(it.label) }) { period = it }
                     val elsewhere = stringResource(R.string.gym_none)
                     if (gymIds.size > 1) OneOf(gymIds.indices.toList(), gymPlace, { gymNames[gymIds[it]] ?: elsewhere }) { gymPlace = it }
                     val hint = when (metric) {

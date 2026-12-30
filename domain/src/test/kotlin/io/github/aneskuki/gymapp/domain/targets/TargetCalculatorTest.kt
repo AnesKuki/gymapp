@@ -4,6 +4,7 @@ import io.github.aneskuki.gymapp.domain.profile.Goal
 import io.github.aneskuki.gymapp.domain.profile.Profile
 import io.github.aneskuki.gymapp.domain.profile.Sex
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -50,6 +51,22 @@ class TargetCalculatorTest {
         expected.forEach { (sex, values) ->
             assertEquals(sex.name, values, listOf(150, 180, 210).map { targets(profile.copy(sex = sex, heightCm = it)).restingKcal })
         }
+    }
+
+    @Test
+    fun `a measured resting energy replaces the formula once it is accepted`() {
+        val accepted = checkNotNull(profile.withMeasuredRest(1900, year))
+
+        assertEquals(1900, targets(accepted).restingKcal)
+        assertEquals(3240, targets(accepted).kcal)
+        // Erst eine deutlich andere Messung lohnt eine neue Frage.
+        assertNull(accepted.withMeasuredRest(1910, year))
+        assertEquals(1850, accepted.withMeasuredRest(1850, year)?.measuredRestingKcal)
+    }
+
+    @Test
+    fun `a measurement is only offered when it differs and is plausible`() {
+        listOf(1780, 1800, 900, 3000, 0).forEach { assertNull("$it", profile.withMeasuredRest(it, year)) }
     }
 
     @Test

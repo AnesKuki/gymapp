@@ -48,6 +48,8 @@ data class Profile(
     val focusAreas: Set<FocusArea> = emptySet(),
     val complaints: Set<Complaint> = emptySet(),
     val sleepGoalMinutes: Int = 8 * 60,
+    /** Der von der Uhr gemessene Grundumsatz, erst nach Bestätigung. Ohne ihn rechnet die App selbst. */
+    val measuredRestingKcal: Int? = null,
 ) : Serializable {
     fun invalidAnswers(currentYear: Int): Set<Answer> = Answer.entries.filterNotTo(mutableSetOf()) { answer ->
         when (answer) {

@@ -29,8 +29,10 @@ import io.github.aneskuki.gymapp.domain.profile.Goal
 import io.github.aneskuki.gymapp.domain.profile.Profile
 import io.github.aneskuki.gymapp.domain.targets.DailyTargets
 import io.github.aneskuki.gymapp.domain.targets.dailyTargets
+import io.github.aneskuki.gymapp.domain.targets.withMeasuredRest
 import io.github.aneskuki.gymapp.ui.FormPage
 import io.github.aneskuki.gymapp.ui.MainButton
+import io.github.aneskuki.gymapp.ui.MarkedLabel
 import io.github.aneskuki.gymapp.ui.SecondButton
 import io.github.aneskuki.gymapp.ui.SectionTitle
 import io.github.aneskuki.gymapp.ui.SmallText
@@ -65,14 +67,45 @@ fun OnboardingTargetsScreen(profile: Profile, hasKey: Boolean, onOpenKey: (() ->
     }
 }
 
-/** Dieselben Zahlen später, aus dem Profil heraus. */
+/** Dieselben Zahlen später, aus dem Profil heraus. Passt das Profil nicht mehr zu den Messungen, schlägt die Seite neue Ziele vor. */
 @Composable
-fun TargetsScreen(profile: Profile, onBack: () -> Unit) {
-    SubPage(stringResource(R.string.targets_title), onBack, Photo.TARGETS) { TargetsContent(profile) }
+fun TargetsScreen(profile: Profile, measured: Measured, onChange: (Profile) -> Unit, onBack: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    SubPage(stringResource(R.string.targets_title), onBack, Photo.TARGETS) {
+        TargetsContent(profile) {
+            measured.suggestions(profile).forEach { new ->
+                val kcal = numberText(dailyTargets(new, Year.now().value).kcal)
+                val rest = new.measuredRestingKcal
+                val text = if (rest != null && rest != profile.measuredRestingKcal) {
+                    stringResource(R.string.suggest_rest, numberText(rest), kcal)
+                } else {
+                    stringResource(R.string.suggest_weight, kilogramsText(checkNotNull(new.weightKg)), kilogramsText(checkNotNull(profile.weightKg)), kcal)
+                }
+                Column(Modifier.riseIn(0).padding(top = 20.dp).fillMaxWidth().border(1.dp, AppTheme.current.colors.onBackground, AppTheme.current.shapes.control).padding(16.dp)) {
+                    MarkedLabel(stringResource(R.string.suggestion))
+                    Text(text, Modifier.padding(top = 8.dp), AppTheme.current.colors.onBackground, style = AppTheme.current.type.body)
+                    SecondButton(stringResource(R.string.take_over), {
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        onChange(new)
+                    })
+                }
+            }
+            if (profile.measuredRestingKcal != null) SecondButton(stringResource(R.string.rest_by_formula), { onChange(profile.copy(measuredRestingKcal = null)) }, Modifier.padding(top = 12.dp))
+        }
+    }
+}
+
+/** Was die App inzwischen gemessen hat, `null` ohne neuere Werte. */
+class Measured(private val weightKg: Double?, private val restingKcal: Int?) {
+    /** Das Profil mit je einer Messung, wenn sie sich vom jetzigen deutlich unterscheidet. Übernommen wird sie erst mit einem Tipp. */
+    fun suggestions(profile: Profile): List<Profile> = listOfNotNull(
+        weightKg?.takeIf { it in Profile.WEIGHT_KG && (it - (profile.weightKg ?: it)).absoluteValue >= 1 }?.let { profile.copy(weightKg = it) },
+        restingKcal?.let { profile.withMeasuredRest(it, Year.now().value) },
+    )
 }
 
 @Composable
-private fun TargetsContent(profile: Profile) {
+private fun TargetsContent(profile: Profile, suggestions: @Composable () -> Unit = {}) {
     val targets = dailyTargets(profile, Year.now().value)
     // Bei großer Schrift rutscht die zweite Zahl unter die erste.
     FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(24.dp), Arrangement.spacedBy(16.dp)) {
@@ -80,12 +113,14 @@ private fun TargetsContent(profile: Profile) {
         BigNumber(targets.proteinGrams, { stringResource(R.string.grams, numberText(it)) }, stringResource(R.string.protein_per_day), Modifier.weight(1f))
     }
 
+    suggestions()
+
     SectionTitle(stringResource(R.string.targets_how))
     // Der Rechenweg baut sich Zeile für Zeile auf.
     CalculationRow(
         order = 0,
         label = stringResource(R.string.resting_energy),
-        hint = stringResource(R.string.resting_energy_hint),
+        hint = stringResource(if (profile.measuredRestingKcal == null) R.string.resting_energy_hint else R.string.resting_energy_measured),
         value = stringResource(R.string.kilocalories, numberText(targets.restingKcal)),
     )
     CalculationRow(

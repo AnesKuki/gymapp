@@ -10,6 +10,7 @@ import androidx.room.Query
 import androidx.room.Relation
 import androidx.room.Transaction
 import androidx.room.Upsert
+import io.github.aneskuki.gymapp.domain.health.Timed
 import io.github.aneskuki.gymapp.domain.plan.SetGoal
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -69,7 +70,7 @@ data class HistoryRow(
 )
 
 /** Ein fertiges Training in Kurzform. */
-data class FinishedRow(val id: String, val name: String, val startedAt: Instant, val setCount: Int)
+data class FinishedRow(val id: String, val name: String, override val startedAt: Instant, override val endedAt: Instant, val setCount: Int) : Timed
 
 /** Wie oft und wann zuletzt eine Übung dran war. */
 data class TrainedCount(val exerciseId: String, val trainings: Int, val latestAt: Instant)
@@ -102,7 +103,7 @@ interface TrainingDao {
     /** Alle fertigen Trainings, die ältesten zuerst. */
     @Query(
         """
-        SELECT training.id, name, startedAt, COUNT(trainedId) AS setCount
+        SELECT training.id, name, startedAt, endedAt, COUNT(trainedId) AS setCount
         FROM training LEFT JOIN trained_exercise ON trainingId = training.id LEFT JOIN done_set ON trainedId = trained_exercise.id
         WHERE endedAt IS NOT NULL GROUP BY training.id ORDER BY startedAt
         """,

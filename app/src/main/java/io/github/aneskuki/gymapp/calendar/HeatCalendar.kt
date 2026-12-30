@@ -1,9 +1,14 @@
 package io.github.aneskuki.gymapp.calendar
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,13 +53,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.data.FinishedRow
+import io.github.aneskuki.gymapp.data.WatchWorkout
 import io.github.aneskuki.gymapp.domain.calendar.weeks
+import io.github.aneskuki.gymapp.health.name
 import io.github.aneskuki.gymapp.ui.BarHeight
 import io.github.aneskuki.gymapp.ui.MarkedLabel
 import io.github.aneskuki.gymapp.ui.MarkerHalf
 import io.github.aneskuki.gymapp.ui.Motion
 import io.github.aneskuki.gymapp.ui.PageMargin
 import io.github.aneskuki.gymapp.ui.Rolling
+import io.github.aneskuki.gymapp.ui.SmallText
 import io.github.aneskuki.gymapp.ui.Turn
 import io.github.aneskuki.gymapp.ui.day
 import io.github.aneskuki.gymapp.ui.dayText
@@ -74,17 +82,27 @@ private val CountWidth = 48.dp
 
 /**
  * Ein Monat als Wärmebild: Je mehr Sätze ein Training hatte, desto höher und heißer steht sein Tag. Rechts zählt jede Woche
- * gegen das Ziel, auch über den Monatswechsel. Geplante Tage sind gestrichelt. [action] steht oben rechts.
+ * gegen das Ziel, auch über den Monatswechsel. Geplante Tage sind gestrichelt. Ein Strich unten heißt: Die Uhr hat etwas
+ * aufgezeichnet, siehe [moved]. [action] steht oben rechts.
  */
 @Composable
-fun HeatCalendar(trainings: List<FinishedRow>, goal: Int, planned: Set<DayOfWeek>, onOpen: (FinishedRow) -> Unit, action: @Composable () -> Unit) {
+fun HeatCalendar(
+    trainings: List<FinishedRow>,
+    moved: List<WatchWorkout>,
+    goal: Int,
+    planned: Set<DayOfWeek>,
+    onOpen: (FinishedRow) -> Unit,
+    onOpenMoved: (LocalDate) -> Unit,
+    action: @Composable () -> Unit,
+) {
     val theme = AppTheme.current
     val locale = LocalConfiguration.current.locales[0]
     val scope = rememberCoroutineScope()
     val today = LocalDate.now()
     val days = remember(trainings) { trainings.groupBy { it.startedAt.day() } }
     val most = trainings.maxOfOrNull { it.setCount } ?: 0
-    val first = YearMonth.from(days.keys.minOrNull() ?: today)
+    val movedDays = remember(moved) { moved.groupBy { it.startedAt.day() } }
+    val first = YearMonth.from((days.keys + movedDays.keys).minOrNull() ?: today)
     val count = ChronoUnit.MONTHS.between(first, YearMonth.from(today)).toInt().coerceAtLeast(0) + 1
     val pager = rememberPagerState(count - 1) { count }
     val month = first.plusMonths(pager.currentPage.toLong())
@@ -130,6 +148,7 @@ fun HeatCalendar(trainings: List<FinishedRow>, goal: Int, planned: Set<DayOfWeek
                             Day(
                                 date = date,
                                 done = done,
+                                moved = movedDays[date].orEmpty(),
                                 heat = if (most == 0) 0f else done.sumOf { it.setCount }.toFloat() / most,
                                 isInMonth = YearMonth.from(date) == shown,
                                 isToday = date == today,
@@ -137,6 +156,7 @@ fun HeatCalendar(trainings: List<FinishedRow>, goal: Int, planned: Set<DayOfWeek
                                 grown = { Motion.EaseOut.transform(((grown.value - delay) / .4f).coerceIn(0f, 1f)) },
                                 modifier = Modifier.weight(1f),
                                 onOpen = onOpen,
+                                onOpenMoved = onOpenMoved,
                             )
                         }
                         WeekCount(week.first(), week.sumOf { days[it].orEmpty().size }, goal, isFuture = week.first() > today)
@@ -144,8 +164,17 @@ fun HeatCalendar(trainings: List<FinishedRow>, goal: Int, planned: Set<DayOfWeek
                 }
             }
         }
+        AnimatedVisibility(movedDays.keys.any { YearMonth.from(it) == month }, enter = expandVertically(Motion.page()) + fadeIn(Motion.page()), exit = shrinkVertically(Motion.page()) + fadeOut(Motion.page())) {
+            Row(Modifier.padding(start = PageMargin, end = PageMargin, top = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Box(Modifier.size(20.dp, MovedLine).background(theme.colors.accent))
+                SmallText(stringResource(R.string.watch_legend))
+            }
+        }
     }
 }
+
+/** So dick ist der Strich für einen Tag mit Aufzeichnung der Uhr. */
+private val MovedLine = 4.dp
 
 @Composable
 private fun Small(text: String, color: Color, modifier: Modifier) {
@@ -163,6 +192,7 @@ private fun Small(text: String, color: Color, modifier: Modifier) {
 private fun Day(
     date: LocalDate,
     done: List<FinishedRow>,
+    moved: List<WatchWorkout>,
     heat: Float,
     isInMonth: Boolean,
     isToday: Boolean,
@@ -170,6 +200,7 @@ private fun Day(
     grown: () -> Float,
     modifier: Modifier,
     onOpen: (FinishedRow) -> Unit,
+    onOpenMoved: (LocalDate) -> Unit,
 ) {
     val colors = AppTheme.current.colors
     val (dark, ember, light) = colors.heat
@@ -184,8 +215,12 @@ private fun Day(
         block != null || isInMonth -> colors.onBackground
         else -> colors.quiet
     }
-    val spoken = stringResource(R.string.day_trained, dayText(date), done.joinToString { it.name })
-    val open = if (done.isEmpty()) Modifier.clearAndSetSemantics { } else Modifier.clickable(role = Role.Button) { onOpen(done.last()) }.semantics(mergeDescendants = true) { contentDescription = spoken }
+    val spoken = stringResource(R.string.day_trained, dayText(date), (done.map { it.name } + moved.map { it.name() }).joinToString())
+    val open = if (done.isEmpty() && moved.isEmpty()) {
+        Modifier.clearAndSetSemantics { }
+    } else {
+        Modifier.clickable(role = Role.Button) { if (done.isEmpty()) onOpenMoved(date) else onOpen(done.last()) }.semantics(mergeDescendants = true) { contentDescription = spoken }
+    }
     Box(
         modifier.height(RowHeight).then(open).drawBehind {
             if (block != null) {
@@ -199,10 +234,16 @@ private fun Day(
                     style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))),
                 )
             }
+            if (moved.isNotEmpty()) {
+                // Auf einem glühenden Tag wäre ein glühender Strich nicht zu sehen.
+                val side = 6.dp.toPx()
+                val width = (size.width - 2 * side) * grown()
+                drawRect(if (block == null || block == colors.panel) colors.accent else ink, Offset(side, size.height - MovedLine.toPx()), Size(width, MovedLine.toPx()))
+            }
         },
     ) {
         if (isToday) Box(Modifier.padding(6.dp).size(MarkerHalf * 2).background(if (done.isEmpty()) colors.accent else ink, AppTheme.current.shapes.marker))
-        Small("${date.dayOfMonth}", ink, Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).fillMaxWidth())
+        Small("${date.dayOfMonth}", ink, Modifier.align(Alignment.BottomCenter).padding(bottom = if (moved.isEmpty()) 4.dp else 6.dp).fillMaxWidth())
     }
 }
 

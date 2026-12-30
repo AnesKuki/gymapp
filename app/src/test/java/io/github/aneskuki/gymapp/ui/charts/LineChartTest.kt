@@ -19,4 +19,9 @@ class LineChartTest {
             assertTrue("$value: $lines", lines.size in 2..5 && lines.first() <= value && lines.last() > value)
         }
     }
+
+    @Test
+    fun `numbers never overlap when the font is large`() {
+        assertEquals(listOf(1, 1, 2, 3), listOf(18, 24, 36, 50).map { labelEvery(it, 24f) })
+    }
 }

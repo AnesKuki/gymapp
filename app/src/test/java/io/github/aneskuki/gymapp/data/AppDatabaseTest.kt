@@ -13,6 +13,7 @@ import io.github.aneskuki.gymapp.domain.food.Serving
 import io.github.aneskuki.gymapp.domain.gym.Device
 import io.github.aneskuki.gymapp.domain.gym.SeatSettings
 import io.github.aneskuki.gymapp.domain.gym.WeightSteps
+import io.github.aneskuki.gymapp.domain.health.HealthKind
 import io.github.aneskuki.gymapp.domain.profile.FocusArea
 import io.github.aneskuki.gymapp.domain.profile.Goal
 import kotlinx.coroutines.flow.first
@@ -200,6 +201,30 @@ class AppDatabaseTest {
         val meal = MealWithIngredients(MealRow("m", "Overnight Oats"), listOf(IngredientRow("i", "m", 0, SavedServing(banana()))))
         database.foodDao().save(meal)
         assertEquals(listOf(meal), database.foodDao().meals().first())
+        database.close()
+    }
+
+    @Test
+    fun `an update from version 8 keeps the profile and adds health values`() = runBlocking {
+        createOld("health.db", version = 8) { old ->
+            val profile = ContentValues().apply {
+                put("id", 1)
+                put("goal", "STRENGTH")
+                put("heightCm", 205)
+                put("equipment", "CABLE")
+                put("focusAreas", "")
+                put("complaints", "")
+                put("sleepGoalMinutes", 450)
+            }
+            old.insertOrThrow("profile", null, profile)
+        }
+
+        val database = Room.databaseBuilder(context, AppDatabase::class.java, "health.db").build()
+        val profile = checkNotNull(database.profileDao().load()).profile
+        assertEquals(listOf(205, null), listOf(profile.heightCm, profile.measuredRestingKcal))
+        val weight = HealthValue(HealthKind.WEIGHT, LocalDate.of(2026, 3, 2), 80.4, Instant.ofEpochMilli(5), isManual = true)
+        database.healthDao().saveValues(listOf(weight))
+        assertEquals(listOf(weight), database.healthDao().values().first())
         database.close()
     }
 

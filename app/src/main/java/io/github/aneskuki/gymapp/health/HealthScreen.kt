@@ -1,154 +1,116 @@
 package io.github.aneskuki.gymapp.health
 
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import io.github.aneskuki.gymapp.R
+import io.github.aneskuki.gymapp.data.HealthSyncRow
+import io.github.aneskuki.gymapp.data.HealthValue
+import io.github.aneskuki.gymapp.data.WatchWorkout
 import io.github.aneskuki.gymapp.domain.exercise.Muscle
+import io.github.aneskuki.gymapp.domain.health.HealthKind
+import io.github.aneskuki.gymapp.progress.relativeDayText
 import io.github.aneskuki.gymapp.ui.Action
 import io.github.aneskuki.gymapp.ui.GroupTitle
 import io.github.aneskuki.gymapp.ui.Note
-import io.github.aneskuki.gymapp.ui.SkeletonLine
+import io.github.aneskuki.gymapp.ui.Panel
+import io.github.aneskuki.gymapp.ui.SmallText
 import io.github.aneskuki.gymapp.ui.SubPage
 import io.github.aneskuki.gymapp.ui.Value
-import io.github.aneskuki.gymapp.ui.crossfade
+import io.github.aneskuki.gymapp.ui.day
+import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import io.github.aneskuki.gymapp.ui.theme.Body
-import kotlinx.coroutines.CancellationException
-import java.text.NumberFormat
-import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 
-sealed interface HealthState {
-    data object Unavailable : HealthState
-    data object Loading : HealthState
-    data class Failed(val reason: String) : HealthState
-    data class Loaded(val overview: HealthOverview) : HealthState
-}
-
+/** Was aus Samsung Health ankommt, wann zuletzt gelesen wurde und welche Rechte noch fehlen. */
 @Composable
-fun HealthScreen(onBack: () -> Unit) {
-    val context = LocalContext.current
-    if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) {
-        HealthContent(HealthState.Unavailable, onBack, onRequestAccess = {}, onReload = {})
-        return
-    }
-
-    val reader = remember { HealthConnectReader(HealthConnectClient.getOrCreate(context)) }
-    var state by remember { mutableStateOf<HealthState>(HealthState.Loading) }
-    var reload by remember { mutableIntStateOf(0) }
-    val permissionDialog = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { reload++ }
-
-    LaunchedEffect(reload) {
-        state = HealthState.Loading
-        state = try {
-            HealthState.Loaded(reader.read())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            HealthState.Failed(e.javaClass.simpleName)
-        }
-    }
-    HealthContent(state, onBack, onRequestAccess = { permissionDialog.launch(reader.permissions()) }, onReload = { reload++ })
-}
-
-@Composable
-fun HealthContent(state: HealthState, onBack: () -> Unit, onRequestAccess: () -> Unit, onReload: () -> Unit) {
-    SubPage(stringResource(R.string.health), onBack, Body(hot = setOf(Muscle.CHEST), warm = Muscle.entries.toSet())) {
-        AnimatedContent(state, transitionSpec = { crossfade() }, contentKey = { it::class }) { shown ->
-            Column {
-                when (shown) {
-                    HealthState.Unavailable -> Note(stringResource(R.string.health_unavailable))
-                    HealthState.Loading -> LoadingOverview()
-                    is HealthState.Failed -> {
-                        Note(stringResource(R.string.health_failed, shown.reason))
-                        Action(stringResource(R.string.health_reload), onReload)
-                    }
-                    is HealthState.Loaded -> Overview(shown.overview, onRequestAccess, onReload)
-                }
-            }
-        }
-    }
-}
-
-/** Steht genau dort, wo gleich die Werte erscheinen. */
-@Composable
-private fun LoadingOverview() {
-    val loading = stringResource(R.string.health_loading)
-    Note(stringResource(R.string.health_intro))
-    Column(Modifier.semantics { contentDescription = loading }) {
-        listOf(R.string.health_steps, R.string.health_sleep, R.string.health_weight).forEach { title ->
-            GroupTitle(stringResource(title))
-            repeat(2) {
-                SkeletonLine(width = 170.dp, height = 12.dp, Modifier.padding(top = 15.dp))
-                SkeletonLine(width = 210.dp, height = 26.dp, Modifier.padding(top = 12.dp, bottom = 3.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun Overview(overview: HealthOverview, onRequestAccess: () -> Unit, onReload: () -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
-    val whole = NumberFormat.getIntegerInstance(locale)
-    val oneDecimal = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }
-    val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
-
-    Note(stringResource(R.string.health_intro))
-    ReadingSection(stringResource(R.string.health_steps), overview.steps, locale, { it.date }) {
-        stringResource(R.string.health_steps_value, whole.format(it.count))
-    }
-    ReadingSection(stringResource(R.string.health_sleep), overview.sleep, locale, { it.date }) {
-        val minutes = it.duration.toMinutes()
-        stringResource(R.string.health_sleep_value, minutes / 60, minutes % 60, time.format(it.start), time.format(it.end))
-    }
-    ReadingSection(stringResource(R.string.health_weight), overview.weight, locale, { it.date }) {
-        stringResource(R.string.health_weight_value, oneDecimal.format(it.kilograms))
-    }
-
-    val accessMissing = !overview.historyAllowed ||
-        listOf(overview.steps, overview.sleep, overview.weight).any { it == Reading.NotAllowed }
-    if (accessMissing) {
-        Note(stringResource(R.string.health_access_hint))
-        Action(stringResource(R.string.health_allow), onRequestAccess)
-    }
-    Action(stringResource(R.string.health_reload), onReload)
-}
-
-@Composable
-private fun <T> ReadingSection(
-    title: String,
-    reading: Reading<T>,
-    locale: Locale,
-    date: (T) -> LocalDate,
-    value: @Composable (T) -> String,
+fun HealthScreen(
+    state: SyncState,
+    values: Map<HealthKind, List<HealthValue>>,
+    workouts: List<WatchWorkout>,
+    syncs: Map<HealthKind, HealthSyncRow>,
+    permissions: () -> Set<String>,
+    /** Mit `true` wird alles noch einmal gelesen. */
+    onSync: (Boolean) -> Unit,
+    onBack: () -> Unit,
 ) {
-    val day = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-    GroupTitle(title)
-    when (reading) {
-        Reading.NotAllowed -> Note(stringResource(R.string.health_not_allowed))
-        Reading.Empty -> Note(stringResource(R.string.health_empty))
-        is Reading.Found -> {
-            Value(stringResource(R.string.health_newest, day.format(date(reading.newest))), value(reading.newest), Modifier.padding(top = 12.dp))
-            Value(stringResource(R.string.health_oldest, day.format(date(reading.oldest))), value(reading.oldest), Modifier.padding(top = 12.dp))
+    SubPage(stringResource(R.string.health), onBack, Body(hot = setOf(Muscle.CHEST), warm = Muscle.entries.toSet())) {
+        when (state.isAvailable) {
+            null -> return@SubPage
+            false -> {
+                Note(stringResource(R.string.health_unavailable))
+                return@SubPage
+            }
+            true -> Unit
         }
+        val permissionDialog = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { onSync(false) }
+        val latest = syncs.values.maxOfOrNull { it.at }
+        Panel {
+            val time = when {
+                state.isRunning -> stringResource(R.string.health_loading)
+                latest == null -> stringResource(R.string.health_never)
+                else -> momentText(latest)
+            }
+            Value(stringResource(R.string.health_updated), time, Modifier.padding(vertical = 20.dp))
+        }
+        if (state.failure != null) Note(stringResource(R.string.health_failed, state.failure))
+        if (!state.access.isComplete) {
+            Note(stringResource(if (state.access.kinds.isEmpty()) R.string.samsung_connect_text_all else R.string.health_access_hint))
+            Action(stringResource(R.string.health_allow)) { permissionDialog.launch(permissions()) }
+        }
+
+        GroupTitle(stringResource(R.string.health_values))
+        HealthKind.entries.forEach { kind ->
+            val newest = if (kind == HealthKind.WORKOUT) workouts.lastOrNull()?.let { it.name() to it.startedAt.day() } else values[kind]?.lastOrNull { !it.isManual }?.let { kind.text(it.value) to it.day }
+            val note = when {
+                kind !in state.access.kinds -> stringResource(R.string.health_not_allowed)
+                newest == null -> stringResource(R.string.health_empty)
+                else -> relativeDayText(newest.second)
+            }
+            KindRow(stringResource(kind.label), note, newest?.first)
+        }
+        Note(stringResource(R.string.health_missing_hint))
+        Action(stringResource(R.string.health_reload)) { if (!state.isRunning) onSync(true) }
     }
+}
+
+@Composable
+private fun KindRow(label: String, note: String, value: String?) {
+    val theme = AppTheme.current
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 8.dp).semantics(mergeDescendants = true) {},
+        Arrangement.spacedBy(14.dp),
+        Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, color = theme.colors.onBackground, style = theme.type.section)
+            SmallText(note)
+        }
+        if (value != null) Text(value, color = theme.colors.onBackground, style = theme.type.section)
+    }
+    HorizontalDivider(color = theme.colors.line)
+}
+
+/** Zum Beispiel „Heute, 14:32“. */
+@Composable
+private fun momentText(at: Instant): String {
+    val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(LocalConfiguration.current.locales[0])
+    return stringResource(R.string.exercise_summary, relativeDayText(at.day()), time.format(at.atZone(ZoneId.systemDefault())))
 }
