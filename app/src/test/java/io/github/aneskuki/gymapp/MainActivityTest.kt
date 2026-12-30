@@ -41,8 +41,9 @@ class MainActivityTest {
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
+    /** Die Zeile kommt aus der Datenbank. Erst mit ihr ist die Startseite vollständig. */
     @Before
-    fun waitForStart() = compose.waitForText("Verlauf")
+    fun waitForStart() = compose.waitForText("Noch kein Plan")
 
     @After
     fun resetLanguage() {
