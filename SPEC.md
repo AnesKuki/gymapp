@@ -2,7 +2,7 @@
 
 Stand: 24.12.2026. Freigegeben als Grundlage für [tasks/plan.md](tasks/plan.md) und [tasks/todo.md](tasks/todo.md).
 
-> Das Repo `gymapp` ist zunächst privat, kann aber später öffentlich werden. Persönliche Werte (Größe, Gewicht, Gesundheitsdaten) gehören nicht hinein.
+> Das Repo `gymapp` ist zum Veröffentlichen gedacht. Persönliche Werte (Größe, Gewicht, Gesundheitsdaten) gehören nicht hinein.
 
 ## 1. Ziel
 
@@ -15,7 +15,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 | Thema | Entschieden |
 |---|---|
 | Plattform | Nur Android ab Version 9 (API 28), Kotlin und Jetpack Compose |
-| Verteilung | Signierte APK über GitHub Releases im öffentlichen Repo [gym](https://github.com/AnesKuki/gym), nur mit Anleitung und APKs. Der Code bleibt im privaten Repo [gymapp](https://github.com/AnesKuki/gymapp), MIT-Lizenz. Ablauf: `docs/release.md` |
+| Verteilung | Signierte APK über GitHub Releases im selben Repo wie der Code, [gymapp](https://github.com/AnesKuki/gymapp), MIT-Lizenz. Ablauf: `docs/release.md` |
 | App-ID | `io.github.aneskuki.gymapp`, nach dem ersten Release nicht mehr änderbar |
 | Daten | Nur lokal, kein Login, kein Server, Backup als Datei |
 | Sprache | Deutsch und Englisch ab Version 1, auch bei Übungen und Lebensmitteln |

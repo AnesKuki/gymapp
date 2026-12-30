@@ -20,7 +20,7 @@ Native Android-App in 37 Aufgaben und sechs Phasen. Zuerst die Punkte, an denen 
 ## Umgebung
 
 - Android Studio und SDK (Plattformen 34 bis 36.1) sind installiert. `java` liegt nicht im PATH, deshalb für Gradle im Terminal `JAVA_HOME` auf das `jbr`-Verzeichnis von Android Studio setzen (JDK 21).
-- `gh` ist nicht installiert. Das private Repo [AnesKuki/gymapp](https://github.com/AnesKuki/gymapp) ist angelegt.
+- `gh` ist nicht installiert. Das Repo [AnesKuki/gymapp](https://github.com/AnesKuki/gymapp) ist angelegt.
 - Commits nutzen die noreply-Adresse von GitHub, damit die private E-Mail nicht in der Historie steht, falls das Repo öffentlich wird.
 
 ## Abhängigkeiten

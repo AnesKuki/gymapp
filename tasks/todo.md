@@ -171,7 +171,7 @@ Ganzkörper bei 2-3 Tagen, Ober-/Unterkörper bei 4, Push/Pull/Beine gemischt be
 - [x] Ein Update über eine ältere Version behält alle Daten
 - **Prüfen:** eine zweite Person installiert nur mit der README
 - **Braucht:** 16, Lizenz, App-Name, Entscheidung privat oder öffentlich · **Umfang:** M
-- **Dateien:** `.github/workflows/release.yml`, `README.md`, `README.en.md`, `LICENSE`, `NOTICE.md`
+- **Dateien:** `.github/workflows/release.yml`, `README.md`, `README.de.md`, `LICENSE`, `NOTICE.md`
 
 ### [ ] Checkpoint E: Version 0.1
 - [ ] Nutzer und Freunde trainieren damit

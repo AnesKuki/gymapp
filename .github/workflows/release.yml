@@ -1,4 +1,4 @@
-# Baut bei jedem Tag wie v0.1.0 eine signierte APK und stellt sie mit der Anleitung ins öffentliche Repo.
+# Baut bei jedem Tag wie v0.1.0 eine signierte APK und veröffentlicht sie unter Releases.
 # Einrichtung und Ablauf: docs/release.md
 name: Release
 
@@ -7,10 +7,9 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: read
+  contents: write
 
 env:
-  PUBLIC_REPO: AnesKuki/gym
   TAG: ${{ github.ref_name }}
 
 jobs:
@@ -51,18 +50,9 @@ jobs:
           "$tools/apksigner" sign --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD --out "$RUNNER_TEMP/gym-${TAG#v}.apk" "$RUNNER_TEMP/aligned.apk"
           "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/gym-${TAG#v}.apk"
 
-      - name: Ins öffentliche Repo stellen
+      - name: Veröffentlichen
         env:
-          GH_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          gh auth setup-git
-          git clone --depth 1 "https://github.com/$PUBLIC_REPO.git" "$RUNNER_TEMP/public"
-          cp -r README.md README.en.md LICENSE NOTICE.md licenses "$RUNNER_TEMP/public/"
-          cd "$RUNNER_TEMP/public"
-          git add README.md README.en.md LICENSE NOTICE.md licenses
-          if ! git diff --cached --quiet; then
-            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Anleitung für $TAG"
-            git push
-          fi
-          gh release create "$TAG" "$RUNNER_TEMP/gym-${TAG#v}.apk" --repo "$PUBLIC_REPO" --title "Gym ${TAG#v}" \
-            --notes "Installieren: [Anleitung](https://github.com/$PUBLIC_REPO#installieren) · Install: [instructions](https://github.com/$PUBLIC_REPO/blob/main/README.en.md#install)"
+          gh release create "$TAG" "$RUNNER_TEMP/gym-${TAG#v}.apk" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Gym ${TAG#v}" \
+            --notes "[How to install](https://github.com/$GITHUB_REPOSITORY#install) · [So installierst du die App](https://github.com/$GITHUB_REPOSITORY/blob/main/README.de.md#installieren)"
