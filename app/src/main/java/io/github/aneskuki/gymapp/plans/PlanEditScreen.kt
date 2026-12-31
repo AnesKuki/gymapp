@@ -39,6 +39,7 @@ fun PlanEditScreen(
     onChange: ((Plan) -> Plan) -> Unit,
     onOpenDay: (Workout) -> Unit,
     onAddDay: () -> Unit,
+    onShare: () -> Unit,
     onCopy: (String) -> Unit,
     onDelete: () -> Unit,
     onBack: () -> Unit,
@@ -93,7 +94,8 @@ fun PlanEditScreen(
         CheckRow(stringResource(R.string.plan_use), plan.isActive) { isActive -> onChange { it.copy(isActive = isActive) } }
         if (!isNew) {
             val copyName = stringResource(R.string.plan_copy_name, shownName)
-            SecondButton(stringResource(R.string.plan_copy), { onCopy(copyName) }, Modifier.padding(top = 24.dp))
+            if (plan.days.any { it.exercises.isNotEmpty() }) SecondButton(stringResource(R.string.plan_share), onShare, Modifier.padding(top = 24.dp))
+            SecondButton(stringResource(R.string.plan_copy), { onCopy(copyName) })
             DeleteButton(onDelete = onDelete)
         }
     }

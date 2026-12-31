@@ -16,6 +16,7 @@ import io.github.aneskuki.gymapp.data.MealRow
 import io.github.aneskuki.gymapp.data.MealWithIngredients
 import io.github.aneskuki.gymapp.data.OwnExercise
 import io.github.aneskuki.gymapp.data.OwnFood
+import io.github.aneskuki.gymapp.data.Reminder
 import io.github.aneskuki.gymapp.data.SavedProfile
 import io.github.aneskuki.gymapp.data.SavedServing
 import io.github.aneskuki.gymapp.data.WatchWorkout
@@ -33,6 +34,7 @@ import io.github.aneskuki.gymapp.domain.plan.SetGoal
 import io.github.aneskuki.gymapp.domain.plan.Workout
 import io.github.aneskuki.gymapp.domain.profile.Complaint
 import io.github.aneskuki.gymapp.domain.profile.FocusArea
+import io.github.aneskuki.gymapp.domain.reminder.ReminderKind
 import io.github.aneskuki.gymapp.domain.training.DoneSet
 import io.github.aneskuki.gymapp.domain.training.TrainedExercise
 import io.github.aneskuki.gymapp.domain.training.Training
@@ -68,7 +70,7 @@ class BackupServiceTest {
     /** Alles, was sich speichern lässt, auch leere Werte, Umlaute und ein laufendes Training. */
     @Before
     fun fill() = runBlocking {
-        old.profileDao().save(SavedProfile(sampleProfile.copy(complaints = setOf(Complaint.entries.first()), weightKg = 80.4), openStep = null))
+        old.profileDao().save(SavedProfile(sampleProfile.copy(complaints = setOf(Complaint.entries.first()), weightKg = 80.4, proteinPerKg = 1.9), openStep = null))
         old.ownExerciseDao().save(OwnExercise("own", "Züge \"am\" Türrahmen \uD83D\uDCAA", FocusArea.BACK, Movement.PULL, Gear.MACHINE))
         old.gymDao().save(
             Gym("g", "Studio Nord", true),
@@ -90,6 +92,7 @@ class BackupServiceTest {
             ),
         )
         old.healthDao().saveValues(listOf(HealthValue(HealthKind.WEIGHT, LocalDate.of(2026, 3, 2), 80.1, start.plusSeconds(60), isManual = true)))
+        old.reminderDao().save(Reminder(ReminderKind.FOOD, 19 * 60, isOn = true))
         trainings.start(Training("now", "Tag A", null, null, start.plusSeconds(90_000), restEndsAt = start.plusSeconds(90_100)))
     }
 
@@ -104,7 +107,7 @@ class BackupServiceTest {
             profileDao().load(), ownExerciseDao().all().first(), gymDao().all().first(), planDao().plans().first(), planDao().workouts().first(),
             trainingDao().training("t").first(), trainingDao().running().first(), trainingDao().finished().first(), foodDao().all(),
             foodDao().ownFoods().first(), foodDao().meals().first(), foodDao().favorites().first(),
-            healthDao().values().first(), healthDao().syncs().first(), healthDao().workouts().first(),
+            healthDao().values().first(), healthDao().syncs().first(), healthDao().workouts().first(), reminderDao().all().first(),
         )
     }
 
@@ -148,7 +151,7 @@ class BackupServiceTest {
     fun `every table is in the file, together with the version`() {
         val json = JSONObject(GZIPInputStream(create().inputStream()).use { it.readBytes() }.decodeToString())
         assertEquals(old.openHelper.readableDatabase.version, json.getInt("database"))
-        val expected = setOf("profile", "own_exercise", "gym", "gym_device", "plan", "workout", "planned_exercise", "training", "trained_exercise", "done_set", "food_entry", "own_food", "favorite_food", "meal", "ingredient", "health_value", "health_sync", "watch_workout")
+        val expected = setOf("profile", "own_exercise", "gym", "gym_device", "plan", "workout", "planned_exercise", "training", "trained_exercise", "done_set", "food_entry", "own_food", "favorite_food", "meal", "ingredient", "health_value", "health_sync", "watch_workout", "reminder")
         assertEquals(expected, json.getJSONObject("tables").keys().asSequence().toSet())
     }
 
@@ -162,6 +165,8 @@ class BackupServiceTest {
             file.copyOf(file.size - 4),
             file.copyOf().also { it[file.size / 2] = (it[file.size / 2] + 1).toByte() },
             changed { it.put("profile", "goal", "NAP") },
+            changed { it.put("reminder", "kind", "NAP") },
+            changed { it.put("reminder", "minuteOfDay", 99_999) },
             changed { it.put("trained_exercise", "trainingId", "gone") },
             changed { it.put("done_set", "reps", JSONObject.NULL) },
             changed { it.table("gym").getJSONArray("rows").getJSONArray(0).put("one too many") },

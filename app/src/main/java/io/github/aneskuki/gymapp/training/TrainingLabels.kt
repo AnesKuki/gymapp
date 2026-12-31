@@ -60,10 +60,13 @@ fun weightText(kg: Double): String = if (kg == 0.0) stringResource(R.string.body
 
 /** Alle Sätze einer Übung. Solange das Gewicht gleich bleibt, steht es nur einmal da, zum Beispiel „80 kg × 8, 8, 7“. */
 @Composable
-fun setsText(sets: List<DoneSet>): String {
+fun setsText(sets: List<DoneSet>): String = sets.groupedByWeight().map { (kg, reps) -> "${weightText(kg)} × ${reps.joinToString()}" }.joinToString("\n")
+
+/** Aufeinanderfolgende Sätze mit demselben Gewicht und ihre Wiederholungen. */
+fun List<DoneSet>.groupedByWeight(): List<Pair<Double, List<Int>>> {
     val groups = mutableListOf<Pair<Double, MutableList<Int>>>()
-    sets.forEach { if (groups.lastOrNull()?.first == it.weightKg) groups.last().second += it.reps else groups += it.weightKg to mutableListOf(it.reps) }
-    return groups.map { (kg, reps) -> "${weightText(kg)} × ${reps.joinToString()}" }.joinToString("\n")
+    forEach { if (groups.lastOrNull()?.first == it.weightKg) groups.last().second += it.reps else groups += it.weightKg to mutableListOf(it.reps) }
+    return groups
 }
 
 @Composable

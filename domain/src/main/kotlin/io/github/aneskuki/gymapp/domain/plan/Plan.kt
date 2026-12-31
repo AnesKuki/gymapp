@@ -8,20 +8,25 @@ import kotlin.math.ceil
 data class SetGoal(val sets: Int = 3, val minReps: Int = 8, val maxReps: Int = 12, val restSeconds: Int = 90) {
     val seconds get() = sets * (maxReps * SECONDS_PER_REP + restSeconds)
 
-    fun withSets(value: Int) = copy(sets = value.coerceIn(1, 10))
+    /** Für Ziele, die von außen kommen: Ließe sich das auch in der App einstellen? */
+    val isPossible get() = sets in Sets && minReps in Reps && maxReps in minReps..Reps.last && restSeconds in Rest
+
+    fun withSets(value: Int) = copy(sets = value.coerceIn(Sets))
 
     /** Die beiden Grenzen schieben sich gegenseitig weiter, statt sich zu überholen. */
     fun withMinReps(value: Int) = value.coerceIn(Reps).let { copy(minReps = it, maxReps = maxOf(it, maxReps)) }
 
     fun withMaxReps(value: Int) = value.coerceIn(Reps).let { copy(minReps = minOf(it, minReps), maxReps = it) }
 
-    fun withRest(seconds: Int) = copy(restSeconds = seconds.coerceIn(0, 600))
+    fun withRest(seconds: Int) = copy(restSeconds = seconds.coerceIn(Rest))
 
     companion object {
         /** Schrittweite beim Einstellen der Pause. */
         const val REST_STEP = 15
         private const val SECONDS_PER_REP = 4
+        private val Sets = 1..10
         private val Reps = 1..50
+        private val Rest = 0..600
     }
 }
 

@@ -22,8 +22,8 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 | Ernährung | Diese App ist die einzige Quelle für Kalorien. Ernährungsdaten aus Samsung Health werden nicht importiert |
 | Studios | Maschinen haben pro Studio einen eigenen Verlauf, freie Gewichte und Körpergewicht einen gemeinsamen |
 | Plan, Berichte, Tipps | Feste, nachvollziehbare Regeln, die offline laufen |
-| Claude | Kein API-Schlüssel. Markdown-Export für die Claude-App, Vorschläge kommen per Import zurück |
-| Google-Schlüssel | Freiwillig und pro Nutzer, für KI-Funktionen in der App (A15). Ohne Schlüssel fehlt nur die direkte Fotoschätzung |
+| Claude | Kein API-Schlüssel. Markdown-Export für die Claude-App |
+| Google-Schlüssel | Freiwillig und pro Nutzer, für KI-Funktionen in der App (A15). Ohne Schlüssel fehlen nur die Fotoschätzung und die KI-Vorschläge |
 | Design | Vier wählbare Themes: Wärmebild (Standard), Raster, Lichtform, Glut. Gleicher Aufbau, anderer Look. Details in A11 |
 
 ## 3. Anforderungen
@@ -62,7 +62,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 - Tagesansicht mit Kalorien, Protein, Kohlenhydraten und Fett gegen das Ziel.
 - Eintragen per Suche, Barcode, eigenes Lebensmittel, Favorit oder gespeicherte Mahlzeit.
 - Eine Mahlzeit besteht aus mehreren Lebensmitteln mit Gewicht. Einmal zusammengestellt, ist sie danach mit einem Tipp als Ganzes eingetragen, auch als halbe oder doppelte Portion.
-- Mit hinterlegtem Google-Schlüssel auch per Foto (A15), sonst über die Claude-App (A8).
+- Mit hinterlegtem Google-Schlüssel auch per Foto (A15).
 
 ### A7 Berichte
 - Woche, Monat und Quartal, jeweils mit Vergleich zum Zeitraum davor.
@@ -82,9 +82,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 
 ### A8 Claude und Teilen
 - Export als Markdown mit wählbarem Zeitraum und wählbaren Kategorien, per Teilen-Menü oder als Datei.
-- Antworten von Claude lassen sich zurückholen. Die App zeigt alt gegen neu, übernommen wird erst nach Bestätigung.
-- Essensfoto: Foto an die Claude-App teilen, Schätzung zurückholen, korrigieren, eintragen.
-- Trainingspläne lassen sich als Datei oder QR-Code mit Freunden teilen.
+- Trainingspläne lassen sich als Datei oder QR-Code mit Freunden teilen. Passt ein Plan nicht in einen QR-Code, geht er nur als Datei. Beim Übernehmen kommen eigene Übungen mit, und für fehlende Geräte schlägt die App Ersatz vor.
 
 ### A9 Datenschutz und Sicherheit
 - Kein automatisches Google-Backup der Gesundheitsdaten (`allowBackup` aus).
@@ -92,11 +90,12 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 - Unter 18 Jahren keine Vorschläge zum Kaloriendefizit. Die App kennt nur das Geburtsjahr, deshalb gilt das bis zum Ende des Jahres, in dem jemand 18 wird.
 - Das Kalorienziel liegt nie unter dem Grundumsatz.
 - Sichtbarer Hinweis, dass die App keinen medizinischen Rat gibt.
-- Ins Internet geht die App nur für zwei Dinge: Beim ersten Scan eines Produkts fragt sie Open Food Facts nach dem Barcode, und Essensfotos schickt sie mit eigenem Schlüssel an Google (A15). Werte aus dem Profil gehen nie mit. Der Scanner selbst gehört zu den Google-Play-Diensten und meldet Google Angaben zu Gerät und Nutzung.
+- Ins Internet geht die App nur für zwei Dinge: Beim ersten Scan eines Produkts fragt sie Open Food Facts nach dem Barcode, und mit eigenem Schlüssel schickt sie Essensfotos und, nur auf Wunsch, Daten für KI-Vorschläge an Google (A15). Der Scanner selbst gehört zu den Google-Play-Diensten und meldet Google Angaben zu Gerät und Nutzung.
 
 ### A10 Komfort
-- Homescreen-Widget: Kalorien, Protein, Schritte, nächstes Training.
-- Erinnerungen für Training, Essen und neuen Bericht, einzeln abschaltbar.
+- Drei Widgets: ein großes mit Kalorien, Protein, Schritten und nächstem Training, ein kleines nur mit Kalorien und Protein und ein schlichtes dunkles, das auch auf dem Sperrbildschirm und im Always-on-Display lesbar ist, soweit das Handy dort Widgets erlaubt.
+- Erinnerungen für Training, Essen und neuen Bericht, einzeln einschaltbar mit eigener Uhrzeit. Anfangs sind alle aus.
+- Ans Training erinnert die App nur an geplanten Wochentagen ohne Training, ans Essen nur, wenn im Tagebuch noch etwas fehlt.
 
 ### A11 Themes
 - Vier Themes: **Wärmebild** (warm, orange-rot, große dünne Schrift), **Raster** (Rot und Schwarz, Halbton und Pixelzahlen), **Lichtform** (leuchtende Verläufe, Serifenschrift), **Glut** (Orange, Sand und Braun, schräge fette Zahlen).
@@ -168,12 +167,18 @@ Wer will, hinterlegt einen eigenen Schlüssel von Google (Gemini API). Damit sch
 - Google bekommt nur das verkleinerte Foto ohne Aufnahmeort und den Satz dazu, keine Werte aus dem Profil.
 - Ohne Internet, bei falschem Schlüssel, erreichtem Limit oder unbrauchbarer Antwort sagt die App, was los ist, und bietet die Handeingabe an.
 
+**Vorschläge für Plan und Ziele**
+- Wer will, fragt die KI, was sich am Plan oder an den Tageszielen ändern soll, auf Wunsch mit einem eigenen Satz dazu.
+- Vorher ist wählbar und lesbar, was an Google geht. Name und Schlüssel stehen nie darin. Die ungefähren Kosten stehen dabei.
+- Die Antwort erscheint als alt gegen neu mit Begründung. Übernommen wird erst nach Bestätigung, einzeln wählbar. Der alte Plan bleibt, der neue liegt daneben und wird aktiv.
+- Die Grenzen aus A9 gelten auch hier. Unbekannte Übungen, unmögliche Sätze oder Ziele außerhalb der Grenzen ändern nichts, und die App nennt den Grund.
+
 ## 4. Berechnungen (Startwerte, Quellen für die Tagesziele in `docs/adr/0003-zielwerte.md`)
 
 - **Grundumsatz** nach Mifflin-St Jeor: `10 × kg + 6,25 × cm − 5 × Alter`, dazu `+5` (männlich) oder `−161` (weiblich). Bei divers/keine Angabe der Mittelwert `−78`. Liegt ein Grundumsatz aus der Körpermessung der Uhr vor, bietet die App ihn als Alternative an, wenn er mindestens 25 kcal von der Formel abweicht und zwischen 70 und 130 % davon liegt. Dasselbe gilt für das Gewicht, sobald der 7-Tage-Schnitt mindestens 1 kg neben dem Profil liegt. Das Kalorienziel ändert sich erst nach Bestätigung.
 - **Aktivität** nach Trainingstagen: 2-3 Tage 1,45, 4 Tage 1,55, 5-6 Tage 1,65. Danach korrigiert der Gewichtstrend.
 - **Ziel:** Abnehmen −15 %, Muskelaufbau +10 %, Kraft +5 %, Fitness ±0.
-- **Protein:** Abnehmen 2,0 g/kg, Muskelaufbau und Kraft 1,8 g/kg, Fitness 1,4 g/kg. Bezug ist das Zielgewicht, falls es unter dem aktuellen Gewicht liegt.
+- **Protein:** Abnehmen 2,0 g/kg, Muskelaufbau und Kraft 1,8 g/kg, Fitness 1,4 g/kg. Bezug ist das Zielgewicht, falls es unter dem aktuellen Gewicht liegt. Ein bestätigter KI-Vorschlag kann davon abweichen, zwischen 1,2 und 2,4 g/kg.
 - **1RM** nach Epley: `Gewicht × (1 + Wiederholungen / 30)`, nur bis 12 Wiederholungen. Geprüft in `docs/adr/0006-gewicht-steigern.md`.
 
 ## 5. Datenquellen
@@ -183,7 +188,7 @@ Wer will, hinterlegt einen eigenen Schlüssel von Google (Gemini API). Damit sch
 | [Health Connect](https://developer.android.com/health-and-fitness/health-connect/data-types) | Schritte, Schlaf, Gewicht, Körperfett, Grundumsatz, Puls, Blutsauerstoff, VO2max, Workouts ([Samsungs Zuordnung](https://developer.samsung.com/health/blog/en/accessing-samsung-health-data-through-health-connect)) | Rechte einzeln anfragen, Verlaufsrecht für Daten älter als 30 Tage |
 | [BLS 4.0](https://www.blsdb.de/) | 7.140 Lebensmittel ohne Barcode, deutsch und englisch | CC BY 4.0, Max Rubner-Institut nennen |
 | [Open Food Facts](https://openfoodfacts.github.io/openfoodfacts-server/api) | Produkte per Barcode | ODbL, Quelle nennen, eigener User-Agent, 15 Produktabfragen pro Minute und IP |
-| [Gemini API](https://aistudio.google.com/docs/terms) | Essensfotos schätzen, nur mit eigenem Schlüssel des Nutzers | Ab 18, in der EU nur mit aktiver Abrechnung, siehe `docs/adr/0005-google-schluessel.md` |
+| [Gemini API](https://aistudio.google.com/docs/terms) | Essensfotos schätzen und Vorschläge machen, nur mit eigenem Schlüssel des Nutzers | Ab 18, in der EU nur mit aktiver Abrechnung, siehe `docs/adr/0005-google-schluessel.md` |
 | [free-exercise-db](https://github.com/yuhonas/free-exercise-db) | 892 Übungen, nur englisch, deutsche Namen von uns | Unlicense, Bilder sind nicht übernommen, ihre Herkunft wäre vorher zu prüfen |
 
 ## 6. Nicht in Version 1

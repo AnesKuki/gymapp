@@ -12,7 +12,7 @@ Native Android-App in 37 Aufgaben und sechs Phasen. Zuerst die Punkte, an denen 
 - **Pakete nach Feature** in `:app`: `onboarding`, `exercises`, `gyms`, `plans`, `workout`, `calendar`, `progress`, `nutrition`, `health`, `reports`, `exchange`, `backup`, `widget`, `reminders`.
 - **Bausteine:** Room, DataStore, WorkManager, Health Connect Client, Google Code Scanner, Glance (Widget). Für die zwei Abfragen im Internet reichen `HttpURLConnection` und `org.json` von Android. Abhängigkeiten werden per Konstruktor übergeben, ohne DI-Framework. Die Versionen stehen in `gradle/libs.versions.toml`. Sie sind so gewählt, dass Android Studio 2025.3.2 und SDK 36 reichen.
 - **Verlaufsschlüssel:** Maschinen und Kabelzüge über Übung + Studio (jedes Gerät gibt es dort einmal), freie Gewichte und Körpergewicht nur über Übung.
-- **Ein Austauschformat:** JSON mit Versionsnummer und Typ (`plan`, `targetChange`, `foodEstimate`) für geteilte Pläne und Claude-Vorschläge. Ein Parser, eine Alt-gegen-neu-Ansicht.
+- **Geteilte Pläne:** JSON mit Versionsnummer, als Datei oder gepackt im QR-Code. KI-Vorschläge kommen direkt von Google und nicht über eine Datei.
 - **Themes:** Ein `AppTheme` bündelt Farben, Schriften, Formen, Motiv, Fortschrittsbalken und Timer-Darstellung. Seiten greifen nur darauf zu und enthalten keine festen Farben oder Schriften. So kommt ein neues Theme dazu, ohne Seiten zu ändern. Die Wahl liegt im DataStore.
 - **Statische Daten** (Übungen, BLS) entstehen per Importskript und liegen als Assets im Repo. Nutzerdaten liegen getrennt davon.
 - **Datenbank-Migrationen** sind ab Version 0.1 Pflicht und werden getestet, weil Freunde dann echte Daten haben.
@@ -41,7 +41,7 @@ Grundgerüst ─ Profil ─ Zielwerte ───────────── Er
 | Umbau Onboarding | 38-41 | Auswählen an Bildern und am Körper statt in Listen, Entwurf in [onboarding.md](onboarding.md) |
 | 2 Ernährung | 18-20, 36, 37 | Checkpoint F: Version 0.2 mit Suche, Barcode, Mahlzeiten und Essensfoto |
 | 3 Samsung und Berichte | 21-24 | Checkpoint G: Version 0.3 mit Trends und Berichten |
-| 4 Claude und Teilen | 25-28 | Checkpoint H: Export, Vorschlag, Übernahme |
+| 4 Claude und Teilen | 25-27 (28 gestrichen) | Checkpoint H: Export, Vorschlag, Übernahme |
 | 5 Abrunden | 29-35 | Checkpoint I: Version 1.0 mit Widget, Erinnerungen und vier wählbaren Themes |
 
 **Parallel möglich:** Phase 2 neben den Aufgaben 10-15, Aufgabe 21 direkt nach 4, Aufgabe 26 nach 8, Aufgabe 31 jederzeit nach 6, die Aufgaben 32-34 jederzeit nach Checkpoint E. Nicht parallel: alles, was das Datenbankschema ändert.
@@ -58,7 +58,7 @@ Grundgerüst ─ Profil ─ Zielwerte ───────────── Er
 | Maschinell übersetzte Übungen sind falsch | Mittel | Stichproben an Checkpoint B und in Aufgabe 31 |
 | Google verlangt ab 2027 schrittweise [verifizierte Entwickler](https://developer.android.com/developer-verification), Termin für Deutschland offen | Mittel | Kostenloses Konto für begrenzte Verteilung (bis 50 Geräte), sobald es hier gilt |
 | Vier Themes vervielfachen den Prüfaufwand | Mittel | Gleicher Aufbau in allen Themes, Bildvergleichstests je Seite und Theme ab Aufgabe 32, ein Theme nach dem anderen |
-| Google ändert Modelle, Preise oder Bedingungen | Mittel | Modell steht an einer Stelle, Handeingabe und Claude-App bleiben als Weg, vor Aufgabe 36 neu prüfen |
+| Google ändert Modelle, Preise oder Bedingungen | Mittel | Modell steht an einer Stelle, die Handeingabe bleibt als Weg, vor Aufgabe 36 neu prüfen |
 | Google-Schlüssel gerät in falsche Hände und verursacht Kosten | Mittel | Verschlüsselt speichern, nie in Backup, Export oder Protokoll, Hinweis auf ein Ausgabenlimit bei Google |
 | Claude-App nimmt geteilte Dateien nicht an | Niedrig | Aufgabe 3 klärt es früh, Ausweichweg über Speichern oder Kopieren |
 

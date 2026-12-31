@@ -316,7 +316,7 @@ Zuerst mit einer Uhr prüfen, welche Werte wirklich ankommen. Samsungs Liste kan
 
 ### [ ] Aufgabe 25: Markdown-Export
 - [ ] Zeitraum und Kategorien sind wählbar, vor dem Teilen kommt ein Datenschutzhinweis
-- [ ] Datei enthält Profil, Ziele, Plan, Verlauf, Schlaf, Ernährung, letzten Bericht und das Antwortformat für Vorschläge
+- [ ] Datei enthält Profil, Ziele, Plan, Verlauf, Schlaf, Ernährung und den letzten Bericht
 - [ ] Claude beantwortet „Warum stagniert mein Bankdrücken?“ mit den richtigen Zahlen
 - **Prüfen:** Export mit der Claude-App testen
 - **Braucht:** 3, 24 · **Umfang:** M
@@ -327,45 +327,44 @@ Zuerst mit einer Uhr prüfen, welche Werte wirklich ankommen. Samsungs Liste kan
 - [ ] Beim Import werden fehlende Geräte ersetzt und eigene Übungen mitgenommen
 - **Prüfen:** Plan zwischen zwei Handys übertragen
 - **Braucht:** 8, 12 · **Umfang:** M
-- **Dateien:** `domain/exchange/ExchangeFormat.kt`, `exchange/PlanShareScreen.kt`, `exchange/ImportScreen.kt`
+- **Dateien:** `exchange/PlanFormat.kt`, `exchange/PlanShareScreen.kt`, `exchange/PlanImportScreen.kt`
 
-### [ ] Aufgabe 27: Claude-Vorschläge übernehmen
-- [ ] Planänderungen und neue Zielwerte erscheinen als alt gegen neu, übernommen wird erst nach Bestätigung
+### [ ] Aufgabe 27: KI-Vorschläge über den Google-Schlüssel
+Statt Antworten aus der Claude-App zurückzuholen, fragt die App Google direkt (entschieden am 31.12.2026), mit dem stärksten Modell aus dem kostenlosen Kontingent.
+- [ ] Vorher ist zu sehen und wählbar, was an Google geht und was es ungefähr kostet
+- [ ] Planänderungen und neue Zielwerte erscheinen als alt gegen neu, übernommen wird erst nach Bestätigung. Der alte Plan bleibt, der neue liegt daneben und wird aktiv
 - [ ] Ungültige oder unpassende Antworten ändern nichts und nennen den Grund
 - [ ] Die Grenzen aus A9 gelten auch für Vorschläge
-- **Prüfen:** Tests mit gültigen, kaputten und unsinnigen Antworten
-- **Braucht:** 25, 26 · **Umfang:** M
-- **Dateien:** `exchange/SuggestionReviewScreen.kt`, `domain/exchange/SuggestionValidator.kt`
+- **Prüfen:** Tests mit gültigen, kaputten und unsinnigen Antworten, einmal echt mit eigenem Schlüssel
+- **Braucht:** 25, 36 · **Umfang:** M
+- **Dateien:** `ai/SuggestScreen.kt`, `ai/GeminiClient.kt`, `domain/suggest/Review.kt`
 
-### [ ] Aufgabe 28: Essensfoto über die Claude-App
-Für alle ohne Google-Schlüssel. Korrigieren und Eintragen laufen über dieselbe Seite wie in Aufgabe 37.
-- [ ] Foto geht mit fertiger Anfrage an die Claude-App
-- [ ] Zurückgeholte Schätzung ist korrigierbar und wird als Schätzung markiert
-- **Prüfen:** drei Teller schätzen und eintragen
-- **Braucht:** 3, 20, 27, 37 · **Umfang:** S
-- **Dateien:** `nutrition/PhotoEstimateScreen.kt`
+### Aufgabe 28: Essensfoto über die Claude-App
+Gestrichen am 31.12.2026, Essensfotos laufen nur über den Google-Schlüssel (Aufgabe 37).
 
 ### [ ] Checkpoint H
-- [ ] Export, Frage an Claude und Übernahme eines Vorschlags einmal komplett
+- [ ] Export und Frage an Claude, dazu ein KI-Vorschlag über Google, einmal komplett
 
 ---
 
 ## Phase 5: Abrunden
 
-### [ ] Aufgabe 29: Widget
-- [ ] Zeigt Kalorien, Protein, Schritte und nächstes Training
-- [ ] Aktualisiert sich nach Einträgen und Sync, ein Tipp öffnet die passende Seite
-- [ ] Übernimmt die Farben des gewählten Themes
+### [ ] Aufgabe 29: Widgets
+- [ ] Ein großes zeigt Kalorien, Protein, Schritte und nächstes Training, ein kleines nur Kalorien und Protein
+- [ ] Ein schlichtes dunkles mit dünner heller Schrift ist für den Sperrbildschirm und das Always-on-Display gedacht. Am 31.12.2026 fehlte es in Samsungs Auswahl. Dafür gibt es jetzt eine kleine Fassung mit Samsungs eigenen, nicht dokumentierten Angaben (`widget_lock.xml`), sonst bleibt der Weg über LockStar in Good Lock
+- [ ] Sie aktualisieren sich nach Einträgen und Sync, ein Tipp öffnet die passende Seite
+- [ ] Sie übernehmen die Farben des gewählten Themes
 - **Prüfen:** Widget auf den Homescreen legen und Essen eintragen
 - **Braucht:** 20, 21 · **Umfang:** M
-- **Dateien:** `widget/TodayWidget.kt`
+- **Dateien:** `widget/TodayWidget.kt`, `widget/WidgetFacts.kt`
 
 ### [ ] Aufgabe 30: Erinnerungen
-- [ ] Training, Essen und neuer Bericht sind einzeln abschaltbar, die Uhrzeit ist wählbar
+- [ ] Training, Essen und neuer Bericht sind einzeln einschaltbar, die Uhrzeit ist wählbar, anfangs sind alle aus
+- [ ] Training meldet sich nur an geplanten Tagen ohne Training, Essen nur, wenn noch etwas fehlt
 - [ ] Nach einem Neustart des Handys laufen sie weiter
 - **Prüfen:** Erinnerung setzen, Handy neu starten
 - **Braucht:** 24 · **Umfang:** S
-- **Dateien:** `reminders/ReminderScheduler.kt`, `reminders/ReminderSettings.kt`
+- **Dateien:** `reminders/ReminderAlarms.kt`, `reminders/RemindersScreen.kt`, `domain/reminder/Reminder.kt`
 
 ### [ ] Aufgabe 31: Übungsanleitungen auf Deutsch
 In Paketen zu etwa 100 Übungen.

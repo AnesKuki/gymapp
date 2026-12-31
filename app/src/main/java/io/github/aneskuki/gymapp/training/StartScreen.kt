@@ -144,7 +144,7 @@ fun StartScreen(
         }
         if (gym != null && replacements.isNotEmpty()) {
             key(gymId) {
-                Replacements(gym.gym.name, replacements, keptIds, isPicked) { id, isReplaced -> keptIds = if (isReplaced) keptIds - id else keptIds + id }
+                Replacements(stringResource(R.string.replace_title), gym.gym.name, replacements, keptIds, isPicked) { id, isReplaced -> keptIds = if (isReplaced) keptIds - id else keptIds + id }
             }
         }
     }
@@ -152,7 +152,7 @@ fun StartScreen(
 
 /** Mit [isPicked] hat man das Studio gerade gewählt, dann scrollt die Seite hierher. */
 @Composable
-private fun Replacements(gymName: String, replacements: List<Replacement>, keptIds: List<String>, isPicked: Boolean, onChange: (String, Boolean) -> Unit) {
+fun Replacements(title: String, gymName: String, replacements: List<Replacement>, keptIds: List<String>, isPicked: Boolean, onChange: (String, Boolean) -> Unit) {
     val figure = rememberFigure()
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(Unit) {
@@ -162,7 +162,7 @@ private fun Replacements(gymName: String, replacements: List<Replacement>, keptI
         requester.bringIntoView()
     }
     Column(Modifier.bringIntoViewRequester(requester)) {
-        GroupTitle(stringResource(R.string.replace_title), Modifier.riseIn(0))
+        GroupTitle(title, Modifier.riseIn(0))
         replacements.forEachIndexed { order, it ->
             ReplacementRow(it, gymName, figure, it.plannedId !in keptIds, Modifier.riseIn(order + 1)) { isReplaced -> onChange(it.plannedId, isReplaced) }
         }

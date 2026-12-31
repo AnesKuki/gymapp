@@ -19,7 +19,7 @@ Getestet mit erfundenen Trainingsdaten auf einem Galaxy S24 Ultra mit Android 17
 
 ## Entscheidung
 - Der Export (Aufgabe 25) teilt eine Markdown-Datei.
-- Das Essensfoto (Aufgabe 28) geht zusammen mit der Frage in einem Schritt an Claude.
+- Essensfotos gingen auch zusammen mit der Frage in einem Schritt an Claude. Gebraucht wird das nicht mehr, sie laufen seit dem 31.12.2026 nur über den Google-Schlüssel (0005).
 - Fotos werden vor dem Teilen verkleinert und neu gespeichert, ohne Aufnahmeort.
 
 ## Ausweichweg

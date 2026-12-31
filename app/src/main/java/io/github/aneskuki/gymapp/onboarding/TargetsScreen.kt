@@ -93,6 +93,7 @@ fun TargetsScreen(profile: Profile, measured: Measured, onChange: (Profile) -> U
                 }
             }
             if (profile.measuredRestingKcal != null) SecondButton(stringResource(R.string.rest_by_formula), { onChange(profile.withFormulaRest()) }, Modifier.padding(top = 12.dp))
+            if (profile.proteinPerKg != null) SecondButton(stringResource(R.string.protein_by_goal), { onChange(profile.copy(proteinPerKg = null)) }, Modifier.padding(top = 12.dp))
             if (profile.kcalCorrection != null) SecondButton(stringResource(R.string.kcal_correction_undo), { onChange(profile.copy(kcalCorrection = null, kcalCorrectedOn = null)) }, Modifier.padding(top = 12.dp))
         }
     }

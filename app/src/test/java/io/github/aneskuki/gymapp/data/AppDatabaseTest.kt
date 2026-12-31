@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import io.github.aneskuki.gymapp.domain.reminder.ReminderKind
 import io.github.aneskuki.gymapp.domain.exercise.Gear
 import io.github.aneskuki.gymapp.domain.exercise.Movement
 import io.github.aneskuki.gymapp.domain.food.MealTime
@@ -225,6 +226,30 @@ class AppDatabaseTest {
         val weight = HealthValue(HealthKind.WEIGHT, LocalDate.of(2026, 3, 2), 80.4, Instant.ofEpochMilli(5), isManual = true)
         database.healthDao().saveValues(listOf(weight))
         assertEquals(listOf(weight), database.healthDao().values().first())
+        database.close()
+    }
+
+    @Test
+    fun `an update from version 10 keeps the targets and adds reminders`() = runBlocking {
+        createOld("reminders.db", version = 10) { old ->
+            val profile = ContentValues().apply {
+                put("id", 1)
+                put("goal", "STRENGTH")
+                put("kcalCorrection", 150)
+                put("equipment", "CABLE")
+                put("focusAreas", "")
+                put("complaints", "")
+                put("sleepGoalMinutes", 450)
+            }
+            old.insertOrThrow("profile", null, profile)
+        }
+
+        val database = Room.databaseBuilder(context, AppDatabase::class.java, "reminders.db").build()
+        val profile = checkNotNull(database.profileDao().load()).profile
+        assertEquals(listOf<Number?>(150, null), listOf(profile.kcalCorrection, profile.proteinPerKg))
+        val reminder = Reminder(ReminderKind.TRAINING, isOn = true)
+        database.reminderDao().save(reminder)
+        assertEquals(listOf(reminder), database.reminderDao().all().first())
         database.close()
     }
 

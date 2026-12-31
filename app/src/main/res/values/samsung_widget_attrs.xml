@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Samsung zeigt auf dem Sperrbildschirm und im Always-on-Display nur Widgets mit diesen eigenen Angaben.
+    Dokumentiert sind sie nicht. Namen und Werte stammen aus offenen Projekten, die sie von Samsungs eigenen Widgets abgelesen haben.
+-->
+<resources>
+    <attr name="targetHost" format="integer" />
+    <attr name="widgetSize" format="integer" />
+    <attr name="lockWidgetSize" format="integer" />
+    <attr name="widgetStyle" format="integer" />
+    <attr name="previewLayoutSmall" format="reference" />
+</resources>

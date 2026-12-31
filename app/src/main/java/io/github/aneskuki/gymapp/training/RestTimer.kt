@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -96,13 +97,8 @@ fun RestPanel(left: Int, total: Int, height: Dp, onLonger: () -> Unit, onSkip: (
 /** Fragt in der ersten Pause nach Mitteilungen. `true`, solange sie aus sind und die Pause sich deshalb nur in der offenen App zeigt. */
 @Composable
 fun isRestMuted(training: Training): Boolean {
-    val context = LocalContext.current
     val activity = LocalActivity.current
-    var isMuted by remember { mutableStateOf(false) }
-    LifecycleResumeEffect(Unit) {
-        isMuted = !NotificationManagerCompat.from(context).areNotificationsEnabled()
-        onPauseOrDispose { }
-    }
+    var isMuted by rememberMuted()
     val dialog = rememberLauncherForActivityResult(RequestPermission()) { isMuted = !it }
     LaunchedEffect(training.restEndsAt) {
         val isResting = training.restLeft(Instant.now()) > 0
@@ -116,13 +112,25 @@ fun isRestMuted(training: Training): Boolean {
     return isMuted
 }
 
-/** Führt zu den Mitteilungen in den Einstellungen des Handys. */
+/** Ob Mitteilungen aus sind, nach jedem Zurückkommen neu geprüft. */
 @Composable
-fun RestMutedNote() {
+fun rememberMuted(): MutableState<Boolean> {
+    val context = LocalContext.current
+    val isMuted = remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        isMuted.value = !NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onPauseOrDispose { }
+    }
+    return isMuted
+}
+
+/** Sagt mit [text], was stumm bleibt, und führt zu den Mitteilungen in den Einstellungen des Handys. */
+@Composable
+fun MutedNote(text: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     SecondButton(
-        label = stringResource(R.string.rest_muted),
+        label = text,
         onClick = { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) },
-        modifier = Modifier.padding(horizontal = PageMargin, vertical = 8.dp),
+        modifier = modifier,
     )
 }

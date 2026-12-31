@@ -19,15 +19,17 @@ fun interface Http {
 object Internet : Http {
     private const val CONNECT_MILLIS = 10_000
 
-    /** Eine Schätzung vom Foto braucht mehrere Sekunden. */
     private const val READ_MILLIS = 60_000
+
+    /** Google denkt über einen Plan manchmal Minuten nach. */
+    private const val ANSWER_MILLIS = 240_000
     private const val MAX_BYTES = 1024 * 1024
 
     override suspend fun send(url: String, headers: Map<String, String>, body: String?) = withContext(Dispatchers.IO) {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = CONNECT_MILLIS
-            connection.readTimeout = READ_MILLIS
+            connection.readTimeout = if (body == null) READ_MILLIS else ANSWER_MILLIS
             // Sonst bekäme ein anderer Server die Kopfzeilen, und darin steht vielleicht ein Schlüssel.
             connection.instanceFollowRedirects = false
             headers.forEach(connection::setRequestProperty)

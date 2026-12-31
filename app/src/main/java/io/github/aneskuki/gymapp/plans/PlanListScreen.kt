@@ -36,6 +36,10 @@ fun PlanListScreen(
     onOpenPlan: (Plan) -> Unit,
     /** Zeigt den vorhandenen Vorschlag oder macht einen neuen. */
     onSuggest: () -> Unit,
+    /** Fragt die KI nach Änderungen, `null`, wenn es das hier nicht gibt. */
+    onAskAi: (() -> Unit)?,
+    /** Holt einen Plan von Freunden. */
+    onGet: () -> Unit,
     onCreatePlan: () -> Unit,
     onOpenWorkout: (Workout) -> Unit,
     onCreateWorkout: () -> Unit,
@@ -73,6 +77,8 @@ fun PlanListScreen(
             }
         }
         if (plans.none { it.isDraft }) SecondButton(stringResource(R.string.plan_suggest), onSuggest, Modifier.padding(top = 16.dp))
+        if (onAskAi != null) SecondButton(stringResource(R.string.suggest_ai), onAskAi)
+        SecondButton(stringResource(R.string.plan_get), onGet)
         if (workouts.isNotEmpty()) {
             GroupTitle(stringResource(R.string.workouts_own), Modifier.padding(bottom = 8.dp))
             val workoutGrounds = restingGrounds()

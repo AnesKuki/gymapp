@@ -92,6 +92,8 @@ fun ReportScreen(
     /** Was hinter einem Tipp steckt, `null` ohne eigene Seite. */
     open: (Tip) -> (() -> Unit)?,
     onFill: (Topic) -> Unit,
+    /** Fragt die KI nach Änderungen, `null`, wenn es das hier nicht gibt. */
+    onSuggest: (() -> Unit)?,
     onBack: () -> Unit,
 ) {
     val today = LocalDate.now()
@@ -119,6 +121,7 @@ fun ReportScreen(
                 Turn(R.drawable.ic_forward, stringResource(R.string.report_after), isPossible = !report.isRunning) { chosen = shown.next().first }
             }
             Tips(report, catalog, onTakeKcal, open, onFill)
+            if (onSuggest != null) SecondButton(stringResource(R.string.suggest_ai), onSuggest, Modifier.padding(top = 12.dp))
             Comparisons(report)
             Charts(report, data, measure) { measure = it }
             SmallText(stringResource(R.string.targets_disclaimer), Modifier.padding(top = 24.dp))

@@ -342,7 +342,7 @@ fun TrainingScreen(
                         color = AppTheme.current.colors.onBackground,
                     )
                 }
-                if (isMuted && training.restEndsAt != null) RestMutedNote()
+                if (isMuted && training.restEndsAt != null) MutedNote(stringResource(R.string.rest_muted), Modifier.padding(horizontal = PageMargin, vertical = 8.dp))
             }
             AnimatedVisibility(isAsking, enter = expandVertically(Motion.quick()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.quick()) + fadeOut(Motion.quick())) {
                 val steps = weights ?: AnyWeight

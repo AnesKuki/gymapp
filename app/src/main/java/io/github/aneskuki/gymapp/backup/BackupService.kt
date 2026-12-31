@@ -94,6 +94,7 @@ class BackupService(private val context: Context, private val database: AppDatab
         healthDao().values().first()
         healthDao().workouts().first()
         healthDao().syncs().first()
+        reminderDao().all().first()
         return Backup(tables, createdAt, trainingDao().finished().first().size, planDao().plans().first().count { !it.plan.isDraft }, gymDao().all().first().size)
     }
 

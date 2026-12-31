@@ -55,6 +55,7 @@ fun SettingsScreen(
     onOpenProfile: () -> Unit,
     onOpenGyms: () -> Unit,
     onOpenHealth: () -> Unit,
+    onOpenReminders: () -> Unit,
     onOpenClaudeExport: () -> Unit,
     onOpenKey: (() -> Unit)?,
     onOpenBackup: () -> Unit,
@@ -64,6 +65,7 @@ fun SettingsScreen(
             LinkRow(stringResource(R.string.profile), onOpenProfile)
             LinkRow(stringResource(R.string.gyms_and_devices), onOpenGyms)
             LinkRow(stringResource(R.string.health), onOpenHealth)
+            LinkRow(stringResource(R.string.reminders), onOpenReminders)
             LinkRow(stringResource(R.string.claude_export), onOpenClaudeExport)
             if (onOpenKey != null) LinkRow(stringResource(R.string.google_key), onOpenKey, value = keyEnding?.ifEmpty { null }?.let { stringResource(R.string.key_masked, it) })
             LinkRow(stringResource(R.string.backup), onOpenBackup)

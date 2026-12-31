@@ -54,6 +54,8 @@ data class Profile(
     /** So viel kommt nach dem Gewichtstrend auf das Kalorienziel drauf oder geht ab, auch das erst nach Bestätigung. */
     val kcalCorrection: Int? = null,
     val kcalCorrectedOn: LocalDate? = null,
+    /** Ein übernommener Vorschlag für das Protein. Ohne ihn richtet es sich nach dem Ziel. */
+    val proteinPerKg: Double? = null,
 ) : Serializable {
     fun invalidAnswers(currentYear: Int): Set<Answer> = Answer.entries.filterNotTo(mutableSetOf()) { answer ->
         when (answer) {

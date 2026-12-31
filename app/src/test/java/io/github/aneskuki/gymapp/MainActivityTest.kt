@@ -1,6 +1,5 @@
 package io.github.aneskuki.gymapp
 
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.appcompat.app.AppCompatDelegate
@@ -20,7 +19,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
-import androidx.core.content.IntentCompat
 import androidx.core.os.LocaleListCompat
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -30,7 +28,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -162,17 +159,15 @@ class MainActivityTest {
     }
 
     @Test
-    fun `settings lead to the Claude page, which opens the share menu`() {
+    fun `settings lead to the export, which shows the text before it leaves`() {
         compose.onNodeWithContentDescription("Einstellungen").performClick()
         compose.onNodeWithText("Für Claude exportieren").performClick()
-        assertHeading("Für Claude exportieren")
+        compose.waitForText("An Claude schicken")
 
-        compose.onNodeWithText("Als Text teilen").performClick()
-
-        val menu = shadowOf(compose.activity).nextStartedActivity
-        assertEquals(Intent.ACTION_CHOOSER, menu.action)
-        val shared = IntentCompat.getParcelableExtra(menu, Intent.EXTRA_INTENT, Intent::class.java)!!
-        assertTrue(shared.getStringExtra(Intent.EXTRA_TEXT)!!.contains("Bankdrücken"))
+        compose.onNodeWithText("Text ansehen").performScrollTo().performClick()
+        compose.waitForText("- Ziel: Muskelaufbau")
+        compose.onNodeWithContentDescription("Zurück").performClick()
+        compose.waitForText("An Claude schicken")
     }
 
     // Ab Android 13 wechselt das System die Sprache, das bildet Robolectric nicht nach.

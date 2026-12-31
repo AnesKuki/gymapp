@@ -43,15 +43,6 @@ class ShareSheetTest {
     }
 
     @Test
-    fun `text is shared as it is`() {
-        val shared = sheet.text("# Training\n80 kg").shared()
-
-        assertEquals(Intent.ACTION_SEND, shared.action)
-        assertEquals("text/plain", shared.type)
-        assertEquals("# Training\n80 kg", shared.getStringExtra(Intent.EXTRA_TEXT))
-    }
-
-    @Test
     fun `a file arrives readable, with its name and type`() {
         val shared = sheet.textFile("gym.md", "text/markdown", "Größe: 80 kg").shared()
 
@@ -63,22 +54,13 @@ class ShareSheetTest {
     }
 
     @Test
-    fun `a photo is shrunk to a JPEG and can carry a question`() = runBlocking {
-        val shared = sheet.photo(photo(4000, 3000).asSource(), "Wie viele Kalorien?").shared()
+    fun `a photo is shrunk to a JPEG, a small one keeps its size`() = runBlocking {
+        val large = smallPhoto(photo(4000, 3000).asSource(), 2000)
+        assertEquals(listOf(0xFF.toByte(), 0xD8.toByte()), large.take(2))
+        assertEquals(2000 to 1500, BitmapFactory.decodeByteArray(large, 0, large.size).let { it.width to it.height })
 
-        assertEquals("image/jpeg", shared.type)
-        assertEquals("Wie viele Kalorien?", shared.getStringExtra(Intent.EXTRA_TEXT))
-        val bitmap = context.contentResolver.openInputStream(shared.stream()).use { BitmapFactory.decodeStream(it) }
-        assertEquals(2000 to 1500, bitmap.width to bitmap.height)
-    }
-
-    @Test
-    fun `a small photo keeps its size`() = runBlocking {
-        val shared = sheet.photo(photo(300, 400).asSource(), question = null).shared()
-
-        val bitmap = context.contentResolver.openInputStream(shared.stream()).use { BitmapFactory.decodeStream(it) }
-        assertEquals(300 to 400, bitmap.width to bitmap.height)
-        assertNull(shared.getStringExtra(Intent.EXTRA_TEXT))
+        val small = smallPhoto(photo(300, 400).asSource(), 2000)
+        assertEquals(300 to 400, BitmapFactory.decodeByteArray(small, 0, small.size).let { it.width to it.height })
     }
 
     @Test
@@ -91,16 +73,13 @@ class ShareSheetTest {
         }
         assertEquals("N", ExifInterface(original.path).getAttribute(ExifInterface.TAG_GPS_LATITUDE_REF))
 
-        val shared = sheet.photo(original.asSource(), question = null).shared()
-
-        val exif = context.contentResolver.openInputStream(shared.stream())!!.use { ExifInterface(it) }
-        assertNull(exif.getAttribute(ExifInterface.TAG_GPS_LATITUDE_REF))
+        assertNull(ExifInterface(smallPhoto(original.asSource(), 2000).inputStream()).getAttribute(ExifInterface.TAG_GPS_LATITUDE_REF))
     }
 
     @Test
     fun `something that is not a photo is reported`() {
         val file = File(context.cacheDir, "kaputt.jpg").apply { writeText("kein Bild") }
 
-        assertThrows(IOException::class.java) { runBlocking { sheet.photo(file.asSource(), question = null) } }
+        assertThrows(IOException::class.java) { runBlocking { smallPhoto(file.asSource(), 2000) } }
     }
 }

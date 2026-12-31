@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,6 +71,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -78,10 +80,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import io.github.aneskuki.gymapp.AppLink
 import io.github.aneskuki.gymapp.GymApplication
 import io.github.aneskuki.gymapp.R
 import io.github.aneskuki.gymapp.ai.KeyScreen
 import io.github.aneskuki.gymapp.ai.KeyViewModel
+import io.github.aneskuki.gymapp.ai.SuggestScreen
+import io.github.aneskuki.gymapp.ai.SuggestViewModel
 import io.github.aneskuki.gymapp.backup.BackupScreen
 import io.github.aneskuki.gymapp.calendar.CalendarScreen
 import io.github.aneskuki.gymapp.calendar.DoneTrainingScreen
@@ -113,6 +118,7 @@ import io.github.aneskuki.gymapp.domain.plan.Plan
 import io.github.aneskuki.gymapp.domain.plan.PlannedExercise
 import io.github.aneskuki.gymapp.domain.plan.SetGoal
 import io.github.aneskuki.gymapp.domain.plan.Workout
+import io.github.aneskuki.gymapp.domain.plan.devices
 import io.github.aneskuki.gymapp.domain.plan.newId
 import io.github.aneskuki.gymapp.domain.plan.suggestPlan
 import io.github.aneskuki.gymapp.domain.profile.OnboardingStep
@@ -122,18 +128,26 @@ import io.github.aneskuki.gymapp.domain.progress.Record
 import io.github.aneskuki.gymapp.domain.progress.historyKey
 import io.github.aneskuki.gymapp.domain.progress.metrics
 import io.github.aneskuki.gymapp.domain.progress.of
+import io.github.aneskuki.gymapp.domain.report.ReportData
+import io.github.aneskuki.gymapp.domain.report.Span
 import io.github.aneskuki.gymapp.domain.report.Tip
 import io.github.aneskuki.gymapp.domain.report.Topic
+import io.github.aneskuki.gymapp.domain.report.of
+import io.github.aneskuki.gymapp.domain.report.report
 import io.github.aneskuki.gymapp.domain.targets.dailyTargets
 import io.github.aneskuki.gymapp.domain.training.TrainedExercise
 import io.github.aneskuki.gymapp.domain.training.Training
 import io.github.aneskuki.gymapp.domain.training.nextWorkout
-import io.github.aneskuki.gymapp.exchange.ClaudeExportScreen
+import io.github.aneskuki.gymapp.exchange.ExportFacts
+import io.github.aneskuki.gymapp.exchange.ExportScreen
+import io.github.aneskuki.gymapp.exchange.PlanImportScreen
+import io.github.aneskuki.gymapp.exchange.PlanShareScreen
 import io.github.aneskuki.gymapp.exercises.ExerciseListScreen
 import io.github.aneskuki.gymapp.exercises.ExerciseScreen
 import io.github.aneskuki.gymapp.exercises.ExercisesViewModel
 import io.github.aneskuki.gymapp.exercises.OwnExerciseScreen
 import io.github.aneskuki.gymapp.exercises.isGerman
+import io.github.aneskuki.gymapp.exercises.own
 import io.github.aneskuki.gymapp.gyms.DeviceScreen
 import io.github.aneskuki.gymapp.gyms.GymListScreen
 import io.github.aneskuki.gymapp.gyms.GymScreen
@@ -177,8 +191,11 @@ import io.github.aneskuki.gymapp.progress.TrendScreen
 import io.github.aneskuki.gymapp.progress.TrendsScreen
 import io.github.aneskuki.gymapp.progress.label
 import io.github.aneskuki.gymapp.progress.sevenDayAverage
+import io.github.aneskuki.gymapp.reminders.ReminderAlarms
+import io.github.aneskuki.gymapp.reminders.RemindersScreen
 import io.github.aneskuki.gymapp.reports.ReportScreen
 import io.github.aneskuki.gymapp.reports.reportData
+import io.github.aneskuki.gymapp.reports.words
 import io.github.aneskuki.gymapp.settings.ProfileScreen
 import io.github.aneskuki.gymapp.settings.SettingsScreen
 import io.github.aneskuki.gymapp.training.GlowRow
@@ -196,6 +213,8 @@ import io.github.aneskuki.gymapp.training.restLeft
 import io.github.aneskuki.gymapp.ui.PageMargin
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import io.github.aneskuki.gymapp.ui.theme.Photo
+import io.github.aneskuki.gymapp.widget.dayFacts
+import io.github.aneskuki.gymapp.widget.updateWidgets
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -228,6 +247,7 @@ private const val WEIGHT_ROUTE = "weight?day={day}"
 private const val WATCH_ROUTE = "watch/{day}"
 private const val CLAUDE_EXPORT_ROUTE = "claude_export"
 private const val BACKUP_ROUTE = "backup"
+private const val REMINDERS_ROUTE = "reminders"
 private const val EXERCISES_ROUTE = "exercises"
 private const val EXERCISE_ROUTE = "exercise/{id}"
 private const val OWN_EXERCISE_ROUTE = "own_exercise?id={id}&name={name}"
@@ -236,6 +256,9 @@ private const val GYM_ROUTE = "gym/{id}"
 private const val DEVICE_ROUTE = "gym/{id}/device/{device}"
 private const val PLANS_ROUTE = "plans"
 private const val PLAN_ROUTE = "plan/{id}"
+private const val PLAN_SHARE_ROUTE = "plan/{id}/share"
+private const val PLAN_GET_ROUTE = "plans/get"
+private const val SUGGEST_ROUTE = "suggest_ai"
 
 /** Ohne [plan] ist es ein einzelnes Workout. */
 private const val WORKOUT_ROUTE = "workout/{id}?plan={plan}"
@@ -282,17 +305,17 @@ private const val INGREDIENT_ROUTE = "food/meal/{id}/{ingredient}"
 /** Hier stehen unten Knöpfe und manchmal die Tastatur, deshalb fehlen die Tabs. */
 private val RoutesWithoutTabs = setOf(
     PROFILE_EDIT_ROUTE, EXERCISES_ROUTE, EXERCISE_ROUTE, OWN_EXERCISE_ROUTE, GYMS_ROUTE, GYM_ROUTE, DEVICE_ROUTE,
-    PLANS_ROUTE, PLAN_ROUTE, WORKOUT_ROUTE, GOAL_ROUTE, PICK_ROUTE,
+    PLANS_ROUTE, PLAN_ROUTE, PLAN_SHARE_ROUTE, PLAN_GET_ROUTE, SUGGEST_ROUTE, WORKOUT_ROUTE, GOAL_ROUTE, PICK_ROUTE,
     SUGGESTION_ROUTE, START_ROUTE, START_PICK_ROUTE, TRAINING_ROUTE, TRAINING_LIST_ROUTE, SWAP_ROUTE, TRAINING_PICK_ROUTE, SUMMARY_ROUTE,
-    DONE_ROUTE, TRAINED_LIST_ROUTE, EXERCISE_PROGRESS_ROUTE, BACKUP_ROUTE, FOOD_SEARCH_ROUTE, FOOD_AMOUNT_ROUTE, FOOD_SCANNED_ROUTE, FOOD_EDIT_ROUTE, FOOD_ENTRY_ROUTE, MEAL_ROUTE, INGREDIENT_ROUTE,
+    DONE_ROUTE, TRAINED_LIST_ROUTE, EXERCISE_PROGRESS_ROUTE, BACKUP_ROUTE, CLAUDE_EXPORT_ROUTE, FOOD_SEARCH_ROUTE, FOOD_AMOUNT_ROUTE, FOOD_SCANNED_ROUTE, FOOD_EDIT_ROUTE, FOOD_ENTRY_ROUTE, MEAL_ROUTE, INGREDIENT_ROUTE,
     FOOD_PHOTO_ROUTE, ESTIMATE_ROUTE, ESTIMATE_VALUES_ROUTE, KEY_ROUTE, TREND_ROUTE, WEIGHT_ROUTE,
 )
 
 private val WorkoutArguments = listOf("plan", "replace").map { navArgument(it) { nullable = true } }
 
-/** Zeigt das Onboarding, bis es fertig ist, danach die App. */
+/** Zeigt das Onboarding, bis es fertig ist, danach die App. Kommt ein [link], öffnet sie dessen Seite. */
 @Composable
-fun GymApp() {
+fun GymApp(link: AppLink? = null, onLinkOpened: () -> Unit = {}) {
     val application = LocalContext.current.applicationContext as GymApplication
     val viewModel = viewModel { ProfileViewModel(application.database.profileDao()) }
     val saved = viewModel.state.collectAsState().value
@@ -315,7 +338,7 @@ fun GymApp() {
                 },
                 onRestored = viewModel::reload,
             )
-            else -> MainPages(saved.profile, viewModel::change, viewModel::reload, startRoute = if (isNew) SUGGESTION_ROUTE else Tab.TODAY.route)
+            else -> MainPages(saved.profile, viewModel::change, viewModel::reload, startRoute = if (isNew) SUGGESTION_ROUTE else Tab.TODAY.route, link, onLinkOpened)
         }
     }
 }
@@ -347,7 +370,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(forward: Boo
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(forward: Boolean) = tabDirection()?.let { tabExit(it, forward) } ?: pageExit(forward)
 
 @Composable
-private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRestored: () -> Unit, startRoute: String) {
+private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRestored: () -> Unit, startRoute: String, link: AppLink?, onLinkOpened: () -> Unit) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
 
@@ -362,6 +385,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
     val key = viewModel { KeyViewModel(application.keys, application.gemini) }
     val keyEnding = key.lastFour.collectAsState().value
     val estimates = viewModel(key = "estimates $isGerman") { PhotoEstimateViewModel(application.keys, application.gemini, isGerman) }
+    val suggesting = viewModel(key = "suggesting $isGerman") { SuggestViewModel(createSavedStateHandle(), application.keys, application.gemini, isGerman) }
     // Google erlaubt die Nutzung erst ab 18.
     val canUseAi = profile.isAdult(Year.now().value)
     val running = trainings.running.collectAsState().value
@@ -382,12 +406,36 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
         onPauseOrDispose { }
     }
 
+    // Ändern kann sich beides nur, solange die App offen ist.
+    LaunchedEffect(Unit) { application.dayFacts().collect { updateWidgets(application) } }
+    LaunchedEffect(Unit) { application.database.reminderDao().all().collect { ReminderAlarms(application).set(it) } }
+
     // Läuft beim Öffnen der App noch ein Training, geht es genau dort weiter.
     var isOpened by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (isOpened) return@LaunchedEffect
         isOpened = true
-        if (application.trainings.running.first() != null) navController.navigate(TRAINING_ROUTE) { launchSingleTop = true }
+        if (link == null && application.trainings.running.first() != null) navController.navigate(TRAINING_ROUTE) { launchSingleTop = true }
+    }
+    var planFile by rememberSaveable { mutableStateOf<Uri?>(null) }
+    LaunchedEffect(link) {
+        fun NavController.openOver(tab: Tab, route: String) {
+            openTab(tab)
+            navigate(route) { launchSingleTop = true }
+        }
+        when (link?.page) {
+            null -> return@LaunchedEffect
+            AppLink.Page.TODAY -> navController.openTab(Tab.TODAY)
+            AppLink.Page.TRAINING -> navController.openTab(Tab.TRAINING)
+            AppLink.Page.FOOD -> navController.openTab(Tab.FOOD)
+            AppLink.Page.STEPS -> navController.openOver(Tab.TODAY, TREND_ROUTE.replace("{kind}", HealthKind.STEPS.name))
+            AppLink.Page.REPORTS -> navController.openOver(Tab.PROGRESS, REPORTS_ROUTE)
+            AppLink.Page.PLAN_FILE -> {
+                planFile = link.file
+                navController.openOver(Tab.TRAINING, PLAN_GET_ROUTE)
+            }
+        }
+        onLinkOpened()
     }
 
     // Eine Seite, die gerade wegschiebt, nimmt noch Tipper an. Blättern darf nur die aktuelle, sonst geht ein Doppeltipp zwei Seiten weit.
@@ -415,6 +463,32 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
     fun NavBackStackEntry.openTrend(kind: HealthKind) = open(TREND_ROUTE.replace("{kind}", kind.name))
     fun NavBackStackEntry.openWatchDay(day: LocalDate) = open(WATCH_ROUTE.replace("{day}", "$day"))
     fun NavBackStackEntry.openDone(trainingId: String) = open(DONE_ROUTE.replace("{id}", trainingId))
+
+    /** Alles für Berichte und Export, `null`, solange noch etwas lädt. */
+    @Composable
+    fun collectedData(): ReportData? {
+        val catalog = exercises.catalog.collectAsState().value ?: return null
+        val food = foods.days.collectAsState().value ?: return null
+        val histories = trainings.histories.collectAsState().value ?: return null
+        val allGyms = gyms.gyms.collectAsState().value ?: return null
+        if (finished == null || healthValues == null) return null
+        return remember(profile, finished, food, healthValues, histories, catalog, allGyms) { reportData(profile, finished, food, healthValues, histories, catalog, allGyms) }
+    }
+
+    /** Was es im Standardstudio gibt. Ohne Studio zählt die Angabe aus dem Onboarding, wie beim Planvorschlag. */
+    @Composable
+    fun usualDevices(home: GymWithDevices?): Set<Device> = home?.available ?: remember(profile.equipment) { profile.equipment.flatMapTo(mutableSetOf()) { it.devices } }
+
+    @Composable
+    fun exportFacts(withGymNames: Boolean): ExportFacts? {
+        val data = collectedData() ?: return null
+        val catalog = exercises.catalog.collectAsState().value ?: return null
+        val allPlans = plans.plans.collectAsState().value ?: return null
+        val allGyms = gyms.gyms.collectAsState().value ?: return null
+        val today = LocalDate.now()
+        val tips = remember(data, today) { data.report(Span.WEEK.of(today).previous(), today).tips }.map { tip -> tip.words(catalog).let { "${it.title}: ${it.text}" } }
+        return remember(data, catalog, allPlans, allGyms, tips) { ExportFacts(data, allPlans.find { it.isActive }, catalog, tips, if (withGymNames) allGyms.associate { it.gym.id to it.gym.name } else emptyMap()) }
+    }
 
     Column(Modifier.fillMaxSize()) {
         NavHost(
@@ -748,6 +822,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                     onOpenProfile = { entry.open(PROFILE_ROUTE) },
                     onOpenGyms = { entry.open(GYMS_ROUTE) },
                     onOpenHealth = { entry.open(HEALTH_ROUTE) },
+                    onOpenReminders = { entry.open(REMINDERS_ROUTE) },
                     onOpenClaudeExport = { entry.open(CLAUDE_EXPORT_ROUTE) },
                     onOpenKey = if (canUseAi) ({ entry.open(KEY_ROUTE.substringBefore('?')) }) else null,
                     onOpenBackup = { entry.open(BACKUP_ROUTE) },
@@ -783,14 +858,9 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                 )
             }
             composable(REPORTS_ROUTE) { entry ->
-                val catalog = exercises.catalog.collectAsState().value ?: return@composable
-                val food = foods.days.collectAsState().value ?: return@composable
-                val histories = trainings.histories.collectAsState().value ?: return@composable
-                val allGyms = gyms.gyms.collectAsState().value ?: return@composable
-                if (finished == null || healthValues == null) return@composable
                 ReportScreen(
-                    data = remember(profile, finished, food, healthValues, histories, catalog, allGyms) { reportData(profile, finished, food, healthValues, histories, catalog, allGyms) },
-                    catalog = catalog,
+                    data = collectedData() ?: return@composable,
+                    catalog = exercises.catalog.collectAsState().value ?: return@composable,
                     onTakeKcal = { onProfileChange(profile.withCorrectedKcal(it, LocalDate.now())) },
                     open = { tip ->
                         when (tip) {
@@ -801,6 +871,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                             is Tip.MoreProtein, is Tip.TrainMore -> null
                         }
                     },
+                    onSuggest = if (canUseAi) ({ entry.open(SUGGEST_ROUTE) }) else null,
                     onFill = { topic ->
                         when (topic) {
                             Topic.PROTEIN -> entry.openTab(Tab.FOOD)
@@ -851,7 +922,12 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                 val day = LocalDate.parse(checkNotNull(entry.arguments?.getString("day")))
                 WatchDayScreen(day, (moved ?: return@composable).filter { it.startedAt.day() == day }, onBack = { entry.goBack() })
             }
-            composable(CLAUDE_EXPORT_ROUTE) { entry -> ClaudeExportScreen(onBack = { entry.goBack() }) }
+            composable(REMINDERS_ROUTE) { entry ->
+                val scope = rememberCoroutineScope()
+                val dao = application.database.reminderDao()
+                RemindersScreen(remember { dao.all() }.collectAsState(null).value ?: return@composable, onChange = { scope.launch { dao.save(it) } }, onBack = { entry.goBack() })
+            }
+            composable(CLAUDE_EXPORT_ROUTE) { entry -> ExportScreen(exportFacts(withGymNames = true) ?: return@composable, onBack = { entry.goBack() }) }
             composable(EXERCISES_ROUTE) { entry ->
                 ExerciseListScreen(
                     catalog = exercises.catalog.collectAsState().value,
@@ -891,6 +967,11 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                     onBack = { entry.goBack() },
                     onOpenPlan = { entry.open(PLAN_ROUTE.replace("{id}", it.id)) },
                     onSuggest = { entry.open(SUGGESTION_ROUTE) },
+                    onAskAi = if (canUseAi) ({ entry.open(SUGGEST_ROUTE) }) else null,
+                    onGet = {
+                        planFile = null
+                        entry.open(PLAN_GET_ROUTE)
+                    },
                     onCreatePlan = { entry.open(PLAN_ROUTE.replace("{id}", newId())) },
                     onOpenWorkout = { entry.open(workoutRoute(WORKOUT_ROUTE, it.id)) },
                     onCreateWorkout = { entry.open(workoutRoute(WORKOUT_ROUTE, newId())) },
@@ -908,6 +989,7 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                     onChange = { plans.change(plan, it) },
                     onOpenDay = { day -> entry.open(workoutRoute(WORKOUT_ROUTE, day.id, plan.id)) },
                     onAddDay = { entry.open(workoutRoute(WORKOUT_ROUTE, newId(), plan.id)) },
+                    onShare = { entry.open(PLAN_SHARE_ROUTE.replace("{id}", plan.id)) },
                     onCopy = { name ->
                         plans.copy(plan, name)
                         entry.goBack()
@@ -915,6 +997,53 @@ private fun MainPages(profile: Profile, onProfileChange: (Profile) -> Unit, onRe
                     onDelete = {
                         plans.delete(plan)
                         entry.goBack()
+                    },
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(SUGGEST_ROUTE) { entry ->
+                val home = (gyms.gyms.collectAsState().value ?: return@composable).find { it.gym.isDefault }
+                SuggestScreen(
+                    viewModel = suggesting,
+                    hasKey = !(keyEnding ?: return@composable).isEmpty(),
+                    facts = exportFacts(withGymNames = false) ?: return@composable,
+                    devices = usualDevices(home),
+                    onOpenKey = { entry.open(KEY_ROUTE.substringBefore('?')) },
+                    onTake = { plan, changed ->
+                        if (changed != null) onProfileChange(changed)
+                        if (plan == null) {
+                            entry.replaceWith(TARGETS_ROUTE)
+                        } else {
+                            plans.change(plan.copy(isActive = true)) { it }
+                            entry.replaceWith(PLAN_ROUTE.replace("{id}", plan.id))
+                        }
+                    },
+                    onBack = { entry.goBack() },
+                )
+            }
+            composable(PLAN_SHARE_ROUTE) { entry ->
+                val plan = rememberLast(plans.plans.collectAsState().value?.find { it.id == entry.arguments?.getString("id") }) ?: return@composable
+                val catalog = exercises.catalog.collectAsState().value ?: return@composable
+                PlanShareScreen(plan, remember(catalog) { catalog.own() }, onBack = { entry.goBack() })
+            }
+            composable(PLAN_GET_ROUTE) { entry ->
+                val all = plans.plans.collectAsState().value ?: return@composable
+                val home = (gyms.gyms.collectAsState().value ?: return@composable).find { it.gym.isDefault && it.available != null }
+                val context = LocalContext.current
+                PlanImportScreen(
+                    catalog = exercises.catalog.collectAsState().value ?: return@composable,
+                    devices = usualDevices(home),
+                    placeName = home?.gym?.name ?: stringResource(R.string.plan_your_profile),
+                    complaints = profile.complaints,
+                    hasActivePlan = all.any { it.isActive },
+                    file = planFile,
+                    scan = { application.qrScanner.scan(context) },
+                    onTake = { plan, own ->
+                        if (entry.isCurrent()) {
+                            own.forEach(exercises::save)
+                            plans.change(plan) { it }
+                            entry.replaceWith(PLAN_ROUTE.replace("{id}", plan.id))
+                        }
                     },
                     onBack = { entry.goBack() },
                 )

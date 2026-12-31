@@ -3,6 +3,7 @@ package io.github.aneskuki.gymapp.domain.targets
 import io.github.aneskuki.gymapp.domain.profile.Goal
 import io.github.aneskuki.gymapp.domain.profile.Profile
 import io.github.aneskuki.gymapp.domain.profile.Sex
+import java.time.LocalDate
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
@@ -33,14 +34,15 @@ fun dailyTargets(profile: Profile, currentYear: Int): DailyTargets {
 
     // Auch eine Anpassung nach unten endet beim Grundumsatz.
     val kcal = ((resting * activityFactor * (100 + goalPercent) / 100).roundToInt() + (profile.kcalCorrection ?: 0)).coerceAtLeast(resting.roundToInt())
-    val proteinGrams = (proteinWeightKg * goal.proteinPerKg).roundToInt()
+    val proteinPerKg = profile.proteinPerKg ?: goal.proteinPerKg
+    val proteinGrams = (proteinWeightKg * proteinPerKg).roundToInt()
     val fatGrams = (kcal * FAT_SHARE / 9).roundToInt()
 
     return DailyTargets(
         restingKcal = resting.roundToInt(),
         activityFactor = activityFactor,
         goalPercent = goalPercent,
-        proteinPerKg = goal.proteinPerKg,
+        proteinPerKg = proteinPerKg,
         proteinWeightKg = proteinWeightKg,
         kcal = kcal,
         proteinGrams = proteinGrams,
@@ -62,6 +64,10 @@ fun Profile.withMeasuredRest(kcal: Int, currentYear: Int): Profile? {
 
 /** Die App rechnet den Grundumsatz selbst. Mit einem anderen Grundumsatz beginnt auch die Anpassung nach dem Gewicht von vorne. */
 fun Profile.withFormulaRest() = copy(measuredRestingKcal = null, kcalCorrection = null, kcalCorrectedOn = null)
+
+/** Das Profil, mit dem genau [kcal] als Tagesziel herauskommt. */
+fun Profile.withKcal(kcal: Int, today: LocalDate) =
+    copy(kcalCorrection = kcal - dailyTargets(copy(kcalCorrection = null), today.year).kcal, kcalCorrectedOn = today)
 
 /** Anteil der Kalorien, der aus Fett kommt. */
 private const val FAT_SHARE = .3

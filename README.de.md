@@ -15,9 +15,11 @@ Trainings-App für Android, auf Deutsch und Englisch. Ohne Konto, ohne Werbung, 
 - **Berichte** für Woche, Monat und Quartal, mit höchstens drei Tipps samt den Zahlen dahinter
 - **Essenstagebuch** mit 7.000 Lebensmitteln, Barcode-Scanner, eigenen Mahlzeiten und auf Wunsch Schätzungen vom Foto
 - **Samsung Health** für Schritte, Schlaf und Gewicht, mit einer Samsung-Uhr auch für Workouts, Puls und mehr
+- **Pläne teilen** als Datei oder QR-Code, fehlende Geräte werden durch die aus deinem Studio ersetzt
+- **KI-Vorschläge** für Plan und Ziele, wenn du magst. Geändert wird erst, was du bestätigst
+- **Export** als Textdatei, zum Beispiel für Fragen an einen KI-Chat
+- **Widgets und Erinnerungen** für Essen, Schritte, Training und Wochenbericht
 - **Backup** als Datei, zum Beispiel für ein neues Handy
-
-Die App ist noch nicht fertig: Pläne teilen, ein Widget und Erinnerungen folgen.
 
 ## Installieren
 
@@ -43,6 +45,6 @@ Unter Einstellungen > Backup speicherst du alles in eine Datei. Sie ist nicht ve
 
 ## Hinweise
 
-- **Was dein Handy verlässt:** Beim ersten Scan eines Produkts geht der Barcode an [Open Food Facts](https://world.openfoodfacts.org). Der Scanner von Google behält die Bilder auf dem Handy, meldet Google aber Angaben zu Gerät und Nutzung. Ein Essensfoto geht nur an Google, wenn du einen eigenen Schlüssel für die Gemini API eingegeben hast. Das ist freiwillig, erst ab 18 und läuft über dein Google-Konto.
+- **Was dein Handy verlässt:** Beim ersten Scan eines Produkts geht der Barcode an [Open Food Facts](https://world.openfoodfacts.org). Der Scanner von Google behält die Bilder auf dem Handy, meldet Google aber Angaben zu Gerät und Nutzung. Essensfotos und die Daten, die du für KI-Vorschläge auswählst, gehen nur an Google, wenn du sie abschickst und einen eigenen Schlüssel für die Gemini API eingegeben hast. Das ist freiwillig, erst ab 18 und läuft über dein Google-Konto.
 - Die App gibt keinen medizinischen Rat. Frag bei Schmerzen oder Erkrankungen eine Ärztin oder einen Arzt.
 - [MIT-Lizenz](LICENSE). Schrift, Übungen, Lebensmittel und Bibliotheken: [Quellen und Lizenzen](NOTICE.md).

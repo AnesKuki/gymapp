@@ -180,7 +180,7 @@ fun PhotoEstimateScreen(viewModel: PhotoEstimateViewModel, onOpen: (Serving) -> 
         if (photo == null) {
             Note(stringResource(R.string.photo_intro))
             SmallText(stringResource(R.string.photo_privacy), Modifier.padding(top = 12.dp))
-            val error = if (state.isPhotoBroken) R.string.claude_photo_failed else R.string.camera_failed.takeIf { failedCameras > 0 }
+            val error = if (state.isPhotoBroken) R.string.photo_open_failed else R.string.camera_failed.takeIf { failedCameras > 0 }
             ErrorText(error?.let { stringResource(it) }, failedCameras)
             return@FormPage
         }

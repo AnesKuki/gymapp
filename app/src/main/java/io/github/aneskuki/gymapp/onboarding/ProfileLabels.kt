@@ -101,5 +101,5 @@ fun numberText(number: Number): String = NumberFormat.getNumberInstance(LocalCon
 @Composable
 fun kilogramsText(kilograms: Double): String = formatKilograms(kilograms, LocalConfiguration.current.locales[0])
 
-private fun formatKilograms(kilograms: Double, locale: Locale): String =
+fun formatKilograms(kilograms: Double, locale: Locale): String =
     NumberFormat.getNumberInstance(locale).apply { isGroupingUsed = false; maximumFractionDigits = 2 }.format(kilograms)

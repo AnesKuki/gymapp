@@ -5,6 +5,7 @@ import io.github.aneskuki.gymapp.data.OwnExercise
 import io.github.aneskuki.gymapp.data.OwnExerciseDao
 import io.github.aneskuki.gymapp.domain.exercise.Exercise
 import io.github.aneskuki.gymapp.domain.exercise.Exercise.Group
+import io.github.aneskuki.gymapp.domain.exercise.ExerciseCatalog
 import io.github.aneskuki.gymapp.domain.exercise.Gear
 import io.github.aneskuki.gymapp.domain.exercise.Movement
 import io.github.aneskuki.gymapp.domain.exercise.Muscle
@@ -29,7 +30,10 @@ class ExerciseRepository(private val assets: AssetManager, private val dao: OwnE
     suspend fun delete(id: String) = dao.delete(id)
 }
 
-private fun OwnExercise.toExercise() = Exercise(id, german = name, english = name, setOf(area), gear, movement, group = Group.OWN)
+fun OwnExercise.toExercise() = Exercise(id, german = name, english = name, setOf(area), gear, movement, group = Group.OWN)
+
+/** Nur die selbst angelegten. */
+fun ExerciseCatalog.own(): List<OwnExercise> = find().filter { it.group == Group.OWN }.map { OwnExercise(it.id, it.german, it.areas.first(), it.movement, it.gear) }
 
 private fun JSONObject.toExercise(): Exercise {
     val muscles = muscles("muscles")

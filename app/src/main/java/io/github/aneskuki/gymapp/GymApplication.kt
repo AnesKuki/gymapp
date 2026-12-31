@@ -13,7 +13,7 @@ import io.github.aneskuki.gymapp.net.Http
 import io.github.aneskuki.gymapp.net.Internet
 import io.github.aneskuki.gymapp.nutrition.BarcodeScanner
 import io.github.aneskuki.gymapp.nutrition.FoodRepository
-import io.github.aneskuki.gymapp.nutrition.GoogleBarcodeScanner
+import io.github.aneskuki.gymapp.nutrition.GoogleScanner
 import io.github.aneskuki.gymapp.nutrition.OpenFoodFactsClient
 import io.github.aneskuki.gymapp.plans.PlanRepository
 import io.github.aneskuki.gymapp.training.TrainingRepository
@@ -22,7 +22,8 @@ import java.io.File
 class GymApplication : Application() {
     /** Tests setzen hier einen Ersatz ein. */
     var http: Http = Internet
-    var scanner: BarcodeScanner = GoogleBarcodeScanner
+    var scanner: BarcodeScanner = GoogleScanner.PRODUCTS
+    var qrScanner: BarcodeScanner = GoogleScanner.QR
     var googleKey: (File) -> KeyStore = { KeyStore(it) }
 
     /** `null`, wenn Health Connect auf dem Handy fehlt. */

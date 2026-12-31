@@ -15,9 +15,11 @@ A workout app for Android, in English and German. No account, no ads, and your d
 - **Reports** by week, month and quarter, with up to three tips that show the numbers behind them
 - **Food diary** with 7,000 foods, a barcode scanner, your own meals and, if you like, estimates from a photo
 - **Samsung Health** for steps, sleep and weight, plus workouts, heart rate and more if you have a Samsung watch
+- **Share plans** as a file or QR code, with missing equipment swapped for what your gym has
+- **AI suggestions** for your plan and targets, if you like. Nothing changes until you confirm it
+- **Export** as a text file, for example to ask an AI chat about your training
+- **Widgets and reminders** for food, steps, workouts and the weekly report
 - **Backup** to a file, for example when you change phones
-
-The app isn't finished yet: sharing plans, a widget and reminders are still to come.
 
 ## Install
 
@@ -43,7 +45,7 @@ Settings > Backup saves everything to a file. It isn't encrypted and contains de
 
 ## How it's built
 
-- **Kotlin and Jetpack Compose**, with Room for storage. Everything works offline except looking up a new barcode and estimating a photo.
+- **Kotlin and Jetpack Compose**, with Room for storage. Everything works offline except looking up a new barcode, estimating a photo and asking for AI suggestions.
 - **Two modules:** `domain` holds the rules for plans, records and weight suggestions in plain Kotlin, `app` holds the interface, database and Android parts.
 - **Automated tests** for the rules, database updates, backup and main pages. Each release is tested, built and signed by GitHub Actions.
 
@@ -57,7 +59,7 @@ The [requirements](SPEC.md), [decisions](docs/adr) and code comments are in Germ
 
 ## Good to know
 
-- **What leaves your phone:** The first scan of a product sends its barcode to [Open Food Facts](https://world.openfoodfacts.org). Google's scanner keeps the pictures on the phone but reports device and usage details to Google. A food photo goes to Google only if you've entered your own key for the Gemini API, which is optional, for adults only and billed to your Google account.
+- **What leaves your phone:** The first scan of a product sends its barcode to [Open Food Facts](https://world.openfoodfacts.org). Google's scanner keeps the pictures on the phone but reports device and usage details to Google. Food photos and the data you pick for AI suggestions go to Google only when you send them and only if you've entered your own key for the Gemini API. That is optional, for adults only and billed to your Google account.
 - The app doesn't give medical advice. See a doctor if you have pain or a medical condition.
 - [MIT License](LICENSE). Font, exercises, food data and libraries: [sources and licenses](NOTICE.md) (in German).
 
