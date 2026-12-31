@@ -57,6 +57,9 @@ import kotlinx.coroutines.launch
  */
 object Motion {
     val EaseOut = CubicBezierEasing(.23f, 1f, .32f, 1f)
+
+    /** Nur für etwas, das verschwindet und gleich wiederkommt. */
+    val EaseIn = CubicBezierEasing(.55f, 0f, 1f, .45f)
     private val EasePage = CubicBezierEasing(.32f, .72f, 0f, 1f)
 
     /** Antwort auf den Finger. */

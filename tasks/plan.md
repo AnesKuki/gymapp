@@ -38,11 +38,12 @@ Grundgerüst ─ Profil ─ Zielwerte ───────────── Er
 |---|---|---|
 | 0 Fundament und Risiken | 1-3 | Checkpoint A: Samsung-Daten kommen in einer APK ohne Store an |
 | 1 Training | 4-17 | Checkpoints B bis E: Version 0.1 mit Onboarding, Plan, Studios, Verlauf, Backup |
-| Umbau Onboarding | 38-41 | Auswählen an Bildern und am Körper statt in Listen, Entwurf in [onboarding.md](onboarding.md) |
+| Umbau Onboarding | 38-41, 43 | Jede Seite eine eigene Welt, verbunden durch Lava, Entwurf in [onboarding.md](onboarding.md) |
 | 2 Ernährung | 18-20, 36, 37 | Checkpoint F: Version 0.2 mit Suche, Barcode, Mahlzeiten und Essensfoto |
 | 3 Samsung und Berichte | 21-24 | Checkpoint G: Version 0.3 mit Trends und Berichten |
 | 4 Claude und Teilen | 25-28 | Checkpoint H: Export, Vorschlag, Übernahme |
 | 5 Abrunden | 29-35 | Checkpoint I: Version 1.0 mit Widget, Erinnerungen und vier wählbaren Themes |
+| Optional, ganz am Ende | 42 | Ranked-System mit Elo und Ligen, Regeln und Bilder vorher mit dem Nutzer klären |
 
 **Parallel möglich:** Phase 2 neben den Aufgaben 10-15, Aufgabe 21 direkt nach 4, Aufgabe 26 nach 8, Aufgabe 31 jederzeit nach 6, die Aufgaben 32-34 jederzeit nach Checkpoint E. Nicht parallel: alles, was das Datenbankschema ändert.
 

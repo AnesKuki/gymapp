@@ -1,20 +1,25 @@
 package io.github.aneskuki.gymapp.onboarding
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -31,18 +36,24 @@ import io.github.aneskuki.gymapp.domain.targets.DailyTargets
 import io.github.aneskuki.gymapp.domain.targets.dailyTargets
 import io.github.aneskuki.gymapp.domain.targets.withFormulaRest
 import io.github.aneskuki.gymapp.domain.targets.withMeasuredRest
-import io.github.aneskuki.gymapp.ui.FormPage
+import io.github.aneskuki.gymapp.ui.LavaPool
 import io.github.aneskuki.gymapp.ui.MainButton
 import io.github.aneskuki.gymapp.ui.MarkedLabel
+import io.github.aneskuki.gymapp.ui.Motion
+import io.github.aneskuki.gymapp.ui.PageMargin
 import io.github.aneskuki.gymapp.ui.SecondButton
 import io.github.aneskuki.gymapp.ui.SectionTitle
 import io.github.aneskuki.gymapp.ui.SmallText
 import io.github.aneskuki.gymapp.ui.SubPage
+import io.github.aneskuki.gymapp.ui.WorldPage
 import io.github.aneskuki.gymapp.ui.countUp
 import io.github.aneskuki.gymapp.ui.dayText
+import io.github.aneskuki.gymapp.ui.fullWidth
 import io.github.aneskuki.gymapp.ui.riseIn
 import io.github.aneskuki.gymapp.ui.theme.AppTheme
 import io.github.aneskuki.gymapp.ui.theme.Photo
+import io.github.aneskuki.gymapp.ui.theme.ProvideColors
+import io.github.aneskuki.gymapp.ui.theme.onDark
 import kotlin.math.absoluteValue
 import java.time.Year
 
@@ -50,7 +61,11 @@ import java.time.Year
 @Composable
 fun OnboardingTargetsScreen(profile: Profile, hasKey: Boolean, onOpenKey: (() -> Unit)?, onBack: () -> Unit, onDone: () -> Unit) {
     val haptics = LocalHapticFeedback.current
-    FormPage(
+    val base = AppTheme.current.colors
+    val level = remember { Animatable(0f) }
+    // Die Lava steigt, während die Zahlen hochzählen, und steht dann still.
+    LaunchedEffect(Unit) { level.animateTo(1f, tween(2200, delayMillis = 200, easing = Motion.EaseOut)) }
+    WorldPage(
         title = stringResource(R.string.targets_title),
         onBack = onBack,
         buttons = {
@@ -59,14 +74,23 @@ fun OnboardingTargetsScreen(profile: Profile, hasKey: Boolean, onOpenKey: (() ->
                 onDone()
             }
         },
-    ) {
-        TargetsContent(profile)
-        if (onOpenKey != null) {
-            SectionTitle(stringResource(R.string.key_offer))
-            SmallText(stringResource(if (hasKey) R.string.key_offer_done else R.string.key_offer_note))
-            if (!hasKey) SecondButton(stringResource(R.string.key_offer_button), onOpenKey, Modifier.padding(top = 8.dp))
-        }
-    }
+        colors = base.onDark(),
+        isDark = true,
+        smallest = 260.dp,
+        above = { TargetNumbers(dailyTargets(profile, Year.now().value)) },
+        below = {
+            ProvideColors(base) {
+                Column(Modifier.fullWidth().background(base.background).padding(horizontal = PageMargin).padding(bottom = 24.dp)) {
+                    TargetsHow(profile)
+                    if (onOpenKey != null) {
+                        SectionTitle(stringResource(R.string.key_offer))
+                        SmallText(stringResource(if (hasKey) R.string.key_offer_done else R.string.key_offer_note))
+                        if (!hasKey) SecondButton(stringResource(R.string.key_offer_button), onOpenKey, Modifier.padding(top = 8.dp))
+                    }
+                }
+            }
+        },
+    ) { LavaPool({ level.value * .9f }, Modifier.fillMaxSize()) }
 }
 
 /** Dieselben Zahlen später, aus dem Profil heraus. Passt das Profil nicht mehr zu den Messungen, schlägt die Seite neue Ziele vor. */
@@ -109,15 +133,23 @@ class Measured(private val weightKg: Double?, private val restingKcal: Int?) {
 
 @Composable
 private fun TargetsContent(profile: Profile, suggestions: @Composable () -> Unit = {}) {
-    val targets = dailyTargets(profile, Year.now().value)
+    TargetNumbers(dailyTargets(profile, Year.now().value))
+    suggestions()
+    TargetsHow(profile)
+}
+
+@Composable
+private fun TargetNumbers(targets: DailyTargets) {
     // Bei großer Schrift rutscht die zweite Zahl unter die erste.
     FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(24.dp), Arrangement.spacedBy(16.dp)) {
         BigNumber(targets.kcal, { numberText(it) }, stringResource(R.string.calories_per_day), Modifier.weight(1f))
         BigNumber(targets.proteinGrams, { stringResource(R.string.grams, numberText(it)) }, stringResource(R.string.protein_per_day), Modifier.weight(1f))
     }
+}
 
-    suggestions()
-
+@Composable
+private fun TargetsHow(profile: Profile) {
+    val targets = dailyTargets(profile, Year.now().value)
     SectionTitle(stringResource(R.string.targets_how))
     // Der Rechenweg baut sich Zeile für Zeile auf.
     CalculationRow(

@@ -180,36 +180,47 @@ Ganzkörper bei 2-3 Tagen, Ober-/Unterkörper bei 4, Push/Pull/Beine gemischt be
 
 ## Umbau: Onboarding
 
-Entwurf aller Seiten, Regeln und Bilderliste in [onboarding.md](onboarding.md). Nicht gleichzeitig mit Aufgaben, die `ui/Form.kt` ändern, am besten vor 32 und 36.
+Entwurf aller Seiten, Regeln und Bilderliste in [onboarding.md](onboarding.md). Reihenfolge: 43, 38, 40, 39, 41. Nicht gleichzeitig mit Aufgaben, die `ui/Form.kt` ändern, und vor 32, denn die fügt dem Onboarding eine Seite hinzu.
+
+### [ ] Aufgabe 43: Lava
+Willkommensseite, Lavastrom beim Blättern im Onboarding. Die Wasserringe unter dem Finger sind auf Wunsch wieder entfernt.
+- [x] Unter Android 13 und ohne Animationen läuft alles ohne Lava, nichts fehlt zum Bedienen
+- [x] In Ruhe wird nichts gezeichnet, nur die Lava auf der Willkommensseite fließt immer
+- [ ] Auf dem Testgerät ruckelt nichts
+- **Offen:** Bildrate und Akku auf dem Testgerät. Android 9 ist nur mit Robolectric gerendert, im Emulator noch nicht durchgegangen
+- **Prüfen:** Bildrate und Akku auf dem Testgerät messen, danach auf Android 9 im Emulator durchgehen
+- **Braucht:** 4 · **Umfang:** M
+- **Dateien:** `ui/Lava.kt`, `ui/theme/Waermebild.kt`, `onboarding/OnboardingScreen.kt`
 
 ### [ ] Aufgabe 38: Körper zum Antippen
-Willkommen, Schwerpunkte und Beschwerden am Körper. Braucht keine neuen Bilder.
-- [ ] Alle sieben Schwerpunkte und vier Beschwerden lassen sich am Körper und über ihren Namen wählen, beides zeigt immer dasselbe
-- [ ] Der Körper dreht sich per Wischen und Knopf, bei Rücken und Po über den Namen von selbst
-- [ ] Beschwerden sind auf einen Blick von Schwerpunkten zu unterscheiden
-- [ ] Der Körper wird mit jedem Schritt wärmer. Ohne Animationen steht der Stand sofort da
-- [ ] Ein angefangenes Onboarding aus der alten Version geht ohne Fehler weiter
+Schwerpunkte in der Wärmekamera, Beschwerden im Seismografen. Braucht keine neuen Bilder.
+- [x] Muskeln werden durch Reiben oder Tippen warm
+- [x] Alle sieben Schwerpunkte und vier Beschwerden lassen sich am Körper und über ihren Namen wählen, beides zeigt immer dasselbe
+- [x] Der Körper dreht sich per Wischen und Knopf, bei Rücken und Po über den Namen von selbst
+- [x] Beschwerden sind auf einen Blick von Schwerpunkten zu unterscheiden
+- [x] Ein angefangenes Onboarding aus der alten Version geht ohne Fehler weiter
+- **Offen:** mit TalkBack auf dem Testgerät durchgehen
 - **Prüfen:** auf kleinem Bildschirm, mit doppelter Schrift und mit TalkBack jeden Bereich wählen
-- **Braucht:** 4 · **Umfang:** M
+- **Braucht:** 43 · **Umfang:** M
 - **Dateien:** `ui/BodyPicker.kt`, `ui/BodyPicture.kt`, `onboarding/OnboardingScreen.kt`, `domain/profile/Profile.kt`
 
-### [ ] Aufgabe 39: Ziel und Geräte als Bilder
-- [ ] Die vier Ziele sind Bildstreifen, der gewählte wächst und zeigt seine Erklärung
-- [ ] Geräte sind Kacheln, die je nach Ort an- und ausgehen und einzeln schaltbar bleiben
-- [ ] Die Tagesziele am Ende haben ein Bild, die Zahlen zählen hoch
-- [ ] Herkunft der neuen Bilder steht in `NOTICE.md`
-- **Prüfen:** neben die Startseite halten: gleicher Stil, Text überall lesbar
-- **Braucht:** 38, neun Bilder · **Umfang:** M
+### [x] Aufgabe 39: Ziel und Geräte als Bilder
+- [x] Die vier Ziele sind Bildstreifen, der gewählte wächst und zeigt seine Erklärung
+- [x] Geräte sind Röntgenbilder, die je nach Ort aufglühen und einzeln schaltbar bleiben
+- [x] Bei den Tageszielen füllt Lava die Seite, die Zahlen zählen hoch und sind immer gut lesbar
+- [x] Herkunft der neuen Bilder steht in `NOTICE.md`
+- **Prüfen:** neben die Skizze halten, Text überall lesbar
+- **Braucht:** 43 · **Umfang:** M
 - **Dateien:** `ui/PictureChoice.kt`, `ui/theme/Waermebild.kt`, `onboarding/OnboardingScreen.kt`, `onboarding/TargetsScreen.kt`
 
 ### [ ] Aufgabe 40: Ziehen statt Tippen
-Messlatte für die Größe, Maßband für Gewicht und Ziel, Ring für die Dauer, Bogen für den Schlaf.
-- [ ] Jeder Wert lässt sich ziehen, mit Ruck bei jedem Schritt, und durch Tippen auf die Zahl genau eingeben
-- [ ] Startwerte zählen erst nach einer Berührung, Grenzen und Hinweise bleiben wie bisher
-- [ ] Die Seiten in den Einstellungen nutzen dieselben Bausteine
-- **Prüfen:** 120 und 230 cm sowie 30 und 300 kg einstellen, Zeit für das ganze Onboarding vorher und nachher messen
-- **Braucht:** 38 · **Umfang:** M
-- **Dateien:** `ui/Ruler.kt`, `ui/Dial.kt`, `onboarding/OnboardingScreen.kt`
+Riesige Zahl für die Größe, Hantelscheiben für das Gewicht, Kohlen und Zündschnur für das Training, Sonnenuntergang für den Schlaf.
+- [x] Jeder Wert lässt sich ziehen, mit Ruck bei jedem Schritt, und durch Tippen auf die Zahl genau eingeben
+- [x] Startwerte zählen erst nach einer Berührung, Grenzen und Hinweise bleiben wie bisher
+- [x] Die Seiten in den Einstellungen nutzen dieselben Bausteine
+- **Prüfen:** 120 und 230 cm sowie 30 und 300 kg einstellen, Zeit für das ganze Onboarding auf dem Testgerät messen (noch offen)
+- **Braucht:** 43 · **Umfang:** M
+- **Dateien:** `ui/DragValue.kt`, `onboarding/OnboardingScreen.kt`
 
 ### [ ] Aufgabe 41: Weiblicher Körper (freiwillig)
 - [ ] Bei „Weiblich“ zeigt die ganze App den weiblichen Körper, bei „Divers oder keine Angabe“ ist er wählbar
@@ -217,6 +228,15 @@ Messlatte für die Größe, Maßband für Gewicht und Ziel, Ring für die Dauer,
 - **Prüfen:** jeden Muskel an beiden Körpern ansehen
 - **Braucht:** 38, zwei Bilder · **Umfang:** M
 - **Dateien:** `ui/BodyPicture.kt`, `ui/BodyPicker.kt`
+
+### [ ] Aufgabe 44: Trainings- und Essenszeiten im Onboarding
+Gewünscht am 31.12.2026. Die Erinnerungen selbst entstehen in Aufgabe 30 auf einem eigenen Zweig (`ki-teilen-widget`), bis dahin nur vormerken.
+- [ ] Das Onboarding fragt, wann man meistens trainiert und wann man meistens isst. Beides ist freiwillig und mit einem Tipp übersprungen
+- [ ] Die Antworten stellen die Uhrzeiten der Erinnerungen ein. Eingeschaltet werden sie nur, wenn man das auf der Seite ausdrücklich will, sonst bleiben alle aus
+- [ ] Erst dann fragt die App nach dem Recht für Mitteilungen
+- **Prüfen:** Onboarding mit und ohne Antwort durchgehen, danach die Seite „Erinnerungen“ in den Einstellungen ansehen
+- **Braucht:** 30, 40 · **Umfang:** S
+- **Dateien:** `onboarding/OnboardingScreen.kt`, `reminders/`
 
 ---
 
@@ -356,6 +376,7 @@ Für alle ohne Google-Schlüssel. Korrigieren und Eintragen laufen über dieselb
 - [ ] Zeigt Kalorien, Protein, Schritte und nächstes Training
 - [ ] Aktualisiert sich nach Einträgen und Sync, ein Tipp öffnet die passende Seite
 - [ ] Übernimmt die Farben des gewählten Themes
+- [ ] Idee: Das Widget ist auch auf dem Sperrbildschirm und dem Always-on-Display zu sehen. Vor dem Bauen auf dem Testgerät klären, ob das ohne Zusatz-App geht. Samsung bot dort bisher nur eigene Widgets an, fremde brauchten [Good Lock mit LockStar](https://www.samsung.com/uk/mobile-phone-buying-guide/what-are-widgets/). Dafür eine schlichte Fassung: dunkler Grund, dünne helle Schrift, keine großen leuchtenden Flächen
 - **Prüfen:** Widget auf den Homescreen legen und Essen eintragen
 - **Braucht:** 20, 21 · **Umfang:** M
 - **Dateien:** `widget/TodayWidget.kt`
@@ -413,3 +434,32 @@ Einmal durch die ganze App nach A14, wenn alle Funktionen da sind.
 
 ### [ ] Checkpoint I: Version 1.0
 - [ ] Abschlussprüfung aus [plan.md](plan.md) bestanden
+
+---
+
+## Ganz am Ende, optional
+
+### [ ] Aufgabe 42: Ranked-System mit Elo (optional)
+Ligen zum Hocharbeiten wie in League of Legends, zum Beispiel Bronze, Silber und Gold. Wer trainiert und die Vorgaben einhält, gewinnt Elo und steigt auf. Wer Training, Eintragen oder Kalorienziel auslässt, verliert Elo.
+
+**Vor dem Bauen den Nutzer fragen, ausdrücklich so gewünscht:**
+- Welche Ligen gibt es, mit Stufen darin (Bronze III bis I) oder ohne, und wie lange soll der Weg nach oben dauern?
+- Was zählt wie viel: Training, vollständig eingetragener Plan, Kalorien, Protein, Schlaf, Rekorde?
+- Wie genau müssen die Kalorien stimmen, und was gilt für Tage ohne Eintrag?
+- Kann man absteigen, und gibt es davor einen Schutz? Was gilt bei Krankheit, Urlaub und geplanten Ruhetagen?
+- Gibt es Saisons mit Neustart, und womit fängt man an?
+- Wo ist der Rang zu sehen: „Heute“, Fortschritt, Zusammenfassung nach dem Training, Widget?
+- Nur für sich allein oder auch mit Freunden vergleichen? Die App hat kein Konto und keinen Server.
+- Welche Bilder braucht es, zum Beispiel ein Abzeichen je Liga und eines für den Aufstieg? Liste mit fertigen Prompts wie in [onboarding.md](onboarding.md).
+
+**Vorschläge dazu, noch nicht entschieden:**
+- Zu wenig essen bringt nie Elo, und unter 18 zählen Kalorien gar nicht. Mehr Training als geplant bringt nichts extra, damit niemand Ruhetage auslässt.
+- Das System lässt sich ausschalten.
+- Elo wird aus den vorhandenen Daten berechnet, jede Änderung nennt ihren Grund. Nachgetragenes zählt mit.
+- Eigene Namen und Abzeichen im Stil der App, nichts aus League of Legends übernehmen.
+
+- [ ] Fragen sind beantwortet und die Regeln stehen in SPEC.md
+- [ ] Tests für Gewinn, Verlust, Aufstieg, Abstieg und fehlende Daten
+- **Prüfen:** mit den echten Daten der letzten Wochen nachrechnen, ob der Rang sich fair anfühlt
+- **Braucht:** Checkpoint I, 18, 24 · **Umfang:** wird nach den Fragen festgelegt
+- **Dateien:** werden nach den Fragen festgelegt

@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -66,6 +67,9 @@ private val DeepRed = Color(0xFF8E1A00)
 private val Peach = Color(0xFFFFC79C)
 private val Stone = Color(0xFF8C847D)
 private val DarkStone = Color(0xFF635C57)
+private val Midnight = Color(0xFF05060F)
+private val ColdBlue = Color(0xFF2B3BB0)
+private val Violet = Color(0xFF7A1E80)
 
 @OptIn(ExperimentalTextApi::class)
 private fun hostGrotesk(weight: FontWeight) = Font(
@@ -101,6 +105,8 @@ object Waermebild : AppTheme {
         line = Ink.copy(alpha = .13f),
         error = DeepRed,
         heat = listOf(DeepRed, Ember, Peach),
+        cold = listOf(Midnight, ColdBlue, Violet),
+        night = Ink,
     )
 
     override val type = AppType(
@@ -134,6 +140,16 @@ object Waermebild : AppTheme {
             Photo.PICK -> R.drawable.motif_pick
             Photo.MEAL -> R.drawable.motif_meal
             Photo.PLATE -> R.drawable.motif_plate
+            Photo.GOAL_MUSCLE -> R.drawable.goal_muscle
+            Photo.GOAL_LOSE -> R.drawable.goal_lose
+            Photo.GOAL_STRENGTH -> R.drawable.goal_strength
+            Photo.GOAL_FITNESS -> R.drawable.goal_fitness
+            Photo.GEAR_BENCH -> R.drawable.gear_bench
+            Photo.GEAR_CABLE -> R.drawable.gear_cable
+            Photo.GEAR_MACHINES -> R.drawable.motif_settings
+            Photo.GEAR_PULL_UP -> R.drawable.gear_pullup
+            Photo.GEAR_TRAP_BAR -> R.drawable.gear_trapbar
+            Photo.SLEEP -> R.drawable.sleep
         }
 
     /** Wo der Ausschnitt für eine Unterseite beginnt, als Anteil der Bildhöhe. */
@@ -151,7 +167,12 @@ object Waermebild : AppTheme {
             Photo.PICK -> .06f
             Photo.MEAL -> .2f
             Photo.PLATE -> .19f
+            else -> 0f
         }
+
+    @Composable
+    override fun Cutout(photo: Photo, modifier: Modifier, filter: ColorFilter?) =
+        Image(painterResource(photo.image), contentDescription = null, modifier, contentScale = ContentScale.Crop, colorFilter = filter)
 
     @Composable
     override fun Motif(photo: Photo, title: String, modifier: Modifier) {

@@ -60,7 +60,7 @@ class ProfileScreenTest {
 
     @Test
     fun `shows every answer`() {
-        listOf("Muskelaufbau", "180 cm, 80 kg", "84 kg", "4 Tage, 60 min", "Fitnessstudio", "8 h").forEach {
+        listOf("Muskelaufbau", "Weiblich, 1996, 180 cm", "80 kg", "84 kg", "4 Tage, 60 min", "Fitnessstudio", "8 h").forEach {
             compose.onNodeWithText(it).assertExists()
         }
     }
@@ -71,7 +71,7 @@ class ProfileScreenTest {
         typeHeight("205")
         compose.onNodeWithText("Speichern").performClick()
 
-        compose.onNodeWithText("205 cm, 80 kg").assertIsDisplayed()
+        compose.onNodeWithText("Weiblich, 1996, 205 cm").assertIsDisplayed()
         compose.waitUntilSaved(SavedProfile(sampleProfile.copy(heightCm = 205), openStep = null))
     }
 
@@ -122,6 +122,6 @@ class ProfileScreenTest {
         typeHeight("205")
         compose.onNodeWithContentDescription("Zurück").performClick()
 
-        compose.onNodeWithText("180 cm, 80 kg").assertIsDisplayed()
+        compose.onNodeWithText("Weiblich, 1996, 180 cm").assertIsDisplayed()
     }
 }

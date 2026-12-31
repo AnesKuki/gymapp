@@ -82,7 +82,7 @@ class BackupScreenTest {
             profileDao.save(SavedProfile())
         }
         openApp()
-        compose.waitForText("Was ist dein Ziel?")
+        compose.waitForText("Los geht’s")
         click("Backup wiederherstellen")
         compose.waitForText("Backup öffnen")
         click("Backup öffnen")

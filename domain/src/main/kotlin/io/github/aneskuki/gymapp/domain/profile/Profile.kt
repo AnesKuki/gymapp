@@ -24,13 +24,17 @@ enum class Complaint { SHOULDER, LOWER_BACK, KNEE, WRIST }
 /** Eine Angabe, ohne die das Profil nicht vollständig ist. */
 enum class Answer { GOAL, SEX, BIRTH_YEAR, HEIGHT, WEIGHT, TARGET_WEIGHT, EXPERIENCE, TRAINING_DAYS, SESSION_MINUTES, PLACE }
 
-enum class OnboardingStep(val answers: List<Answer>) {
+/** Die Namen stehen in der Datenbank. Neue dürfen dazukommen, alte müssen bleiben. */
+enum class OnboardingStep(val answers: List<Answer> = emptyList()) {
+    WELCOME,
     GOAL(listOf(Answer.GOAL)),
-    ABOUT(listOf(Answer.SEX, Answer.BIRTH_YEAR, Answer.HEIGHT, Answer.WEIGHT, Answer.TARGET_WEIGHT)),
+    PRIORITIES,
+    COMPLAINTS,
+    ABOUT(listOf(Answer.SEX, Answer.BIRTH_YEAR, Answer.HEIGHT)),
+    WEIGHT(listOf(Answer.WEIGHT, Answer.TARGET_WEIGHT)),
     TRAINING(listOf(Answer.EXPERIENCE, Answer.TRAINING_DAYS, Answer.SESSION_MINUTES)),
     PLACE(listOf(Answer.PLACE)),
-    PRIORITIES(emptyList()),
-    SLEEP(emptyList()),
+    SLEEP,
 }
 
 /** Die Angaben aus dem Onboarding. `null` heißt: noch nicht beantwortet. */

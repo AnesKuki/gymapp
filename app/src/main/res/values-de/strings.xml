@@ -24,7 +24,18 @@
     <string name="step_training">Dein Training</string>
     <string name="step_place">Wo trainierst du?</string>
     <string name="step_priorities">Was ist dir wichtig?</string>
-    <string name="step_sleep">Schlaf und Samsung Health</string>
+    <string name="step_sleep">Wie viel Schlaf willst du?</string>
+    <string name="step_complaints">Zwickt etwas?</string>
+    <string name="step_weight">Was wiegst du?</string>
+
+    <string name="welcome_text">Ein paar Fragen, dann steht dein Plan.</string>
+    <string name="welcome_start">Los geht’s</string>
+    <string name="turn_around">Umdrehen</string>
+    <string name="weight_now">Jetzt</string>
+    <string name="hint_rub">Reib warm, was dir wichtig ist, oder tipp es an.</string>
+    <string name="hint_height">Zieh die Zahl nach oben oder unten, oder tipp sie an.</string>
+    <string name="hint_weight">Zieh die Hantel zur Seite oder tipp auf die Zahl.</string>
+    <string name="hint_sleep">Zieh den Wecker nach unten für mehr Schlaf.</string>
 
     <string name="error_choose">Wähl etwas aus.</string>
     <string name="error_birth_year">Gib ein Jahr zwischen %1$s und %2$s ein.</string>
@@ -49,10 +60,9 @@
     <string name="height">Größe</string>
     <string name="weight">Gewicht</string>
     <string name="target_weight">Zielgewicht</string>
-    <string name="unit_cm">cm</string>
     <string name="unit_kg">kg</string>
     <string name="kilograms">%1$s kg</string>
-    <string name="about_summary">%1$s cm, %2$s</string>
+    <string name="about_summary">%1$s, %2$s, %3$s cm</string>
 
     <string name="experience">Wie lange trainierst du schon?</string>
     <string name="experience_beginner">Ich fange an</string>
