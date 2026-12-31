@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Samsung zeigt auf dem Sperrbildschirm und im Always-on-Display nur Widgets mit diesen eigenen Angaben.
-    Dokumentiert sind sie nicht. Namen und Werte stammen aus offenen Projekten, die sie von Samsungs eigenen Widgets abgelesen haben.
+    Dokumentiert sind sie nicht. Namen und Werte stammen aus offenen Projekten und sind am 31.12.2026 auf dem Testgerät (One UI 9) mit Widgets abgeglichen, die sich dort anmelden.
 -->
 <resources>
     <attr name="targetHost" format="integer" />
     <attr name="widgetSize" format="integer" />
     <attr name="lockWidgetSize" format="integer" />
     <attr name="widgetStyle" format="integer" />
+    <attr name="initialLayoutSmall" format="reference" />
     <attr name="previewLayoutSmall" format="reference" />
+    <attr name="monotonePreviewLayoutSmall" format="reference" />
 </resources>

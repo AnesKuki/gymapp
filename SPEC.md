@@ -30,6 +30,8 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 
 ### A1 Onboarding
 - Fragt ab: Ziel (Muskelaufbau, Abnehmen, Kraft, Fitness), Geschlecht (männlich, weiblich, divers/keine Angabe), Geburtsjahr, Größe, Gewicht, Zielgewicht, Trainingserfahrung, Trainingstage pro Woche, Dauer pro Einheit, Trainingsort und Geräte, Schwerpunkte, Beschwerden, Schlafziel.
+- Jede Seite ist eine eigene Welt. Man tippt, zieht und reibt, jede Zahl lässt sich auch eintippen. Startwerte sind blass und zählen erst nach einer Berührung.
+- Wer schon ein Backup hat, stellt es gleich auf der ersten Seite wieder her.
 - Alle Angaben sind später änderbar.
 - Sobald es mehr als ein Theme gibt, beginnt das Onboarding mit der Theme-Auswahl (A11).
 - Am Ende lässt sich ein Google-Schlüssel für KI-Funktionen hinterlegen (A15). Der Schritt ist freiwillig und mit einem Tipp übersprungen.
@@ -114,6 +116,7 @@ Eine Android-App, die Samsung-Health-Daten, Trainingsplanung, Kalorienzählen un
 - Wichtige Zahlen zählen hoch, geänderte laufen vom alten zum neuen Wert. Vorgelesen wird sofort der Endwert.
 - Was lädt, zeigt Platzhalter genau dort, wo gleich die Werte stehen.
 - Am Rand zieht sich eine Seite ein Stück weiter und federt zurück.
+- Kräftige Lava gibt es nur beim Willkommen, beim Blättern im Onboarding und bei den ersten Tageszielen. Sie braucht Android 13, darunter gibt es einen einfachen Farbverlauf.
 - Große Momente (Ergebnis, Rekord) dürfen auffallen. Was man ständig tut, zum Beispiel Sätze eintragen, bewegt sich nur kurz und hält nie auf.
 - Kurven und Zeiten stehen in `ui/Motion.kt`. Sind Animationen im Handy ausgeschaltet, ist alles sofort da.
 

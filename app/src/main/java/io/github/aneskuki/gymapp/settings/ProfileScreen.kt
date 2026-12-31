@@ -44,11 +44,12 @@ fun ProfileScreen(profile: Profile, onBack: () -> Unit, onEdit: (OnboardingStep)
             LinkRow(
                 label = stringResource(R.string.step_about),
                 onClick = { onEdit(OnboardingStep.ABOUT) },
-                value = stringResource(R.string.about_summary, profile.heightCm.toString(), weight),
+                value = stringResource(R.string.about_summary, profile.sex?.let { stringResource(it.label) }.orEmpty(), profile.birthYear.toString(), profile.heightCm.toString()),
             )
+            LinkRow(stringResource(R.string.weight), { onEdit(OnboardingStep.WEIGHT) }, weight)
             LinkRow(
                 label = stringResource(R.string.target_weight),
-                onClick = { onEdit(OnboardingStep.ABOUT) },
+                onClick = { onEdit(OnboardingStep.WEIGHT) },
                 value = stringResource(R.string.kilograms, profile.targetWeightKg?.let { kilogramsText(it) }.orEmpty()),
             )
             LinkRow(
@@ -58,7 +59,7 @@ fun ProfileScreen(profile: Profile, onBack: () -> Unit, onEdit: (OnboardingStep)
             )
             LinkRow(stringResource(R.string.place_and_equipment), { onEdit(OnboardingStep.PLACE) }, profile.place?.let { stringResource(it.label) })
             LinkRow(stringResource(R.string.focus_areas), { onEdit(OnboardingStep.PRIORITIES) }, focusAreas.joinToString().ifEmpty { none })
-            LinkRow(stringResource(R.string.complaints), { onEdit(OnboardingStep.PRIORITIES) }, complaints.joinToString().ifEmpty { none })
+            LinkRow(stringResource(R.string.complaints), { onEdit(OnboardingStep.COMPLAINTS) }, complaints.joinToString().ifEmpty { none })
             LinkRow(stringResource(R.string.sleep_goal), { onEdit(OnboardingStep.SLEEP) }, hoursText(profile.sleepGoalMinutes))
         }
     }

@@ -9,10 +9,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import io.github.aneskuki.gymapp.domain.exercise.Muscle
 import io.github.aneskuki.gymapp.ui.HeatIndication
@@ -38,6 +41,10 @@ interface AppTheme {
     @Composable
     fun Picture(photo: Photo, modifier: Modifier)
 
+    /** Der Gegenstand auf einem Bild, mittig in der Fläche, egal wie schmal sie ist. */
+    @Composable
+    fun Cutout(photo: Photo, modifier: Modifier, filter: ColorFilter?)
+
     /** Balken von [from] bis [to], beides von 0 bis 1. */
     @Composable
     fun Progress(from: Float, to: Float, modifier: Modifier)
@@ -57,7 +64,10 @@ interface AppTheme {
 sealed interface Scene
 
 /** Ein Bild. Welches das ist, entscheidet das Theme. */
-enum class Photo : Scene { TODAY, TRAINING, FOOD, PROGRESS, GYMS, SETTINGS, BACKUP, START, DONE, TARGETS, PICK, MEAL, PLATE }
+enum class Photo : Scene {
+    TODAY, TRAINING, FOOD, PROGRESS, GYMS, SETTINGS, BACKUP, START, DONE, TARGETS, PICK, MEAL, PLATE,
+    GOAL_MUSCLE, GOAL_LOSE, GOAL_STRENGTH, GOAL_FITNESS, GEAR_BENCH, GEAR_CABLE, GEAR_MACHINES, GEAR_PULL_UP, GEAR_TRAP_BAR, SLEEP,
+}
 
 /** Ein Körper, dessen Muskeln warm werden: [hot] trainiert die Übung, [warm] hilft mit. */
 data class Body(val hot: Set<Muscle>, val warm: Set<Muscle> = emptySet()) : Scene
@@ -83,6 +93,21 @@ data class AppColors(
     val error: Color,
     /** Für alles, was glüht, von dunkel nach hell. */
     val heat: List<Color>,
+    /** Für alles, was kalt ist, von dunkel nach hell: der Grund, Blau und Violett. */
+    val cold: List<Color>,
+    /** Grund einer dunklen Seite. */
+    val night: Color,
+)
+
+/** Dieselben Farben umgekehrt, für eine dunkle Seite auf [ground]. Alle Bausteine passen sich damit von allein an. */
+fun AppColors.onDark(ground: Color = night) = copy(
+    background = ground,
+    onBackground = onPanel,
+    panel = onPanel,
+    onPanel = ground,
+    quiet = lerp(onPanel, ground, .3f),
+    line = onPanel.copy(alpha = .2f),
+    error = heat.last(),
 )
 
 @Immutable
@@ -100,6 +125,15 @@ data class AppShapes(
     val marker: Shape,
     val radio: Shape,
 )
+
+private class Recolored(theme: AppTheme, override val colors: AppColors) : AppTheme by theme
+
+/** Alles in [content] benutzt [colors] statt der Farben des Themes. */
+@Composable
+fun ProvideColors(colors: AppColors, content: @Composable () -> Unit) {
+    val theme = AppTheme.current
+    CompositionLocalProvider(LocalAppTheme provides remember(theme, colors) { Recolored(theme, colors) }, LocalContentColor provides colors.onBackground, content = content)
+}
 
 private val LocalAppTheme = staticCompositionLocalOf<AppTheme> { error("ProvideAppTheme fehlt") }
 

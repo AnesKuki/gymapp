@@ -163,7 +163,7 @@ fun WarmingBody(figure: Figure, body: Body, modifier: Modifier) {
 }
 
 /** Hebt das fertige Bild auf. Der Körper besteht aus vielen Schichten, die sonst bei jedem Scrollen neu entstehen. */
-private fun Modifier.keepDrawn() = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+internal fun Modifier.keepDrawn() = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
 
 /** Zeichnet den Körper blass und legt die warmen Muskeln glühend darüber, waagerecht in der Mitte. */
 private fun DrawScope.drawFigure(image: ImageBitmap, isFront: Boolean, colors: AppColors, top: Float, height: Float, heat: (Muscle) -> Float) {
@@ -180,15 +180,32 @@ private fun DrawScope.drawFigure(image: ImageBitmap, isFront: Boolean, colors: A
         image, dstOffset = position, dstSize = imageSize, filterQuality = FilterQuality.Medium,
         colorFilter = tones(lerp(light, dark, .62f), lerp(colors.background, light, .4f)),
     )
-    drawIntoCanvas { canvas ->
-        canvas.saveLayer(area, Paint())
-        spots.forEach { drawSpot(it, area, 1.25f, Color.Black, heat(it.muscle)) }
-        drawImage(
-            image, dstOffset = position, dstSize = imageSize, filterQuality = FilterQuality.Medium,
-            colorFilter = tones(dark, lerp(ember, light, .3f)), blendMode = BlendMode.SrcIn,
-        )
-        canvas.restore()
-    }
+    drawHeat(image, area, spots, 1.25f, tones(dark, lerp(ember, light, .3f)), heat)
+}
+
+/** Derselbe Körper in einer Wärmekamera: kalt ist er blau, warme Muskeln gehen über Violett und Rot bis Gelb. */
+internal fun DrawScope.drawThermal(image: ImageBitmap, isFront: Boolean, colors: AppColors, area: Rect, heat: (Muscle) -> Float) {
+    val (dark, ember, light) = colors.heat
+    val (night, blue, violet) = colors.cold
+    val spots = Spots.filter { it.isFront == isFront && heat(it.muscle) > 0f }
+    drawImage(
+        image, dstOffset = IntOffset(area.left.roundToInt(), area.top.roundToInt()), dstSize = IntSize(area.width.roundToInt(), area.height.roundToInt()),
+        filterQuality = FilterQuality.Medium, colorFilter = tones(night, blue),
+    )
+    drawHeat(image, area, spots, 1.9f, tones(lerp(night, violet, .5f), lerp(violet, dark, .4f)), heat)
+    drawHeat(image, area, spots, 1.4f, tones(dark, ember), heat)
+    drawHeat(image, area, spots, .85f, tones(ember, lerp(light, colors.onPanel, .3f)), heat)
+}
+
+/** Legt das Bild in anderen Farben über die warmen Stellen. [spread] macht sie größer als den Muskel. */
+private fun DrawScope.drawHeat(image: ImageBitmap, area: Rect, spots: List<Spot>, spread: Float, filter: ColorFilter, heat: (Muscle) -> Float) = drawIntoCanvas { canvas ->
+    canvas.saveLayer(area, Paint())
+    spots.forEach { drawSpot(it, area, spread, Color.Black, heat(it.muscle)) }
+    drawImage(
+        image, dstOffset = IntOffset(area.left.roundToInt(), area.top.roundToInt()), dstSize = IntSize(area.width.roundToInt(), area.height.roundToInt()),
+        filterQuality = FilterQuality.Medium, colorFilter = filter, blendMode = BlendMode.SrcIn,
+    )
+    canvas.restore()
 }
 
 /** Ein weicher Fleck, links und rechts. [spread] macht ihn größer als den Muskel. */
@@ -206,7 +223,7 @@ private fun DrawScope.drawSpot(spot: Spot, area: Rect, spread: Float, color: Col
 }
 
 /** Färbt ein graues Bild um: Schwarz wird [dark], Weiß wird [light]. */
-private fun tones(dark: Color, light: Color) = ColorFilter.colorMatrix(
+internal fun tones(dark: Color, light: Color) = ColorFilter.colorMatrix(
     ColorMatrix(
         floatArrayOf(
             light.red - dark.red, 0f, 0f, 0f, dark.red * 255,

@@ -97,6 +97,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -328,11 +329,11 @@ fun <T> OneOf(options: List<T>, selected: T?, label: @Composable (T) -> String, 
     }
 }
 
-/** Beliebig viele Antworten. [none] ist gewählt, solange nichts anderes gewählt ist. */
+/** Beliebig viele Antworten. [none] ist gewählt, solange nichts anderes gewählt ist. Mit [isColumn] stehen sie untereinander. */
 @Composable
-fun <T> AnyOf(options: List<T>, selected: Set<T>, label: @Composable (T) -> String, onChange: (Set<T>) -> Unit, none: String? = null) {
+fun <T> AnyOf(options: List<T>, selected: Set<T>, label: @Composable (T) -> String, onChange: (Set<T>) -> Unit, none: String? = null, isColumn: Boolean = false) {
     val tick = rememberTick()
-    ChipRow {
+    ChipRow(maxInRow = if (isColumn) 1 else Int.MAX_VALUE) {
         if (none != null) {
             Chip(none, selected.isEmpty(), Modifier.toggleable(selected.isEmpty(), role = Role.Checkbox) { tick(); onChange(emptySet()) })
         }
@@ -345,7 +346,7 @@ fun <T> AnyOf(options: List<T>, selected: Set<T>, label: @Composable (T) -> Stri
 
 /** Ein feiner Ruck in der Hand, wenn sich eine Auswahl ändert. */
 @Composable
-private fun rememberTick(): () -> Unit {
+fun rememberTick(): () -> Unit {
     val haptics = LocalHapticFeedback.current
     return { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
 }
@@ -353,8 +354,8 @@ private fun rememberTick(): () -> Unit {
 private fun <T> Set<T>.toggle(option: T, isOn: Boolean) = if (isOn) this + option else this - option
 
 @Composable
-private fun ChipRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+private fun ChipRow(modifier: Modifier = Modifier, maxInRow: Int = Int.MAX_VALUE, content: @Composable () -> Unit) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = maxInRow) { content() }
 }
 
 /** Zeigt die jetzige Auswahl und klappt die anderen auf. */
@@ -380,7 +381,7 @@ private fun Chip(label: String, isSelected: Boolean, modifier: Modifier, trailin
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = theme.type.body, color = content)
+        Text(label, style = theme.type.body.copy(hyphens = Hyphens.Auto), color = content)
         trailing(content)
     }
 }
